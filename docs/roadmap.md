@@ -34,9 +34,10 @@ Left before the section is done:
   ids from Google Cloud, Sign in with Apple enabled for the bundle id, the native libraries
   (`expo-apple-authentication`, a Google sign-in library) and a development build on a phone to test on.
   Set `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` on the backend at the same time.
-- **Production configuration.** `AUTH_TOKEN_SECRET` (the backend does not start without it), the Resend
-  SMTP settings, `MAIL_FROM` and `ADMIN_EMAILS` go into `apps/gymquest2` in `k3s-config`. Until they are
-  there, a backend build with section 1 must not be pushed to `main`, because Flux would roll it out.
+- **A first real email.** The production configuration is in `apps/gymquest2` in `k3s-config`
+  (`AUTH_TOKEN_SECRET`, the Resend SMTP settings, `MAIL_FROM`, `ADMIN_EMAILS`) and Resend accepts the
+  key. What has not happened yet is a sign-up against production that delivers its code, which also
+  proves the sender domain is verified.
 - **Changing the email address** of an account. Nothing needs it yet.
 
 ## Notes that shape specific sections
