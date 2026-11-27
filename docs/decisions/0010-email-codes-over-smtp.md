@@ -1,6 +1,6 @@
 # 10. Email goes out over SMTP through Resend, and carries a code instead of a link
 
-**Decision.** Verification and password-reset emails contain a six-digit code that the user types into
+**Decision.** Sign-up and password-reset emails contain a six-digit code that the user types into
 the app. The backend sends mail over SMTP; in production the SMTP server is Resend, in development it
 is a Mailpit container that catches everything (inbox at <http://localhost:8025>).
 
@@ -14,7 +14,7 @@ allowance that covers a beta; switching later means changing those five values.
 
 **Consequence.**
 
-- A six-digit code can be guessed, so it is short-lived (30 minutes to verify an address, 15 to reset a
+- A six-digit code can be guessed, so it is short-lived (30 minutes to finish a sign-up, 15 to reset a
   password), stops working after five wrong attempts, and a new one can be requested once a minute.
   Only a hash of the code is stored. These numbers are settings under `gymquest.identity`.
 - Mail is sent after the transaction commits, off the request thread. A failed send is logged and the

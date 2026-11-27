@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymquest.ApiIntegrationTest;
 import com.gymquest.identity.session.SessionService;
+import com.gymquest.support.RecordingMailer;
 import com.gymquest.support.TestApi;
 import com.gymquest.support.TestApi.Reply;
 import com.gymquest.support.TestApi.SignedIn;
@@ -36,11 +37,14 @@ class SessionApiTests {
     @Autowired
     SessionService sessions;
 
+    @Autowired
+    RecordingMailer mailer;
+
     TestApi api;
 
     @BeforeEach
     void setUp() {
-        api = new TestApi(port);
+        api = new TestApi(port, mailer);
     }
 
     @Test
@@ -115,9 +119,14 @@ class SessionApiTests {
     @Test
     void signedInDevicesAreListedAndCanBeSignedOutOneByOne() {
         String email = newEmail();
+        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
         SignedIn phone = SignedIn.from(api.post(
-                "/api/v1/auth/register",
-                Map.of("email", email, "password", PASSWORD, "deviceName", "Pixel 9"),
+                "/api/v1/auth/sign-up/confirm",
+                Map.of(
+                        "email", email,
+                        "code", mailer.awaitCode(email, "sign-up code"),
+                        "password", PASSWORD,
+                        "deviceName", "Pixel 9"),
                 null,
                 "X-Platform", "android",
                 "X-App-Version", "1.2.3"));

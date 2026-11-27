@@ -2,7 +2,6 @@ package com.gymquest.identity.web;
 
 import com.gymquest.identity.CurrentUser;
 import com.gymquest.identity.web.AuthDtos.ChangePasswordRequest;
-import com.gymquest.identity.web.AuthDtos.ConfirmEmailRequest;
 import com.gymquest.identity.web.AuthDtos.MeResponse;
 import com.gymquest.identity.web.AuthDtos.SessionResponse;
 import com.gymquest.identity.web.AuthDtos.UpdateProfileRequest;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -59,20 +57,6 @@ class MeController {
                     + "unless the user signs in again before then.")
     void delete(@AuthenticationPrincipal CurrentUser caller) {
         profile.requestDeletion(caller);
-    }
-
-    @PostMapping("/email-verification")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(operationId = "sendEmailVerification", summary = "Email a new code for confirming the address")
-    void sendEmailVerification(@AuthenticationPrincipal CurrentUser caller) {
-        profile.sendEmailVerification(caller);
-    }
-
-    @PostMapping("/email-verification/confirm")
-    @Operation(operationId = "confirmEmail", summary = "Confirm the email address with the emailed code")
-    MeResponse confirmEmail(
-            @AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody ConfirmEmailRequest request) {
-        return profile.confirmEmail(caller, request.code());
     }
 
     @PutMapping("/password")

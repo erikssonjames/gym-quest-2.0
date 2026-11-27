@@ -3,7 +3,7 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
 import { api } from '@/api/client';
-import { toApiError } from '@/api/errors';
+import { ApiError, toApiError } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
 
@@ -41,10 +41,64 @@ async function signedIn(auth: AuthResponse): Promise<AuthResponse> {
   return auth;
 }
 
-export function useSignUp() {
+// A sign-up under way: what the first screen collected, kept for the second. In memory only, so
+// neither the address nor the password ends up in a URL or on disk.
+let pendingSignUp: { email: string; password: string } | null = null;
+
+/** The address a sign-up code was sent to, or null when no sign-up is under way. */
+export function pendingSignUpEmail(): string | null {
+  return pendingSignUp?.email ?? null;
+}
+
+async function requestSignUpCode(email: string): Promise<void> {
+  unwrap(await api.POST('/api/v1/auth/sign-up', { body: { email } }));
+}
+
+/**
+ * First step of signing up: has a code emailed to the address. No account exists yet; the password
+ * is only sent along with that code, in {@link useConfirmSignUp}.
+ */
+export function useRequestSignUp() {
   return useMutation({
-    mutationFn: async (input: { email: string; password: string }) =>
-      signedIn(unwrap(await api.POST('/api/v1/auth/register', { body: { ...input, deviceName } }))),
+    mutationFn: async (input: { email: string; password: string }) => {
+      try {
+        await requestSignUpCode(input.email);
+      } catch (error) {
+        // A code went out moments ago and still works, so the next screen is the right place to be.
+        if (!(error instanceof ApiError && error.code === 'code_sent_recently')) {
+          throw error;
+        }
+      }
+      pendingSignUp = input;
+    },
+  });
+}
+
+export function useResendSignUpCode() {
+  return useMutation({
+    mutationFn: async () => {
+      if (pendingSignUp) {
+        await requestSignUpCode(pendingSignUp.email);
+      }
+    },
+  });
+}
+
+/** Second step of signing up: the emailed code creates the account and signs in. */
+export function useConfirmSignUp() {
+  return useMutation({
+    mutationFn: async (input: { code: string }) => {
+      if (!pendingSignUp) {
+        throw new Error('Start again from the sign-up screen.');
+      }
+      const auth = unwrap(
+        await api.POST('/api/v1/auth/sign-up/confirm', {
+          body: { ...pendingSignUp, code: input.code, deviceName },
+        })
+      );
+      pendingSignUp = null;
+      return signedIn(auth);
+    },
   });
 }
 
@@ -109,20 +163,6 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: async (input: { username?: string; displayName?: string }) =>
       unwrap(await api.PATCH('/api/v1/me', { body: input })),
-    onSuccess: (me) => queryClient.setQueryData(ME, me),
-  });
-}
-
-export function useSendEmailVerification() {
-  return useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/v1/me/email-verification')),
-  });
-}
-
-export function useConfirmEmail() {
-  return useMutation({
-    mutationFn: async (input: { code: string }) =>
-      unwrap(await api.POST('/api/v1/me/email-verification/confirm', { body: input })),
     onSuccess: (me) => queryClient.setQueryData(ME, me),
   });
 }

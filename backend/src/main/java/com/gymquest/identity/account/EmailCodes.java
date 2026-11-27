@@ -15,64 +15,128 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The six-digit codes that prove someone can read an email address. The user types the code into
- * the app, so no link has to find its way from a mail client back into the app.
+ * The six-digit codes that prove someone can read an email address: one to create an account, one
+ * to reset a password. The user types the code into the app, so no link has to find its way from a
+ * mail client back into the app.
+ *
+ * <p>Every code is short-lived, stops working after a few wrong guesses, and can only be requested
+ * again after a pause. Only a hash of it is stored.
  */
 @Service
 public class EmailCodes {
 
     private final EmailCodeRepository codes;
+    private final PendingSignUpRepository signUps;
     private final IdentityProperties properties;
     private final Mailer mailer;
     private final Clock clock;
 
-    EmailCodes(EmailCodeRepository codes, IdentityProperties properties, Mailer mailer, Clock clock) {
+    EmailCodes(
+            EmailCodeRepository codes,
+            PendingSignUpRepository signUps,
+            IdentityProperties properties,
+            Mailer mailer,
+            Clock clock) {
         this.codes = codes;
+        this.signUps = signUps;
         this.properties = properties;
         this.mailer = mailer;
         this.clock = clock;
     }
 
     /**
-     * Emails a fresh code, replacing any earlier one. Returns false, and sends nothing, when the last
-     * code went out too recently: a guard against using the service to flood someone's inbox.
+     * Emails a code for creating an account with this (normalised) address, replacing any earlier one.
+     * Returns false, and sends nothing, when the last code went out too recently: a guard against
+     * using the service to flood someone's inbox.
      */
     @Transactional
-    public boolean send(UserAccount user, EmailCodePurpose purpose) {
-        if (user.getEmail() == null) {
-            return false;
-        }
+    public boolean sendSignUpCode(String email) {
         Instant now = clock.instant();
-        Optional<EmailCode> existing = codes.findByUserIdAndPurpose(user.getId(), purpose);
-        if (existing.isPresent()
-                && existing.get().getCreatedAt().plus(properties.emailCodeCooldown()).isAfter(now)) {
+        Optional<PendingSignUp> existing = signUps.findByEmail(email);
+        if (existing.isPresent() && sentRecently(existing.get().getCreatedAt(), now)) {
             return false;
         }
 
         String code = Secrets.sixDigitCode();
-        Duration ttl = ttl(purpose);
-        EmailCode stored = existing.orElse(null);
-        if (stored == null) {
-            var id = Ids.newId();
-            codes.save(new EmailCode(id, user.getId(), purpose, hash(id.toString(), code), now, now.plus(ttl)));
+        Duration ttl = properties.signUpCodeTtl();
+        if (existing.isPresent()) {
+            PendingSignUp pending = existing.get();
+            pending.reissue(hash(pending.getId().toString(), code), now, now.plus(ttl));
         } else {
-            stored.reissue(hash(stored.getId().toString(), code), now, now.plus(ttl));
+            var id = Ids.newId();
+            signUps.save(new PendingSignUp(id, email, hash(id.toString(), code), now, now.plus(ttl)));
         }
 
-        String to = user.getEmail();
-        AfterCommit.run("sending the " + purpose + " email", () -> mailer.send(to, subject(purpose), text(purpose, code, ttl)));
+        send(email, "Your GymQuest sign-up code", """
+                Your GymQuest code is %s
+
+                Enter it in the app to finish creating your account. It works for %d minutes.
+
+                If you did not ask for this, you can ignore this email. No account is created without the code.
+                """.formatted(code, ttl.toMinutes()));
         return true;
     }
 
     /**
-     * Uses up the code, or throws {@code invalid_code}. A wrong guess is counted even though this throws,
-     * so callers must let the transaction commit: {@code @Transactional(noRollbackFor = ApiException.class)}.
+     * Uses up the sign-up code for this (normalised) address, or throws {@code invalid_code}. A wrong
+     * guess is counted even though this throws, so callers must let the transaction commit:
+     * {@code @Transactional(noRollbackFor = ApiException.class)}.
      */
     @Transactional(noRollbackFor = ApiException.class)
-    public void redeem(UserAccount user, EmailCodePurpose purpose, String code) {
-        EmailCode stored = codes.findByUserIdAndPurpose(user.getId(), purpose).orElseThrow(EmailCodes::invalid);
-        if (stored.getExpiresAt().isBefore(clock.instant())
-                || stored.getAttempts() >= properties.emailCodeMaxAttempts()) {
+    public void redeemSignUpCode(String email, String code) {
+        PendingSignUp pending = signUps.findForUpdate(email).orElseThrow(EmailCodes::invalid);
+        if (unusable(pending.getExpiresAt(), pending.getAttempts())) {
+            throw invalid();
+        }
+        if (!Secrets.matches(hash(pending.getId().toString(), code), pending.getCodeHash())) {
+            pending.recordFailedAttempt();
+            throw invalid();
+        }
+        signUps.delete(pending);
+    }
+
+    /**
+     * Emails a password-reset code to the account's address, replacing any earlier one. Returns false,
+     * and sends nothing, when the account has no address or the last code went out too recently.
+     */
+    @Transactional
+    public boolean sendPasswordResetCode(UserAccount user) {
+        if (user.getEmail() == null) {
+            return false;
+        }
+        Instant now = clock.instant();
+        Optional<EmailCode> existing = codes.findByUserIdAndPurpose(user.getId(), EmailCodePurpose.RESET_PASSWORD);
+        if (existing.isPresent() && sentRecently(existing.get().getCreatedAt(), now)) {
+            return false;
+        }
+
+        String code = Secrets.sixDigitCode();
+        Duration ttl = properties.passwordResetCodeTtl();
+        if (existing.isPresent()) {
+            EmailCode stored = existing.get();
+            stored.reissue(hash(stored.getId().toString(), code), now, now.plus(ttl));
+        } else {
+            var id = Ids.newId();
+            codes.save(new EmailCode(
+                    id, user.getId(), EmailCodePurpose.RESET_PASSWORD, hash(id.toString(), code), now, now.plus(ttl)));
+        }
+
+        send(user.getEmail(), "Reset your GymQuest password", """
+                Your GymQuest code is %s
+
+                Enter it in the app to choose a new password. It works for %d minutes.
+
+                If you did not ask to reset your password, you can ignore this email. Your password stays as it is.
+                """.formatted(code, ttl.toMinutes()));
+        return true;
+    }
+
+    /** Uses up the account's password-reset code, or throws {@code invalid_code}. Commits a wrong guess, as above. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public void redeemPasswordResetCode(UserAccount user, String code) {
+        EmailCode stored = codes.findByUserIdAndPurpose(user.getId(), EmailCodePurpose.RESET_PASSWORD)
+                .orElseThrow(EmailCodes::invalid);
+        if (unusable(stored.getExpiresAt(), stored.getAttempts())) {
             throw invalid();
         }
         if (!Secrets.matches(hash(stored.getId().toString(), code), stored.getCodeHash())) {
@@ -82,9 +146,11 @@ public class EmailCodes {
         codes.delete(stored);
     }
 
+    /** Removes codes and pending sign-ups that have expired. Returns how many. */
     @Transactional
     public int deleteExpired() {
-        return codes.deleteExpired(clock.instant());
+        Instant now = clock.instant();
+        return codes.deleteExpired(now) + signUps.deleteExpired(now);
     }
 
     public static ApiException invalid() {
@@ -92,41 +158,26 @@ public class EmailCodes {
                 HttpStatus.BAD_REQUEST, "invalid_code", "That code is wrong or has expired. Ask for a new one.");
     }
 
-    private Duration ttl(EmailCodePurpose purpose) {
-        return switch (purpose) {
-            case VERIFY_EMAIL -> properties.emailVerificationCodeTtl();
-            case RESET_PASSWORD -> properties.passwordResetCodeTtl();
-        };
+    public static ApiException sentRecently() {
+        return new ApiException(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "code_sent_recently",
+                "We just sent you a code. Check your inbox, or try again in a minute.");
+    }
+
+    private boolean sentRecently(Instant sentAt, Instant now) {
+        return sentAt.plus(properties.emailCodeCooldown()).isAfter(now);
+    }
+
+    private boolean unusable(Instant expiresAt, int attempts) {
+        return expiresAt.isBefore(clock.instant()) || attempts >= properties.emailCodeMaxAttempts();
+    }
+
+    private void send(String to, String subject, String text) {
+        AfterCommit.run("sending \"" + subject + "\"", () -> mailer.send(to, subject, text));
     }
 
     private static String hash(String salt, String code) {
         return Secrets.sha256(salt + ":" + code);
-    }
-
-    private static String subject(EmailCodePurpose purpose) {
-        return switch (purpose) {
-            case VERIFY_EMAIL -> "Confirm your email for GymQuest";
-            case RESET_PASSWORD -> "Reset your GymQuest password";
-        };
-    }
-
-    private static String text(EmailCodePurpose purpose, String code, Duration ttl) {
-        String action = switch (purpose) {
-            case VERIFY_EMAIL -> "confirm your email address";
-            case RESET_PASSWORD -> "choose a new password";
-        };
-        String ignore = switch (purpose) {
-            case VERIFY_EMAIL -> "If you did not create a GymQuest account, you can ignore this email.";
-            case RESET_PASSWORD ->
-                "If you did not ask to reset your password, you can ignore this email. Your password stays as it is.";
-        };
-        return """
-                Your GymQuest code is %s
-
-                Enter it in the app to %s. It works for %d minutes.
-
-                %s
-                """
-                .formatted(code, action, ttl.toMinutes(), ignore);
     }
 }

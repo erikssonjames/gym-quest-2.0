@@ -13,8 +13,7 @@ import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
 /**
- * Home, for now: who is signed in, what their account still needs, and the build information from
- * the walking skeleton. Section 2 replaces it with the real app shell.
+ * Home, for now: who is signed in, and the build information from the walking skeleton. Section 2 replaces it with the real app shell.
  */
 export default function HomeScreen() {
   const session = useSession();
@@ -43,25 +42,6 @@ export default function HomeScreen() {
             <Button variant="secondary" onPress={acknowledgeRestored}>
               <Text>OK</Text>
             </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {user?.email && !user.emailVerified && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Confirm your email</CardTitle>
-            <CardDescription>
-              We sent a code to {user.email}. Confirming it lets you recover the account if you lose
-              your password.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/verify-email" asChild>
-              <Button>
-                <Text>Enter the code</Text>
-              </Button>
-            </Link>
           </CardContent>
         </Card>
       )}

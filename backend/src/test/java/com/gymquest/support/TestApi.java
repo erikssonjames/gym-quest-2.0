@@ -47,9 +47,12 @@ public final class TestApi {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final String baseUrl;
+    private final RecordingMailer mailer;
 
-    public TestApi(int port) {
+    /** @param mailer where the service's emails end up; sign-up reads its code from there */
+    public TestApi(int port, RecordingMailer mailer) {
         this.baseUrl = "http://localhost:" + port;
+        this.mailer = mailer;
     }
 
     /** An address no other test uses, so tests can share one database. */
@@ -57,9 +60,17 @@ public final class TestApi {
         return "lifter-" + UUID.randomUUID().toString().substring(0, 13) + "@example.com";
     }
 
-    /** Signs up with {@link #PASSWORD}. */
+    /** Signs up with {@link #PASSWORD}: asks for the code, reads it from the email, and finishes with it. */
     public SignedIn register(String email) {
-        return SignedIn.from(post("/api/v1/auth/register", Map.of("email", email, "password", PASSWORD), null));
+        Reply asked = post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        if (asked.status() != 202) {
+            throw new AssertionError("sign-up refused: " + asked.status() + " " + asked.body());
+        }
+        return SignedIn.from(confirmSignUp(email, mailer.awaitCode(email, "sign-up code"), PASSWORD));
+    }
+
+    public Reply confirmSignUp(String email, String code, String password) {
+        return post("/api/v1/auth/sign-up/confirm", Map.of("email", email, "code", code, "password", password), null);
     }
 
     public SignedIn login(String email, String password) {

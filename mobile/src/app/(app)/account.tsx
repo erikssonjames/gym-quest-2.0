@@ -107,21 +107,10 @@ function SignInCard({ user }: { user: Me }) {
     <Card>
       <CardHeader>
         <CardTitle>Sign-in</CardTitle>
-        {user.email && (
-          <CardDescription>
-            {user.email} · {user.emailVerified ? 'confirmed' : 'not confirmed yet'}
-          </CardDescription>
-        )}
+        {user.email && <CardDescription>{user.email}</CardDescription>}
       </CardHeader>
       <CardContent className="gap-3">
         {providers.length > 0 && <Text variant="muted">Also signs in with {providers.join(' and ')}.</Text>}
-        {user.email && !user.emailVerified && (
-          <Link href="/verify-email" asChild>
-            <Button>
-              <Text>Confirm your email</Text>
-            </Button>
-          </Link>
-        )}
         <Link href="/change-password" asChild>
           <Button variant="secondary">
             <Text>{user.hasPassword ? 'Change password' : 'Set a password'}</Text>

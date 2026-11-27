@@ -24,9 +24,10 @@ Status values: `not started`, `in progress`, `done`.
 ## Section 1: where it stands
 
 Done and tested: the whole backend (email and password, Google and Apple ID tokens, rotating sessions,
-email verification and password reset by code, profile, roles, account deletion with a grace period,
-clean-up jobs), and in the app: sign-up, sign-in, password reset, choosing a username, confirming the
-email, and the account screen (profile, password, signed-in devices, sign out, delete).
+sign-up and password reset by emailed code, profile, roles, account deletion with a grace period,
+clean-up jobs), and in the app: sign-up with the emailed code, sign-in, password reset, choosing a
+username, and the account screen (profile, password, signed-in devices, sign out, delete). It runs in
+production, and a sign-up there has delivered its code through Resend.
 
 Left before the section is done:
 
@@ -34,10 +35,6 @@ Left before the section is done:
   ids from Google Cloud, Sign in with Apple enabled for the bundle id, the native libraries
   (`expo-apple-authentication`, a Google sign-in library) and a development build on a phone to test on.
   Set `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` on the backend at the same time.
-- **A first real email.** The production configuration is in `apps/gymquest2` in `k3s-config`
-  (`AUTH_TOKEN_SECRET`, the Resend SMTP settings, `MAIL_FROM`, `ADMIN_EMAILS`) and Resend accepts the
-  key. What has not happened yet is a sign-up against production that delivers its code, which also
-  proves the sender domain is verified.
 - **Changing the email address** of an account. Nothing needs it yet.
 
 ## Notes that shape specific sections
@@ -63,7 +60,8 @@ event model allows write-time fan-out later.
 - **1** — Settled. Email goes through Resend over SMTP and carries a code, not a link
   ([decision 10](decisions/0010-email-codes-over-smtp.md)). Aggregates are persisted with JPA
   ([decision 9](decisions/0009-jpa-for-persistence.md)). Account deletion has a 30-day grace period
-  ([decision 11](decisions/0011-account-deletion-grace-period.md)).
+  ([decision 11](decisions/0011-account-deletion-grace-period.md)). An account is only created once its
+  email address is proven ([decision 12](decisions/0012-sign-up-needs-the-emailed-code.md)).
 - **3 / 4** — The first cross-module event adds the outbox table (Spring Modulith event publication registry).
 - **4** — One overall level, or RuneScape-style skills (Push, Pull, Legs, Core, Balance…) plus a total
   level? Leaning towards skills + total, because it gives quests natural prerequisites.

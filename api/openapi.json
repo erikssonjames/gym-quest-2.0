@@ -227,15 +227,38 @@
         "tags" : [ "auth" ]
       }
     },
-    "/api/v1/auth/register" : {
+    "/api/v1/auth/sign-up" : {
       "post" : {
-        "description" : "Safe to retry: the same email and password again sign in to the existing account.",
-        "operationId" : "register",
+        "description" : "No account exists until the code is sent back to /sign-up/confirm.",
+        "operationId" : "requestSignUp",
         "requestBody" : {
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/RegisterRequest"
+                "$ref" : "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "summary" : "Start creating an account: email a code to the address",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/auth/sign-up/confirm" : {
+      "post" : {
+        "description" : "Safe to retry: once the account exists, the same email and password sign in to it.",
+        "operationId" : "confirmSignUp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmSignUpRequest"
               }
             }
           },
@@ -253,7 +276,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Create an account with email and password, and sign in",
+        "summary" : "Create the account with the emailed code and a password, and sign in",
         "tags" : [ "auth" ]
       }
     },
@@ -320,53 +343,6 @@
           "accessToken" : [ ]
         } ],
         "summary" : "Change username or display name",
-        "tags" : [ "me" ]
-      }
-    },
-    "/api/v1/me/email-verification" : {
-      "post" : {
-        "operationId" : "sendEmailVerification",
-        "responses" : {
-          "202" : {
-            "description" : "Accepted"
-          }
-        },
-        "security" : [ {
-          "accessToken" : [ ]
-        } ],
-        "summary" : "Email a new code for confirming the address",
-        "tags" : [ "me" ]
-      }
-    },
-    "/api/v1/me/email-verification/confirm" : {
-      "post" : {
-        "operationId" : "confirmEmail",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ConfirmEmailRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Me"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "security" : [ {
-          "accessToken" : [ ]
-        } ],
-        "summary" : "Confirm the email address with the emailed code",
         "tags" : [ "me" ]
       }
     },
@@ -509,16 +485,33 @@
         },
         "required" : [ "newPassword" ]
       },
-      "ConfirmEmailRequest" : {
+      "ConfirmSignUpRequest" : {
         "type" : "object",
         "properties" : {
           "code" : {
             "type" : "string",
             "minLength" : 1,
             "pattern" : "\\d{6}"
+          },
+          "deviceName" : {
+            "type" : "string",
+            "description" : "What the user will see in their list of signed-in devices, e.g. \"Pixel 9\".",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 72,
+            "minLength" : 8
           }
         },
-        "required" : [ "code" ]
+        "required" : [ "code", "email", "password" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -562,10 +555,8 @@
             "type" : "string"
           },
           "email" : {
-            "type" : "string"
-          },
-          "emailVerified" : {
-            "type" : "boolean"
+            "type" : "string",
+            "description" : "Always an address the user has proven is theirs. Missing when there is none."
           },
           "hasPassword" : {
             "type" : "boolean"
@@ -593,7 +584,7 @@
             "description" : "Missing until the user has picked one."
           }
         },
-        "required" : [ "createdAt", "emailVerified", "hasPassword", "id", "providers", "roles" ]
+        "required" : [ "createdAt", "hasPassword", "id", "providers", "roles" ]
       },
       "MetaResponse" : {
         "type" : "object",
@@ -654,29 +645,6 @@
         },
         "required" : [ "refreshToken" ]
       },
-      "RegisterRequest" : {
-        "type" : "object",
-        "properties" : {
-          "deviceName" : {
-            "type" : "string",
-            "description" : "What the user will see in their list of signed-in devices, e.g. \"Pixel 9\".",
-            "maxLength" : 60,
-            "minLength" : 0
-          },
-          "email" : {
-            "type" : "string",
-            "format" : "email",
-            "maxLength" : 254,
-            "minLength" : 0
-          },
-          "password" : {
-            "type" : "string",
-            "maxLength" : 72,
-            "minLength" : 8
-          }
-        },
-        "required" : [ "email", "password" ]
-      },
       "Session" : {
         "type" : "object",
         "properties" : {
@@ -721,6 +689,18 @@
           }
         },
         "required" : [ "roles" ]
+      },
+      "SignUpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
       },
       "SocialSignInRequest" : {
         "type" : "object",

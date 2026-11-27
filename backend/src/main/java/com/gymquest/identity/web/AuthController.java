@@ -7,7 +7,8 @@ import com.gymquest.identity.web.AuthDtos.LogoutRequest;
 import com.gymquest.identity.web.AuthDtos.PasswordResetConfirmRequest;
 import com.gymquest.identity.web.AuthDtos.PasswordResetRequest;
 import com.gymquest.identity.web.AuthDtos.RefreshRequest;
-import com.gymquest.identity.web.AuthDtos.RegisterRequest;
+import com.gymquest.identity.web.AuthDtos.ConfirmSignUpRequest;
+import com.gymquest.identity.web.AuthDtos.SignUpRequest;
 import com.gymquest.identity.web.AuthDtos.SocialSignInRequest;
 import com.gymquest.platform.ApiException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,14 +33,24 @@ class AuthController {
         this.auth = auth;
     }
 
-    @PostMapping("/register")
+    @PostMapping("/sign-up")
+    @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(
-            operationId = "register",
-            summary = "Create an account with email and password, and sign in",
-            description = "Safe to retry: the same email and password again sign in to the existing account.")
-    AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+            operationId = "requestSignUp",
+            summary = "Start creating an account: email a code to the address",
+            description = "No account exists until the code is sent back to /sign-up/confirm.")
+    void requestSignUp(@Valid @RequestBody SignUpRequest request) {
+        auth.startSignUp(request.email());
+    }
+
+    @PostMapping("/sign-up/confirm")
+    @Operation(
+            operationId = "confirmSignUp",
+            summary = "Create the account with the emailed code and a password, and sign in",
+            description = "Safe to retry: once the account exists, the same email and password sign in to it.")
+    AuthResponse confirmSignUp(@Valid @RequestBody ConfirmSignUpRequest request) {
         try {
-            return auth.register(request.email(), request.password(), request.deviceName());
+            return auth.completeSignUp(request.email(), request.code(), request.password(), request.deviceName());
         } catch (ApiException taken) {
             if (!taken.code().equals("email_taken")) {
                 throw taken;

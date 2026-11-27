@@ -14,7 +14,7 @@ public record IdentityProperties(
         Duration refreshReuseGrace,
         Duration sessionRetention,
         Duration accountDeletionGrace,
-        Duration emailVerificationCodeTtl,
+        Duration signUpCodeTtl,
         Duration passwordResetCodeTtl,
         Duration emailCodeCooldown,
         int emailCodeMaxAttempts,

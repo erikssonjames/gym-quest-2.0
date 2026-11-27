@@ -43,7 +43,6 @@ export default function AppLayout() {
       <Stack.Protected guard={hasUsername}>
         <Stack.Screen name="index" />
         <Stack.Screen name="account" />
-        <Stack.Screen name="verify-email" />
         <Stack.Screen name="change-password" />
       </Stack.Protected>
       <Stack.Protected guard={!hasUsername}>

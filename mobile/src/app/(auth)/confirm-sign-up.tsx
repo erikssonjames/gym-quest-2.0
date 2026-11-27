@@ -1,9 +1,9 @@
 import { useForm } from '@tanstack/react-form';
-import { router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { View } from 'react-native';
 
-import { fieldError, formError } from '@/api/errors';
-import { useConfirmEmail, useMe, useSendEmailVerification } from '@/auth/api';
+import { fieldError } from '@/api/errors';
+import { pendingSignUpEmail, useConfirmSignUp, useResendSignUpCode } from '@/auth/api';
 import { validateCode } from '@/auth/validation';
 import { Button } from '@/ui/button';
 import { ErrorNotice } from '@/ui/error-notice';
@@ -11,32 +11,34 @@ import { Screen, ScreenHeader } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { TextField } from '@/ui/text-field';
 
-export default function VerifyEmailScreen() {
-  const me = useMe();
-  const confirm = useConfirmEmail();
-  const resend = useSendEmailVerification();
+/**
+ * Second step of signing up: the code from the email. The account is created here, not before, so
+ * only someone who can read the address ends up with an account for it.
+ */
+export default function ConfirmSignUpScreen() {
+  const email = pendingSignUpEmail();
+  const confirm = useConfirmSignUp();
+  const resend = useResendSignUpCode();
   const form = useForm({
     defaultValues: { code: '' },
     onSubmit: async ({ value }) => {
-      try {
-        await confirm.mutateAsync({ code: value.code.trim() });
-      } catch {
-        return; // shown from confirm.error
-      }
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace('/');
-      }
+      // A failure is shown from confirm.error; success moves to the app through the route guards.
+      await confirm.mutateAsync({ code: value.code.trim() }).catch(() => undefined);
     },
   });
 
+  // Nothing to confirm: the screen was opened directly, or the app was restarted in between.
+  if (!email && !confirm.isSuccess) {
+    return <Redirect href="/sign-up" />;
+  }
+
+  const codeError = fieldError(confirm.error, 'code');
   return (
     <Screen>
       <ScreenHeader
-        title="Confirm your email"
-        subtitle={`Enter the 6-digit code we sent to ${me.data?.email ?? 'your email address'}.`}
-        backTo="/"
+        title="Check your email"
+        subtitle={`We sent a 6-digit code to ${email}. Enter it to create your account.`}
+        backTo="/sign-up"
       />
 
       <View className="gap-4">
@@ -45,7 +47,7 @@ export default function VerifyEmailScreen() {
             <TextField
               field={field}
               label="Code"
-              serverError={fieldError(confirm.error, 'code')}
+              serverError={codeError}
               keyboardType="number-pad"
               maxLength={6}
               autoComplete="one-time-code"
@@ -55,12 +57,13 @@ export default function VerifyEmailScreen() {
           )}
         </form.Field>
 
-        <ErrorNotice error={formError(confirm.error)} />
+        {/* Anything that is not about the code itself, such as the address having an account already. */}
+        <ErrorNotice error={codeError ? undefined : confirm.error} />
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
             <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Checking…' : 'Confirm'}</Text>
+              <Text>{submitting ? 'Creating account…' : 'Create account'}</Text>
             </Button>
           )}
         </form.Subscribe>
