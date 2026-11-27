@@ -7,7 +7,7 @@ Status values: `not started`, `in progress`, `done`.
 
 | # | Section | Delivers | Needs | Status |
 |---|---|---|---|---|
-| 0 | Foundation / walking skeleton | Monorepo, backend + app skeleton, keyed logging, versioning, CI, local stack, first deploy | — | in progress (first deploy and a run on a real phone remain) |
+| 0 | Foundation / walking skeleton | Monorepo, backend + app skeleton, keyed logging, versioning, CI, local stack, first deploy | — | done, except a run on a real phone (no emulator on the dev machine) |
 | 1 | Identity & accounts | Sign-up/in (email, Google, Apple), sessions, profile, roles, account deletion | 0 | not started |
 | 2 | Design system & app shell | Tokens, base components, navigation, game components, icon pipeline | 0 | not started |
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | not started |
@@ -54,6 +54,7 @@ event model allows write-time fan-out later.
 - **8** — Global leaderboard categories (bodyweight class, sex, age) and per-exercise form standards.
 - **9** — Asymmetric follow with optional private accounts, or mutual friends only. Which events post
   automatically and which ask first.
-- **0 / 11** — Whether a staging environment on the single-node cluster is worth its resources. Log
-  aggregation and crash reporting tools (Loki + Grafana; Sentry or self-hosted GlitchTip).
+- **11** — Whether a staging environment on the single-node cluster is worth its resources. Crash
+  reporting for the app (Sentry or self-hosted GlitchTip). Log aggregation is settled: the cluster
+  already runs Loki + Grafana, and the backend's JSON logs can be filtered there by the log keys.
 - **12** — Minimum age. Whether bodyweight is collected (health-adjacent data under GDPR).

@@ -55,5 +55,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   `mobile/AGENTS.md` has the Expo specifics.
 - shadcn/ui does not run on React Native. Add components with
   `pnpm dlx @react-native-reusables/cli@latest add <name> --yes --styling-library nativewind`.
-- Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. The cluster's
+- Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. This app is
+  `apps/gymquest2` there (namespace `gymquest2`, host `gymquest-api.jameseriksson.com`). The cluster's
   existing `apps/gym-quest` is the old app and must not be touched.
+- Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
+  older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.
