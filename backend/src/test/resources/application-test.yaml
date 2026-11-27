@@ -1,0 +1,13 @@
+# Settings for integration tests (profile "test", switched on by @ApiIntegrationTest).
+gymquest:
+  identity:
+    token-secret: integration-test-only-token-secret-0000
+    admin-emails: boss@example.com
+    # Low enough for a test to reach the lock.
+    max-failed-logins: 3
+    google:
+      client-ids: test-google-client
+      issuers: https://accounts.google.com
+    apple:
+      client-ids: com.jameseriksson.gymquest
+      issuers: https://appleid.apple.com

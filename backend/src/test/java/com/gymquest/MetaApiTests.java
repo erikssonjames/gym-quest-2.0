@@ -67,7 +67,8 @@ class MetaApiTests {
 
     @Test
     void errorsAreProblemDocumentsWithTheRequestId() throws Exception {
-        HttpResponse<String> response = get("/api/v1/does-not-exist", "X-Request-Id", "it-request-404");
+        // Under /api/v1/auth, which needs no token; anywhere else the answer would be 401 before 404.
+        HttpResponse<String> response = get("/api/v1/auth/does-not-exist", "X-Request-Id", "it-request-404");
 
         assertThat(response.statusCode()).isEqualTo(404);
         assertThat(response.headers().firstValue("Content-Type"))

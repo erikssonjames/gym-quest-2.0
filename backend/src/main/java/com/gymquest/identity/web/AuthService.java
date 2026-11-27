@@ -1,0 +1,266 @@
+package com.gymquest.identity.web;
+
+import com.gymquest.identity.AccountRestored;
+import com.gymquest.identity.Role;
+import com.gymquest.identity.account.EmailCodePurpose;
+import com.gymquest.identity.account.EmailCodes;
+import com.gymquest.identity.account.Passwords;
+import com.gymquest.identity.account.SocialLogin;
+import com.gymquest.identity.account.SocialLoginRepository;
+import com.gymquest.identity.account.SocialProvider;
+import com.gymquest.identity.account.UserAccount;
+import com.gymquest.identity.account.UserAccountRepository;
+import com.gymquest.identity.config.IdentityProperties;
+import com.gymquest.identity.session.AccessTokens;
+import com.gymquest.identity.session.AccessTokens.AccessToken;
+import com.gymquest.identity.session.SessionService;
+import com.gymquest.identity.social.SocialTokenVerifier;
+import com.gymquest.identity.social.SocialTokenVerifier.SocialIdentity;
+import com.gymquest.identity.web.AuthDtos.AuthResponse;
+import com.gymquest.identity.web.AuthDtos.MeResponse;
+import com.gymquest.platform.ApiException;
+import com.gymquest.platform.Ids;
+import com.gymquest.platform.LogKeys;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Everything that ends with the caller holding tokens, or that works without any: sign-up, sign-in, refresh, reset. */
+@Service
+class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
+    private final UserAccountRepository users;
+    private final SocialLoginRepository socialLogins;
+    private final Passwords passwords;
+    private final EmailCodes emailCodes;
+    private final SessionService sessions;
+    private final AccessTokens accessTokens;
+    private final SocialTokenVerifier socialTokens;
+    private final IdentityProperties properties;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    AuthService(
+            UserAccountRepository users,
+            SocialLoginRepository socialLogins,
+            Passwords passwords,
+            EmailCodes emailCodes,
+            SessionService sessions,
+            AccessTokens accessTokens,
+            SocialTokenVerifier socialTokens,
+            IdentityProperties properties,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.users = users;
+        this.socialLogins = socialLogins;
+        this.passwords = passwords;
+        this.emailCodes = emailCodes;
+        this.sessions = sessions;
+        this.accessTokens = accessTokens;
+        this.socialTokens = socialTokens;
+        this.properties = properties;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /** Creates an account and signs it in. Throws {@code email_taken} when the address already has one. */
+    @Transactional
+    AuthResponse register(String rawEmail, String password, String deviceName) {
+        String email = UserAccount.normalizeEmail(rawEmail);
+        if (users.findByEmail(email).isPresent()) {
+            throw emailTaken();
+        }
+
+        Instant now = clock.instant();
+        UserAccount user = new UserAccount(Ids.newId(), email, now);
+        user.setPasswordHash(passwords.hash(password), now);
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // Someone registered the same address between the check above and this insert.
+            throw emailTaken();
+        }
+        emailCodes.send(user, EmailCodePurpose.VERIFY_EMAIL);
+        log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("account registered");
+        return signIn(user, deviceName);
+    }
+
+    /** A wrong password is counted even though this throws, so the transaction commits on an ApiException. */
+    @Transactional(noRollbackFor = ApiException.class)
+    AuthResponse login(String rawEmail, String password, String deviceName) {
+        Instant now = clock.instant();
+        Optional<UserAccount> found = users.findByEmail(UserAccount.normalizeEmail(rawEmail));
+        if (found.isEmpty()) {
+            passwords.matches(password, null);
+            throw invalidCredentials();
+        }
+        UserAccount user = found.get();
+        if (user.isLocked(now)) {
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "account_locked",
+                    "Too many wrong passwords. Wait a few minutes, or reset your password.");
+        }
+        if (!passwords.matches(password, user.getPasswordHash())) {
+            user.recordFailedLogin(now, properties.maxFailedLogins(), properties.loginLockDuration());
+            throw invalidCredentials();
+        }
+        user.recordSuccessfulLogin();
+        if (passwords.needsRehash(user.getPasswordHash())) {
+            user.setPasswordHash(passwords.hash(password), now);
+        }
+        return signIn(user, deviceName);
+    }
+
+    /**
+     * Signs in with a Google or Apple ID token: the account already tied to that identity, else the
+     * account with the same email if the provider vouches for the address, else a new account.
+     */
+    @Transactional
+    AuthResponse socialSignIn(
+            SocialProvider provider, String idToken, String nonce, String displayName, String deviceName) {
+        SocialIdentity identity = socialTokens.verify(provider, idToken, nonce);
+        Instant now = clock.instant();
+
+        Optional<UserAccount> linked = socialLogins
+                .findByProviderAndSubject(provider, identity.subject())
+                .flatMap(login -> users.findById(login.getUserId()));
+        if (linked.isPresent()) {
+            return signIn(linked.get(), deviceName);
+        }
+
+        String email = identity.email() == null ? null : UserAccount.normalizeEmail(identity.email());
+        UserAccount user = email == null ? null : users.findByEmail(email).orElse(null);
+        if (user != null) {
+            if (!identity.emailVerified()) {
+                throw emailTaken();
+            }
+            if (!user.isEmailVerified()) {
+                // Nobody has shown they own this address until now. Whoever set the password may not be
+                // the person signing in, so the password and any open sessions go.
+                user.setPasswordHash(null, now);
+                sessions.revokeAll(user.getId());
+            }
+            user.markEmailVerified(now);
+        } else {
+            user = new UserAccount(Ids.newId(), email, now);
+            if (identity.emailVerified()) {
+                user.markEmailVerified(now);
+            }
+            String name = displayName != null && !displayName.isBlank() ? displayName : identity.name();
+            if (name != null && !name.isBlank()) {
+                user.setDisplayName(ProfileService.cleanDisplayName(name), now);
+            }
+            users.saveAndFlush(user);
+            if (email != null && !identity.emailVerified()) {
+                emailCodes.send(user, EmailCodePurpose.VERIFY_EMAIL);
+            }
+            log.atInfo()
+                    .addKeyValue(LogKeys.USER_ID, user.getId())
+                    .addKeyValue("provider", provider)
+                    .log("account registered");
+        }
+        socialLogins.save(new SocialLogin(Ids.newId(), user.getId(), provider, identity.subject(), email, now));
+        return signIn(user, deviceName);
+    }
+
+    /** Commits when the refresh token is refused, because refusing a reused token also ends its session. */
+    @Transactional(noRollbackFor = ApiException.class)
+    AuthResponse refresh(String refreshToken) {
+        SessionService.Issued issued = sessions.rotate(refreshToken);
+        UserAccount user = users.findById(issued.session().getUserId())
+                .filter(account -> !account.isDeletionRequested())
+                .orElseThrow(SessionService::invalid);
+        return tokens(user, issued, false);
+    }
+
+    @Transactional
+    void logout(String refreshToken) {
+        sessions.revokeByRefreshToken(refreshToken);
+    }
+
+    /** Says nothing about whether the address has an account: the caller gets the same answer either way. */
+    @Transactional
+    void requestPasswordReset(String rawEmail) {
+        users.findByEmail(UserAccount.normalizeEmail(rawEmail))
+                .ifPresent(user -> emailCodes.send(user, EmailCodePurpose.RESET_PASSWORD));
+    }
+
+    /** A wrong code is counted even though this throws, so the transaction commits on an ApiException. */
+    @Transactional(noRollbackFor = ApiException.class)
+    void confirmPasswordReset(String rawEmail, String code, String newPassword) {
+        UserAccount user =
+                users.findByEmail(UserAccount.normalizeEmail(rawEmail)).orElseThrow(EmailCodes::invalid);
+        String hash = passwords.hash(newPassword);
+        emailCodes.redeem(user, EmailCodePurpose.RESET_PASSWORD, code);
+
+        Instant now = clock.instant();
+        user.setPasswordHash(hash, now);
+        // The code arrived by email, so the address is theirs.
+        user.markEmailVerified(now);
+        sessions.revokeAll(user.getId());
+        log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("password reset");
+    }
+
+    private AuthResponse signIn(UserAccount user, String deviceName) {
+        boolean restored = user.restore(clock.instant());
+        if (restored) {
+            events.publishEvent(new AccountRestored(user.getId()));
+            log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("account deletion cancelled by sign-in");
+        }
+        return tokens(user, sessions.open(user.getId(), blankToNull(deviceName)), restored);
+    }
+
+    private AuthResponse tokens(UserAccount user, SessionService.Issued issued, boolean restored) {
+        // The first admins are named in configuration; this is where that takes effect.
+        if (user.isEmailVerified()
+                && properties.adminEmails().contains(user.getEmail())
+                && user.grant(Role.ADMIN, clock.instant())) {
+            log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("admin role granted from configuration");
+        }
+        AccessToken access = accessTokens.issue(user.getId(), issued.session().getId(), user.getRoles());
+        return new AuthResponse(
+                access.value(), access.expiresAt(), issued.refreshToken(), me(user), restored);
+    }
+
+    MeResponse me(UserAccount user) {
+        List<SocialProvider> providers = socialLogins.findByUserId(user.getId()).stream()
+                .map(SocialLogin::getProvider)
+                .distinct()
+                .sorted()
+                .toList();
+        return new MeResponse(
+                user.getId(),
+                user.getEmail(),
+                user.isEmailVerified(),
+                user.getUsername(),
+                user.getDisplayName(),
+                user.getRoles().stream().sorted().toList(),
+                user.hasPassword(),
+                providers,
+                user.getCreatedAt());
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    private static ApiException invalidCredentials() {
+        return new ApiException(HttpStatus.UNAUTHORIZED, "invalid_credentials", "Wrong email or password.");
+    }
+
+    static ApiException emailTaken() {
+        return new ApiException(
+                HttpStatus.CONFLICT, "email_taken", "There is already an account with that email. Sign in instead.");
+    }
+}

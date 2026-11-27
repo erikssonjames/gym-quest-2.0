@@ -2,6 +2,9 @@ import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
+/** Where the backend is. Set EXPO_PUBLIC_API_URL in mobile/.env to change it. */
+export const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8080';
+
 /** The version of this app build, from app.json. */
 export const appVersion = Constants.expoConfig?.version ?? '0.0.0';
 

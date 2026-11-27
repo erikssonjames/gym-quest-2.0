@@ -1,0 +1,183 @@
+package com.gymquest.identity.account;
+
+import com.gymquest.identity.Role;
+import com.gymquest.platform.AssignedIdEntity;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+/** A person's account: how they sign in, who they are to other players, and what they may do. */
+@Entity
+@Table(name = "app_user")
+public class UserAccount extends AssignedIdEntity {
+
+    private String email;
+    private Instant emailVerifiedAt;
+    private String passwordHash;
+    private String username;
+    private String displayName;
+    private int failedLogins;
+    private Instant lockedUntil;
+    private Instant deletionRequestedAt;
+    private Instant purgeAfter;
+    private Instant createdAt;
+    private Instant updatedAt;
+
+    @Version
+    private int version;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_role", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "role")
+    @Enumerated(EnumType.STRING)
+    private Set<Role> roles = new HashSet<>();
+
+    protected UserAccount() {}
+
+    public UserAccount(UUID id, String email, Instant now) {
+        super(id);
+        this.email = email;
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    /** Emails are compared and stored in one form, so "Sam@Example.com" and "sam@example.com" are one account. */
+    public static String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    public void markEmailVerified(Instant now) {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = now;
+            updatedAt = now;
+        }
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public boolean hasPassword() {
+        return passwordHash != null;
+    }
+
+    /** Sets or, with null, removes the password. Either way the count of wrong attempts starts over. */
+    public void setPasswordHash(String passwordHash, Instant now) {
+        this.passwordHash = passwordHash;
+        this.failedLogins = 0;
+        this.lockedUntil = null;
+        this.updatedAt = now;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username, Instant now) {
+        this.username = username;
+        this.updatedAt = now;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName, Instant now) {
+        this.displayName = displayName;
+        this.updatedAt = now;
+    }
+
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /** Counts a wrong password. After {@code maxFailures} in a row, password sign-in is locked for a while. */
+    public void recordFailedLogin(Instant now, int maxFailures, Duration lockDuration) {
+        failedLogins++;
+        if (failedLogins >= maxFailures) {
+            failedLogins = 0;
+            lockedUntil = now.plus(lockDuration);
+        }
+    }
+
+    public void recordSuccessfulLogin() {
+        if (failedLogins != 0 || lockedUntil != null) {
+            failedLogins = 0;
+            lockedUntil = null;
+        }
+    }
+
+    public boolean isDeletionRequested() {
+        return deletionRequestedAt != null;
+    }
+
+    public Instant getPurgeAfter() {
+        return purgeAfter;
+    }
+
+    /**
+     * The date of erasure is fixed here, when the user is told it, so a later change to the grace
+     * period does not move a promise already made.
+     */
+    public void requestDeletion(Instant now, Instant purgeAfter) {
+        this.deletionRequestedAt = now;
+        this.purgeAfter = purgeAfter;
+        this.updatedAt = now;
+    }
+
+    /** Cancels a pending deletion. Returns whether there was one. */
+    public boolean restore(Instant now) {
+        if (deletionRequestedAt == null) {
+            return false;
+        }
+        deletionRequestedAt = null;
+        purgeAfter = null;
+        updatedAt = now;
+        return true;
+    }
+
+    public Set<Role> getRoles() {
+        return roles.isEmpty() ? EnumSet.noneOf(Role.class) : EnumSet.copyOf(roles);
+    }
+
+    /** Returns whether the role was new. */
+    public boolean grant(Role role, Instant now) {
+        boolean added = roles.add(role);
+        if (added) {
+            updatedAt = now;
+        }
+        return added;
+    }
+
+    public void setRoles(Set<Role> newRoles, Instant now) {
+        roles.retainAll(newRoles);
+        roles.addAll(newRoles);
+        updatedAt = now;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}

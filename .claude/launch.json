@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["-C", "mobile", "exec", "expo", "start", "--web", "--port", "8081"],
       "port": 8081
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "backend/gradlew.bat",
+      "runtimeArgs": ["-p", "backend", "bootRun"],
+      "port": 8080
     }
   ]
 }

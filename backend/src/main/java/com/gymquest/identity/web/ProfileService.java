@@ -1,0 +1,233 @@
+package com.gymquest.identity.web;
+
+import com.gymquest.identity.AccountDeletionRequested;
+import com.gymquest.identity.CurrentUser;
+import com.gymquest.identity.Role;
+import com.gymquest.identity.account.EmailCodePurpose;
+import com.gymquest.identity.account.EmailCodes;
+import com.gymquest.identity.account.Passwords;
+import com.gymquest.identity.account.UserAccount;
+import com.gymquest.identity.account.UserAccountRepository;
+import com.gymquest.identity.config.IdentityProperties;
+import com.gymquest.identity.session.AuthSession;
+import com.gymquest.identity.session.SessionService;
+import com.gymquest.identity.web.AuthDtos.MeResponse;
+import com.gymquest.identity.web.AuthDtos.SessionResponse;
+import com.gymquest.platform.AfterCommit;
+import com.gymquest.platform.ApiException;
+import com.gymquest.platform.LogKeys;
+import com.gymquest.platform.Mailer;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** What a signed-in user does with their own account, and what an admin does with someone else's roles. */
+@Service
+class ProfileService {
+
+    private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
+
+    // Handles that would let someone pose as the app or its staff.
+    private static final Set<String> RESERVED_USERNAMES =
+            Set.of("admin", "administrator", "gymquest", "moderator", "official", "staff", "support", "system");
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
+
+    private final UserAccountRepository users;
+    private final AuthService auth;
+    private final Passwords passwords;
+    private final EmailCodes emailCodes;
+    private final SessionService sessions;
+    private final IdentityProperties properties;
+    private final Mailer mailer;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    ProfileService(
+            UserAccountRepository users,
+            AuthService auth,
+            Passwords passwords,
+            EmailCodes emailCodes,
+            SessionService sessions,
+            IdentityProperties properties,
+            Mailer mailer,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.users = users;
+        this.auth = auth;
+        this.passwords = passwords;
+        this.emailCodes = emailCodes;
+        this.sessions = sessions;
+        this.properties = properties;
+        this.mailer = mailer;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    MeResponse me(CurrentUser caller) {
+        return auth.me(load(caller));
+    }
+
+    @Transactional
+    MeResponse updateProfile(CurrentUser caller, String username, String displayName) {
+        UserAccount user = load(caller);
+        Instant now = clock.instant();
+        if (displayName != null) {
+            user.setDisplayName(cleanDisplayName(displayName), now);
+        }
+        if (username != null) {
+            String handle = username.toLowerCase(Locale.ROOT);
+            if (!handle.equals(user.getUsername())) {
+                if (RESERVED_USERNAMES.contains(handle) || users.existsByUsername(handle)) {
+                    throw usernameTaken();
+                }
+                user.setUsername(handle, now);
+            }
+        }
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // Someone took the name between the check above and this update.
+            throw usernameTaken();
+        }
+        return auth.me(user);
+    }
+
+    @Transactional
+    void sendEmailVerification(CurrentUser caller) {
+        UserAccount user = load(caller);
+        if (user.getEmail() == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "no_email", "This account has no email address.");
+        }
+        if (user.isEmailVerified()) {
+            return;
+        }
+        if (!emailCodes.send(user, EmailCodePurpose.VERIFY_EMAIL)) {
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "code_sent_recently",
+                    "We just sent you a code. Check your inbox, or try again in a minute.");
+        }
+    }
+
+    /** A wrong code is counted even though this throws, so the transaction commits on an ApiException. */
+    @Transactional(noRollbackFor = ApiException.class)
+    MeResponse confirmEmail(CurrentUser caller, String code) {
+        UserAccount user = load(caller);
+        if (!user.isEmailVerified()) {
+            emailCodes.redeem(user, EmailCodePurpose.VERIFY_EMAIL, code);
+            user.markEmailVerified(clock.instant());
+        }
+        return auth.me(user);
+    }
+
+    /** Sets a new password and signs out every other device. */
+    @Transactional
+    void changePassword(CurrentUser caller, String currentPassword, String newPassword) {
+        UserAccount user = load(caller);
+        if (user.hasPassword() && (currentPassword == null || !passwords.matches(currentPassword, user.getPasswordHash()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "wrong_password", "Your current password is not right.");
+        }
+        user.setPasswordHash(passwords.hash(newPassword), clock.instant());
+        sessions.revokeAllExcept(user.getId(), caller.sessionId());
+        log.info("password changed");
+    }
+
+    @Transactional(readOnly = true)
+    List<SessionResponse> sessions(CurrentUser caller) {
+        return sessions.active(caller.userId()).stream()
+                .map(session -> toResponse(session, caller))
+                .toList();
+    }
+
+    @Transactional
+    void revokeSession(CurrentUser caller, UUID sessionId) {
+        if (!sessions.revoke(caller.userId(), sessionId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "session_not_found", "That device is already signed out.");
+        }
+    }
+
+    /**
+     * Starts the deletion of the caller's account: signed out everywhere now, erased after the grace
+     * period unless they sign in again before then.
+     */
+    @Transactional
+    void requestDeletion(CurrentUser caller) {
+        UserAccount user = load(caller);
+        Instant now = clock.instant();
+        Instant purgeAfter = now.plus(properties.accountDeletionGrace());
+        user.requestDeletion(now, purgeAfter);
+        sessions.revokeAll(user.getId());
+        events.publishEvent(new AccountDeletionRequested(user.getId(), purgeAfter));
+        log.atInfo().addKeyValue("purgeAfter", purgeAfter).log("account deletion requested");
+
+        String to = user.getEmail();
+        if (to != null) {
+            String day = DAY.format(purgeAfter.atOffset(ZoneOffset.UTC));
+            AfterCommit.run("sending the account deletion email", () -> mailer.send(to, "Your GymQuest account will be deleted", """
+                    You asked us to delete your GymQuest account. You have been signed out on all your devices.
+
+                    The account and everything in it will be erased on %s. If you change your mind, sign in before then and the deletion is cancelled.
+
+                    If this was not you, sign in and change your password.
+                    """.formatted(day)));
+        }
+    }
+
+    @Transactional
+    void setRoles(CurrentUser admin, UUID userId, Set<Role> roles) {
+        UserAccount user = users.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user."));
+        if (admin.userId().equals(userId) && !roles.contains(Role.ADMIN)) {
+            // Guards against the last admin locking everyone out by accident.
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "cannot_demote_self", "Ask another admin to remove your admin role.");
+        }
+        user.setRoles(roles, clock.instant());
+        log.atInfo()
+                .addKeyValue("targetUserId", userId)
+                .addKeyValue("roles", roles.stream().sorted().toList())
+                .log("roles changed");
+    }
+
+    static String cleanDisplayName(String name) {
+        String cleaned = name.strip().replaceAll("\\s+", " ");
+        return cleaned.length() > 40 ? cleaned.substring(0, 40).strip() : cleaned;
+    }
+
+    private UserAccount load(CurrentUser caller) {
+        // A valid token for an account that is gone or on its way out: treat the caller as signed out.
+        return users.findById(caller.userId())
+                .filter(user -> !user.isDeletionRequested())
+                .orElseThrow(() ->
+                        new ApiException(HttpStatus.UNAUTHORIZED, "unauthenticated", "Sign in to continue."));
+    }
+
+    private static SessionResponse toResponse(AuthSession session, CurrentUser caller) {
+        return new SessionResponse(
+                session.getId(),
+                session.getDeviceName(),
+                session.getPlatform(),
+                session.getAppVersion(),
+                session.getCreatedAt(),
+                session.getLastSeenAt(),
+                session.getId().equals(caller.sessionId()));
+    }
+
+    private static ApiException usernameTaken() {
+        return new ApiException(HttpStatus.CONFLICT, "username_taken", "That username is taken. Try another.");
+    }
+}

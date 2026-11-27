@@ -8,8 +8,8 @@ feel rewarding, the way progress in a game does.
 
 ## Status
 
-The foundation is in place: a Spring Boot backend and an Expo app that talk to each other, with
-logging, versioning, tests and CI. No game features exist yet. [docs/roadmap.md](docs/roadmap.md) lists
+The foundation and accounts are in place: you can sign up, sign in, manage your profile and devices,
+and delete your account. No game features exist yet. [docs/roadmap.md](docs/roadmap.md) lists
 the sections that follow and [docs/architecture.md](docs/architecture.md) describes how it fits together.
 
 ## Run it locally
@@ -17,7 +17,7 @@ the sections that follow and [docs/architecture.md](docs/architecture.md) descri
 You need Docker, JDK 25, Node 22 and pnpm.
 
 ```
-docker compose up -d                 # PostgreSQL on localhost:5433
+docker compose up -d                 # PostgreSQL on localhost:5433, Mailpit (email) on localhost:8025
 cd backend && ./gradlew bootRun      # API on http://localhost:8080
 cd mobile && pnpm install && pnpm web
 ```
@@ -26,7 +26,10 @@ cd mobile && pnpm install && pnpm web
 to `mobile/.env`, set `EXPO_PUBLIC_API_URL` to your computer's address on the local network, and run
 `pnpm start`.
 
-The app's first screen shows its own version and the backend's. Every request it makes is logged by the
+Emails the backend sends in development (verification and password-reset codes) are not delivered
+anywhere: read them in Mailpit at <http://localhost:8025>.
+
+Once signed in, the home screen shows the app's version and the backend's. Every request it makes is logged by the
 backend as one JSON line tagged with the request id, the app launch id, the app version and the platform.
 
 ## Deployment
@@ -42,7 +45,8 @@ The backend runs on the home k3s cluster at <https://gymquest-api.jameseriksson.
 - **Where data lives.** PostgreSQL 18 in the same namespace, on the 20 Gi volume `gymquest2-postgres`.
   Removing the app from `k3s-config` deletes that volume.
 - **Secrets.** Encrypted in `k3s-config` with SOPS + age (`apps/gymquest2/secrets.sops.yaml`); see
-  `infra/SECRETS.md` in that repo.
+  `infra/SECRETS.md` in that repo. Besides the database password the backend needs `AUTH_TOKEN_SECRET`
+  (it does not start without it) and the SMTP settings for email; `application.yaml` lists them all.
 - **Logs.** `kubectl -n gymquest2 logs deploy/gymquest-api`, or Grafana (Loki) on the cluster. Lines are
   JSON, so filter on `requestId`, `clientSessionId`, `userId` or `sessionId`.
 
