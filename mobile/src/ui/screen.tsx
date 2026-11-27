@@ -1,50 +1,93 @@
 import { router, type Href } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCSSVariable } from 'uniwind';
 
-import { cn } from '@/lib/utils';
-import { Button } from '@/ui/button';
+import { iconFor } from '@/ui/app-icon';
+import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Text } from '@/ui/text';
 
+type ScreenProps = {
+  children: React.ReactNode;
+  /** Centre the content vertically when it is shorter than the screen. For the sign-in screens. */
+  centered?: boolean;
+};
+
 /**
- * The frame every screen sits in: app background, safe-area padding, and scrolling so a form stays
- * reachable when the keyboard is up. Content is kept to a readable width on wide windows.
+ * The frame every screen sits in: the screen background, safe-area padding, and scrolling so a form
+ * stays reachable when the keyboard is up. One column, capped at 560px on wide displays, with the
+ * design system's gap between sections.
  */
-function Screen({ className, children }: { className?: string; children: React.ReactNode }) {
+function Screen({ children, centered = false }: ScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: centered ? 'center' : 'flex-start',
+        paddingTop: insets.top + 16,
+        paddingBottom: insets.bottom + 32,
+      }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets>
-      <View className={cn('w-full max-w-md gap-6 self-center px-5', className)}>{children}</View>
+      <View className="w-full max-w-[560px] gap-6 self-center px-4">{children}</View>
     </ScrollView>
   );
 }
 
-/**
- * Title block at the top of a screen. With `backTo`, a Back button returns to the previous screen,
- * or to that route when there is none (the screen was opened directly).
- */
-function ScreenHeader({ title, subtitle, backTo }: { title: string; subtitle?: string; backTo?: Href }) {
+type ScreenHeaderProps = {
+  title: string;
+  subtitle?: string;
+  /** Shows a Back button. It returns to the previous screen, or to this route when there is none. */
+  backTo?: Href;
+};
+
+/** The top of a screen: its one title, and optionally a way back and a line under the title. */
+function ScreenHeader({ title, subtitle, backTo }: ScreenHeaderProps) {
   return (
     <View className="gap-2">
       {backTo && (
         <Button
-          variant="ghost"
-          size="sm"
-          className="-ml-3 self-start"
+          variant="link"
+          size="inline"
+          className="self-start"
           onPress={() => (router.canGoBack() ? router.back() : router.replace(backTo))}>
-          <Text>‹ Back</Text>
+          <ButtonIcon as={iconFor('back')} />
+          <ButtonText>Back</ButtonText>
         </Button>
       )}
-      <Text variant="h3" role="heading" aria-level={1}>
+      <Text variant="title" role="heading" aria-level={1}>
         {title}
       </Text>
-      {subtitle && <Text variant="muted">{subtitle}</Text>}
+      {subtitle && <Text className="text-muted-foreground">{subtitle}</Text>}
     </View>
   );
 }
 
-export { Screen, ScreenHeader };
+/** A group of related things under an uppercase label. */
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View className="gap-2">
+      <Text variant="label" className="px-1">
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** Shown alone while a screen's data loads. */
+function Loading({ label }: { label: string }) {
+  const color = useCSSVariable('--color-primary');
+  return (
+    <View className="flex-1 items-center justify-center bg-background">
+      <ActivityIndicator
+        accessibilityLabel={label}
+        color={typeof color === 'string' ? color : undefined}
+      />
+    </View>
+  );
+}
+
+export { Loading, Screen, ScreenHeader, Section };

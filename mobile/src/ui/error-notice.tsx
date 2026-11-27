@@ -1,6 +1,8 @@
 import { View } from 'react-native';
 
 import { describeError } from '@/api/errors';
+import { Alert, AlertIcon, AlertText } from '@/ui/alert';
+import { iconFor } from '@/ui/app-icon';
 import { Text } from '@/ui/text';
 
 /**
@@ -13,14 +15,17 @@ function ErrorNotice({ error }: { error: unknown }) {
   }
   const { message, requestId } = describeError(error);
   return (
-    <View className="gap-1 rounded-md border border-destructive px-3 py-2" role="alert">
-      <Text className="text-sm text-destructive">{message}</Text>
-      {requestId && (
-        <Text variant="muted" className="text-xs">
-          Reference: {requestId}
-        </Text>
-      )}
-    </View>
+    <Alert variant="destructive" role="alert">
+      <AlertIcon as={iconFor('error')} />
+      <View className="flex-1 gap-1">
+        <AlertText>{message}</AlertText>
+        {requestId && (
+          <Text variant="muted" className="text-[12px] leading-4">
+            Reference: {requestId}
+          </Text>
+        )}
+      </View>
+    </Alert>
   );
 }
 

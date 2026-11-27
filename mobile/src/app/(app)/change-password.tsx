@@ -5,10 +5,9 @@ import { View } from 'react-native';
 import { fieldError, formError } from '@/api/errors';
 import { useChangePassword, useMe } from '@/auth/api';
 import { validateNewPassword, validateRequired } from '@/auth/validation';
-import { Button } from '@/ui/button';
 import { ErrorNotice } from '@/ui/error-notice';
 import { Screen, ScreenHeader } from '@/ui/screen';
-import { Text } from '@/ui/text';
+import { SubmitButton } from '@/ui/submit-button';
 import { TextField } from '@/ui/text-field';
 
 /** Changes the password, or sets a first one on an account that so far only signs in with Google or Apple. */
@@ -38,8 +37,8 @@ export default function ChangePasswordScreen() {
   return (
     <Screen>
       <ScreenHeader
-        title={hasPassword ? 'Change your password' : 'Set a password'}
-        subtitle="Your other devices are signed out when you save."
+        title={hasPassword ? 'Change password' : 'Set a password'}
+        subtitle="Saving signs out your other devices."
         backTo="/account"
       />
 
@@ -52,8 +51,8 @@ export default function ChangePasswordScreen() {
               <TextField
                 field={field}
                 label="Current password"
+                secure
                 serverError={fieldError(change.error, 'currentPassword')}
-                secureTextEntry
                 autoCapitalize="none"
                 autoComplete="current-password"
                 textContentType="password"
@@ -68,9 +67,9 @@ export default function ChangePasswordScreen() {
             <TextField
               field={field}
               label="New password"
+              secure
               hint="At least 8 characters."
               serverError={fieldError(change.error, 'newPassword')}
-              secureTextEntry
               autoCapitalize="none"
               autoComplete="new-password"
               textContentType="newPassword"
@@ -83,9 +82,9 @@ export default function ChangePasswordScreen() {
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Saving…' : 'Save password'}</Text>
-            </Button>
+            <SubmitButton submitting={submitting} onPress={() => form.handleSubmit()}>
+              Save password
+            </SubmitButton>
           )}
         </form.Subscribe>
       </View>

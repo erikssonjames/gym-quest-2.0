@@ -5,10 +5,9 @@ import { View } from 'react-native';
 import { fieldError, formError } from '@/api/errors';
 import { useRequestPasswordReset } from '@/auth/api';
 import { validateEmail } from '@/auth/validation';
-import { Button } from '@/ui/button';
 import { ErrorNotice } from '@/ui/error-notice';
 import { Screen, ScreenHeader } from '@/ui/screen';
-import { Text } from '@/ui/text';
+import { SubmitButton } from '@/ui/submit-button';
 import { TextField } from '@/ui/text-field';
 
 export default function ForgotPasswordScreen() {
@@ -30,7 +29,7 @@ export default function ForgotPasswordScreen() {
     <Screen>
       <ScreenHeader
         title="Reset your password"
-        subtitle="Enter the email you signed up with and we send you a code."
+        subtitle="We email a code to the address you signed up with."
         backTo="/sign-in"
       />
 
@@ -40,6 +39,7 @@ export default function ForgotPasswordScreen() {
             <TextField
               field={field}
               label="Email"
+              placeholder="you@example.com"
               serverError={fieldError(request.error, 'email')}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -55,9 +55,9 @@ export default function ForgotPasswordScreen() {
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Sending…' : 'Email me a code'}</Text>
-            </Button>
+            <SubmitButton submitting={submitting} onPress={() => form.handleSubmit()}>
+              Email me a code
+            </SubmitButton>
           )}
         </form.Subscribe>
       </View>
