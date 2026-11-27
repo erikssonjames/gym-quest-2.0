@@ -1,0 +1,90 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+
+plugins {
+    java
+    id("org.springframework.boot") version "4.2.0"
+    id("io.spring.dependency-management") version "1.1.7"
+}
+
+group = "com.gymquest"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+val springModulithVersion = "2.2.0"
+val shedlockVersion = "7.12.0"
+val springdocVersion = "3.2.1"
+
+dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    implementation("org.flywaydb:flyway-database-postgresql")
+    implementation("org.springframework.modulith:spring-modulith-starter-core")
+    implementation("net.javacrumbs.shedlock:shedlock-spring:$shedlockVersion")
+    implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:$shedlockVersion")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:$springdocVersion")
+    runtimeOnly("org.postgresql:postgresql")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.springframework.modulith:spring-modulith-starter-test")
+    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+dependencyManagement {
+    imports {
+        mavenBom("org.springframework.modulith:spring-modulith-bom:$springModulithVersion")
+    }
+}
+
+// The commit a build was made from: CI passes GIT_COMMIT, local builds ask git.
+fun gitCommit(): String {
+    System.getenv("GIT_COMMIT")?.takeIf { it.isNotBlank() }?.let { return it.take(7) }
+    return try {
+        val out = providers.exec {
+            commandLine("git", "rev-parse", "--short=7", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        if (out.matches(Regex("[0-9a-f]{7,}"))) out else "unknown"
+    } catch (e: Exception) {
+        "unknown"
+    }
+}
+
+// application.yaml carries @version@ and @commit@, so the running service always knows its own build.
+tasks.processResources {
+    val tokens = mapOf("version" to project.version.toString(), "commit" to gitCommit())
+    inputs.properties(tokens)
+    filesMatching("application.yaml") {
+        filter<ReplaceTokens>("tokens" to tokens)
+    }
+}
+
+tasks.bootRun {
+    systemProperty("spring.profiles.active", "local")
+}
+
+tasks.test {
+    useJUnitPlatform()
+
+    // The API contract is committed at api/openapi.json and the mobile client is generated from it.
+    // The build fails when the code and that file disagree; -PupdateOpenApi rewrites the file.
+    val snapshot = rootProject.file("../api/openapi.json")
+    val update = providers.gradleProperty("updateOpenApi").isPresent
+    systemProperty("openapi.snapshot", snapshot.absolutePath)
+    systemProperty("openapi.update", update)
+    inputs.files(snapshot).optional()
+    if (update) outputs.upToDateWhen { false }
+}

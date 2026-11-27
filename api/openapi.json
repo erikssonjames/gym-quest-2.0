@@ -1,0 +1,50 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "GymQuest API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "paths" : {
+    "/api/v1/meta" : {
+      "get" : {
+        "operationId" : "getMeta",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MetaResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Backend build and the oldest app version it supports",
+        "tags" : [ "meta-controller" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "MetaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "commit" : {
+            "type" : "string"
+          },
+          "minAppVersion" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "commit", "minAppVersion", "version" ]
+      }
+    }
+  }
+}

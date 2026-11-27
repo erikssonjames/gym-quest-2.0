@@ -1,0 +1,59 @@
+# GymQuest
+
+A mobile app that turns gym training into a quest game. Spring Boot backend, Expo React Native app.
+
+The project is built in sections. **Read `docs/roadmap.md` first**: it says which section is in progress
+and lists the open questions each section must settle before work starts. `docs/architecture.md`
+describes the system; `docs/decisions/` holds the reasoning.
+
+## Layout
+
+- `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
+- `mobile/` — Expo app (TypeScript, Expo Router, NativeWind, React Native Reusables, TanStack Query).
+- `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
+- `docker-compose.yml` — local PostgreSQL on port 5433.
+
+## Commands
+
+Backend, from `backend/` (Docker must be running; tests start their own PostgreSQL):
+
+```
+./gradlew check                    # tests, module-boundary check, API contract check
+./gradlew test -PupdateOpenApi     # rewrite api/openapi.json after changing the API
+./gradlew bootRun                  # run on :8080 against docker compose (run `docker compose up -d` first)
+```
+
+Mobile, from `mobile/` (use pnpm; add Expo packages with `pnpm expo install <name>`):
+
+```
+pnpm api:generate                  # regenerate src/api/schema.d.ts from api/openapi.json
+pnpm lint && pnpm typecheck && pnpm test
+pnpm start                         # dev server; `pnpm web` for the browser
+```
+
+Changing the API is always three steps: change the backend, `./gradlew test -PupdateOpenApi`,
+`pnpm api:generate`. CI fails if either generated file is stale.
+
+## Rules that hold everywhere
+
+- A module only uses another module's public API (types in its base package). Cross-module effects go
+  through domain events. `ModularityTests` enforces this.
+- Data created on the phone gets its id on the phone (UUIDv7), and the write is idempotent.
+- XP is only ever changed by adding a row to the ledger. Never update a total directly.
+- Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
+- Schema changes are Flyway migrations and must work with app versions already installed on phones.
+- Every entry point sets the log keys in `com.gymquest.platform.LogKeys` that it knows: the HTTP filter
+  does it for requests, `JobLogContext` for jobs.
+- Errors leave the API as problem documents carrying `requestId`. The app shows that id to the user.
+- In the app, components come from `mobile/src/ui` and colours from tokens in `tailwind.config.js` /
+  `src/global.css`. No raw colour values in screens.
+
+## Things that are easy to get wrong
+
+- Expo and Spring Boot both move fast and the versions here (Expo SDK 58, Spring Boot 4.2) are newer
+  than most examples online. Check the versioned docs before using an API from memory.
+  `mobile/AGENTS.md` has the Expo specifics.
+- shadcn/ui does not run on React Native. Add components with
+  `pnpm dlx @react-native-reusables/cli@latest add <name> --yes --styling-library nativewind`.
+- Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. The cluster's
+  existing `apps/gym-quest` is the old app and must not be touched.

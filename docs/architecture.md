@@ -1,0 +1,129 @@
+# Architecture
+
+The reasoning behind each choice is in [decisions/](decisions/). This page describes the shape.
+
+## System
+
+```
+ Expo app (iOS, Android)
+   │  HTTPS, /api/v1, generated client
+   ▼
+ Cloudflare tunnel → Traefik → Spring Boot API (k3s)  ──►  PostgreSQL (k3s, PVC)
+   │                                   │
+   │  presigned upload / signed read   │  presign, ffprobe, lifecycle
+   └────────────────────────────────►  Cloudflare R2 (images, video)
+```
+
+One backend deployable, one database, one object store. Media never travels through the API.
+
+## Repository
+
+```
+backend/      Spring Boot API (Gradle, Java 25)
+mobile/       Expo React Native app (TypeScript)
+docs/         this folder
+deploy/       reference k8s manifests (the live ones are in erikssonjames/k3s-config)
+.github/      CI workflows
+api/          openapi.json, the API contract generated from the backend
+docker-compose.yml   local PostgreSQL
+```
+
+## Backend
+
+A modular monolith. Each module is a top-level package under `com.gymquest`; Spring Modulith verifies
+in a test that modules only touch each other's public API.
+
+| Module | Owns |
+|---|---|
+| `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info |
+| `identity` | Users, credentials, social logins, auth sessions, roles |
+| `training` | Exercise catalog, workout plans, workouts, sets |
+| `progression` | XP ledger, levels, ranks |
+| `integrity` | Input bounds, plausibility rules, flags, XP holds, trust score |
+| `quests` | Quest definitions, progress, rewards, badges |
+| `media` | Upload presigning, asset lifecycle, processing |
+| `records` | Personal and global PRs, leaderboards |
+| `social` | Follow graph, feed, reactions, comments, reports and blocks |
+| `notifications` | Push tokens, delivery |
+| `admin` | Review queue, sanctions, audit views |
+
+Modules communicate through domain events stored in the Modulith event publication registry, which
+acts as a transactional outbox in Postgres. A typical chain:
+
+```
+WorkoutFinished → integrity scores it → progression awards XP → LevelReached
+                → social writes a feed item → notifications sends a push
+```
+
+### Rules every module follows
+
+- **Ids for phone-created data come from the phone** (UUIDv7) and writes are idempotent. Offline
+  logging and safe retries depend on it.
+- **XP is an append-only ledger.** Totals and levels are cached projections of `xp_event`. A hold or a
+  reversal is a new row, never an update.
+- **Game rules are versioned data**: exercise catalog, XP rules, caps, plausibility thresholds, quest
+  definitions. Changing a number must not need an app release.
+- **Schema changes go through Flyway and follow expand/contract**, because old app versions stay
+  installed on phones.
+- **Anything that changes XP or a moderation state writes an audit row.**
+
+### Auth
+
+Short-lived JWT access token plus a rotating opaque refresh token, stored hashed in `auth_session`
+(device, app version, last seen, revoked). That row is the session: the clean-up job prunes it and
+logs are keyed on it. For Google and Apple the app obtains an ID token natively, the backend verifies
+it and issues its own tokens.
+
+### Scheduled jobs
+
+`@Scheduled` methods guarded by ShedLock (a lock table in Postgres), so two replicas never run the
+same job at once. Planned jobs: session clean-up, orphaned-upload clean-up, quest rotation, streak
+evaluation, and data health checks (ledger sum equals cached total, level matches XP, PR rows match
+their source sets, feed items point at live entities, stuck outbox events). Health checks report and
+alert; they never repair data on their own.
+
+### API
+
+REST under `/api/v1`. Errors are RFC 9457 problem details. The OpenAPI document is generated from the
+code and the mobile client is generated from that document.
+
+## Mobile
+
+Expo with Expo Router. TanStack Query holds server state, with a persisted cache and an offline
+mutation queue; TanStack Form handles forms. An in-progress workout lives in local storage and syncs
+when the phone is online.
+
+The design system has three layers: tokens in the Tailwind config, base components from React Native
+Reusables in `mobile/src/ui`, and game components on top (XP bar, rank badge, quest card). Icons are
+SVG through `react-native-svg`. Admin screens are part of the app, gated by role.
+
+## Media
+
+Private R2 bucket. The app asks the API for a presigned URL and uploads directly (multipart for video).
+An asset moves through `pending → uploaded → processed → approved / rejected`. A job validates video
+with ffprobe and makes a poster frame. Playback uses short-lived signed URLs.
+
+## Observability
+
+Logs are JSON. Every line written while handling a request carries:
+
+| Key | Meaning | Source |
+|---|---|---|
+| `requestId` | One HTTP request | `X-Request-Id` header, generated if absent |
+| `clientSessionId` | One launch of the app | `X-Client-Session-Id` header |
+| `sessionId` | The auth session (`auth_session` row) | access token (from section 1) |
+| `userId` | The signed-in user | access token (from section 1) |
+| `appVersion`, `platform` | The client build | `X-App-Version`, `X-Platform` headers |
+| `service.version` | The backend build | build info |
+
+The response echoes `X-Request-Id`, and the app tags its own error reports with the same ids, so one
+person's session can be followed across phone and server.
+
+## Versioning and deployment
+
+- The backend version is the Gradle project version; the commit is injected at build time. Both are
+  served by `GET /api/v1/meta` and `/actuator/info`.
+- CI pushes an image tagged `main-<unix ts>-<sha7>` on every commit to `main`, which is the convention
+  Flux image automation on the cluster expects. Release tags (`vX.Y.Z`) additionally push a semver tag.
+- `/api/v1/meta` also returns the minimum supported app version, so old clients can be told to update.
+- The app is built with EAS Build; JS-only fixes ship through EAS Update channels.

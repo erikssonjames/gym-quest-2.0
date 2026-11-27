@@ -1,0 +1,34 @@
+name: Mobile
+
+on:
+  pull_request:
+    paths: [mobile/**, api/**, .github/workflows/mobile.yml]
+  push:
+    branches: [main]
+    paths: [mobile/**, api/**, .github/workflows/mobile.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Generated API client is up to date
+        run: pnpm api:generate && git diff --exit-code src/api/schema.d.ts
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
