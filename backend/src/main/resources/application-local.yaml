@@ -1,4 +1,13 @@
+# Settings for running on a developer machine against docker compose. Nothing here is secret.
+spring:
+  mail:
+    # Mailpit from docker compose catches every email; read them at http://localhost:8025
+    host: localhost
+    port: 1025
+
 gymquest:
   web:
     # Expo web picks whichever local port is free.
     cors-allowed-origin-patterns: "http://localhost:*"
+  identity:
+    token-secret: local-development-only-token-secret-0000

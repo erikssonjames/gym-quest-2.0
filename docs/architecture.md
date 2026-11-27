@@ -25,7 +25,7 @@ docs/         this folder
 deploy/       reference k8s manifests (the live ones are in erikssonjames/k3s-config)
 .github/      CI workflows
 api/          openapi.json, the API contract generated from the backend
-docker-compose.yml   local PostgreSQL
+docker-compose.yml   local PostgreSQL, and Mailpit to catch email
 ```
 
 ## Backend
@@ -74,18 +74,40 @@ Short-lived JWT access token plus a rotating opaque refresh token, stored hashed
 logs are keyed on it. For Google and Apple the app obtains an ID token natively, the backend verifies
 it and issues its own tokens.
 
+- **The access token** (15 minutes) names the user, the auth session and the roles, so a request is
+  authorised without a database lookup. Controllers in any module take the caller as
+  `@AuthenticationPrincipal CurrentUser`. A role change or a revoked session takes effect when the
+  token is next renewed.
+- **The refresh token** is replaced every time it is used. The one it replaced keeps working for two
+  minutes, because a phone with poor reception can lose the reply and has only the old token to retry
+  with. An old token arriving later than that means it was copied, and ends the session.
+- **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
+  `/api/v1/admin/**` also needs the `ADMIN` role. The first admins are the addresses in `ADMIN_EMAILS`,
+  once verified; after that admins grant the role.
+- **Email addresses are proven with a six-digit code** typed into the app, for verification and for
+  password reset. An account can be used before its address is verified.
+- **Joining accounts.** A Google or Apple sign-in whose verified email matches an existing account
+  signs in to that account. If the account's address was never verified, its password and sessions are
+  removed first, so nobody can pre-register someone else's address and keep a way in.
+- **The app** keeps the tokens in the keychain / keystore (`expo-secure-store`), renews the access
+  token just before it expires, and repeats a request once if the token is rejected anyway.
+
 ### Scheduled jobs
 
 `@Scheduled` methods guarded by ShedLock (a lock table in Postgres), so two replicas never run the
-same job at once. Planned jobs: session clean-up, orphaned-upload clean-up, quest rotation, streak
+same job at once. Running: session clean-up, and account clean-up (erases accounts whose deletion
+grace period is over, removes expired email codes). Planned: orphaned-upload clean-up, quest rotation, streak
 evaluation, and data health checks (ledger sum equals cached total, level matches XP, PR rows match
 their source sets, feed items point at live entities, stuck outbox events). Health checks report and
 alert; they never repair data on their own.
 
 ### API
 
-REST under `/api/v1`. Errors are RFC 9457 problem details. The OpenAPI document is generated from the
-code and the mobile client is generated from that document.
+REST under `/api/v1`. Errors are RFC 9457 problem details. Besides `requestId`, a problem the app
+reacts to carries a `code` (`email_taken`, `invalid_code`, …; throw `platform.ApiException`), and a
+failed validation lists the offending fields in `errors`. A field without a value is left out of a
+response, not sent as `null`. The OpenAPI document is generated from the code and the mobile client is
+generated from that document.
 
 ## Mobile
 

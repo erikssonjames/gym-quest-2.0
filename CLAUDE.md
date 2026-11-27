@@ -11,7 +11,8 @@ describes the system; `docs/decisions/` holds the reasoning.
 - `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
 - `mobile/` — Expo app (TypeScript, Expo Router, NativeWind, React Native Reusables, TanStack Query).
 - `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
-- `docker-compose.yml` — local PostgreSQL on port 5433.
+- `docker-compose.yml` — local PostgreSQL on port 5433, and Mailpit, which catches the emails the
+  backend sends in development (inbox on http://localhost:8025).
 
 ## Commands
 
@@ -45,6 +46,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Every entry point sets the log keys in `com.gymquest.platform.LogKeys` that it knows: the HTTP filter
   does it for requests, `JobLogContext` for jobs.
 - Errors leave the API as problem documents carrying `requestId`. The app shows that id to the user.
+  A failure the app reacts to is thrown as `platform.ApiException` with a `code`.
+- Persistence is JPA with ids assigned up front (`platform.AssignedIdEntity`). Entities refer to other
+  aggregates by id, never by association, and do not leave their transaction (`docs/decisions/0009`).
+- Everything under `/api` needs an access token unless `identity.session.SecurityConfig` lists it as
+  public. Controllers get the caller with `@AuthenticationPrincipal CurrentUser`.
 - In the app, components come from `mobile/src/ui` and colours from tokens in `tailwind.config.js` /
   `src/global.css`. No raw colour values in screens.
 
@@ -58,5 +64,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. This app is
   `apps/gymquest2` there (namespace `gymquest2`, host `gymquest-api.jameseriksson.com`). The cluster's
   existing `apps/gym-quest` is the old app and must not be touched.
+- `@Transactional` rolls back on `ApiException`. Where a failure must still be recorded (a wrong
+  password or code is counted, a reused refresh token ends its session) the method says
+  `noRollbackFor = ApiException.class`, and must throw before it changes anything else.
+- Tests that need the code from an email read it from `RecordingMailer`; Google and Apple are played by
+  `TestIdentityProvider`. Both are wired in by `@ApiIntegrationTest`.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
   older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.

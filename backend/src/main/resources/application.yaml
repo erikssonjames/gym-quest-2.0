@@ -8,6 +8,14 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/gymquest}
     username: ${DATABASE_USERNAME:gymquest}
     password: ${DATABASE_PASSWORD:gymquest}
+  jpa:
+    # Flyway owns the schema. Hibernate only checks that the entities still match it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  jackson:
+    # A field without a value is left out of responses, which the generated client types as optional.
+    default-property-inclusion: non_null
 
 server:
   port: ${PORT:8080}
@@ -53,3 +61,39 @@ gymquest:
   web:
     # Browser origins allowed to call the API. Native apps do not need this; Expo web in development does.
     cors-allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:}
+  mail:
+    # Mail is sent over SMTP once SPRING_MAIL_HOST, _PORT, _USERNAME and _PASSWORD are set (Resend in
+    # production). The sender's domain must be verified with the provider.
+    from: ${MAIL_FROM:GymQuest <no-reply@jameseriksson.com>}
+  identity:
+    # Signs access tokens. At least 32 characters, and the service does not start without it.
+    token-secret: ${AUTH_TOKEN_SECRET}
+    access-token-ttl: 15m
+    # A device stays signed in this long after it was last used.
+    refresh-token-ttl: 60d
+    # How long a replaced refresh token still works, for a phone that never received the new one.
+    refresh-reuse-grace: 2m
+    # Ended sessions are kept this long before the clean-up job removes them.
+    session-retention: 30d
+    # Time between asking for account deletion and the account being erased.
+    account-deletion-grace: 30d
+    email-verification-code-ttl: 30m
+    password-reset-code-ttl: 15m
+    # Minimum time between two codes of the same kind to one person.
+    email-code-cooldown: 1m
+    email-code-max-attempts: 5
+    # This many wrong passwords in a row lock password sign-in for login-lock-duration.
+    max-failed-logins: 10
+    login-lock-duration: 15m
+    # Comma-separated emails that get the admin role once the address is verified.
+    admin-emails: ${ADMIN_EMAILS:}
+    google:
+      # OAuth client ids of the app (iOS, Android, web), comma-separated. Empty switches Google sign-in off.
+      client-ids: ${GOOGLE_CLIENT_IDS:}
+      jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+      issuers: https://accounts.google.com,accounts.google.com
+    apple:
+      # The app's bundle id (and a Services ID, if the web build uses Apple sign-in). Empty switches it off.
+      client-ids: ${APPLE_CLIENT_IDS:}
+      jwk-set-uri: https://appleid.apple.com/auth/keys
+      issuers: https://appleid.apple.com
