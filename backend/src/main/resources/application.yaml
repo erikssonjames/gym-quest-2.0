@@ -65,7 +65,7 @@ gymquest:
     # Mail is sent over SMTP once SPRING_MAIL_HOST, _PORT, _USERNAME and _PASSWORD are set (Resend in
     # production). The sender's domain must be verified with the provider, and it is an address people
     # can answer: "no-reply" senders are trusted less.
-    from: ${MAIL_FROM:GymQuest <hello@jameseriksson.com>}
+    from: ${MAIL_FROM:GymQuest <gymquest@jameseriksson.com>}
     # Where an answer to an email goes. Empty leaves it to the sender address.
     reply-to: ${MAIL_REPLY_TO:}
   identity:

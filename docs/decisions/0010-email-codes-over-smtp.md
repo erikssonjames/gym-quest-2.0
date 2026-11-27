@@ -22,7 +22,7 @@ allowance that covers a beta; switching later means changing those five values.
 - Without a configured SMTP server the backend sends nothing and logs a warning per email, without the
   message text, because that text holds the code.
 - The sender address must be on a domain verified with the provider, and a verified root domain does
-  not cover its subdomains. Mail goes out from `hello@jameseriksson.com`: an address people can
+  not cover its subdomains. Mail goes out from `gymquest@jameseriksson.com`: an address people can
   answer, not `no-reply`. Moving to a subdomain used only for this app, so its reputation is separate
   from other mail on the root domain, is left for before launch.
 - Every email has an HTML part and a plain-text part with the same words, built from one

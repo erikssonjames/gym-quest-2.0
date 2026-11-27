@@ -60,14 +60,14 @@ Done in code:
 - Every email is a designed HTML email with a plain-text alternative that says the same, built from
   one `EmailContent` (`backend/.../platform/EmailContent.java`), in the design system's light colours,
   with the code set large.
-- The sender is `GymQuest <hello@jameseriksson.com>`, here and in `k3s-config`. A `Reply-To` can be
+- The sender is `GymQuest <gymquest@jameseriksson.com>`, here and in `k3s-config`. A `Reply-To` can be
   configured (`MAIL_REPLY_TO`).
 
 Left:
 
 - **See where it lands.** Sign up against production and check the inbox. The sender has little
   reputation yet, so the first emails can still be filtered; marking one as "not spam" helps.
-- **A mailbox for replies.** `hello@jameseriksson.com` is the sender; if nothing reads it, set
+- **A mailbox for replies.** `gymquest@jameseriksson.com` is the sender; if nothing reads it, set
   `MAIL_REPLY_TO` to a mailbox that is read.
 - **A subdomain for sending, before launch.** Resend lists it as a possible improvement: mail from
   `something.jameseriksson.com` keeps this app's reputation apart from other mail on the root domain.
