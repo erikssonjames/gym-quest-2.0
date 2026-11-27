@@ -63,8 +63,11 @@ gymquest:
     cors-allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:}
   mail:
     # Mail is sent over SMTP once SPRING_MAIL_HOST, _PORT, _USERNAME and _PASSWORD are set (Resend in
-    # production). The sender's domain must be verified with the provider.
-    from: ${MAIL_FROM:GymQuest <no-reply@jameseriksson.com>}
+    # production). The sender is on a subdomain used only for this app's mail, which must be verified
+    # with the provider, and it is an address people can answer: "no-reply" senders are trusted less.
+    from: ${MAIL_FROM:GymQuest <hello@mail.jameseriksson.com>}
+    # Where an answer to an email goes. Empty leaves it to the sender address.
+    reply-to: ${MAIL_REPLY_TO:}
   identity:
     # Signs access tokens. At least 32 characters, and the service does not start without it.
     token-secret: ${AUTH_TOKEN_SECRET}

@@ -4,6 +4,7 @@ import com.gymquest.identity.config.IdentityProperties;
 import com.gymquest.identity.config.Secrets;
 import com.gymquest.platform.AfterCommit;
 import com.gymquest.platform.ApiException;
+import com.gymquest.platform.EmailContent;
 import com.gymquest.platform.Ids;
 import com.gymquest.platform.Mailer;
 import java.time.Clock;
@@ -67,13 +68,12 @@ public class EmailCodes {
             signUps.save(new PendingSignUp(id, email, hash(id.toString(), code), now, now.plus(ttl)));
         }
 
-        send(email, "Your GymQuest sign-up code", """
-                Your GymQuest code is %s
-
-                Enter it in the app to finish creating your account. It works for %d minutes.
-
-                If you did not ask for this, you can ignore this email. No account is created without the code.
-                """.formatted(code, ttl.toMinutes()));
+        send(email, "Your GymQuest sign-up code", EmailContent.titled("Your sign-up code")
+                .paragraph("Enter this code in the GymQuest app to finish creating your account.")
+                .code(code)
+                .paragraph("The code works for %d minutes.".formatted(ttl.toMinutes()))
+                .finePrint("If you did not ask for this, you can ignore this email. "
+                        + "No account is created without the code."));
         return true;
     }
 
@@ -121,13 +121,12 @@ public class EmailCodes {
                     id, user.getId(), EmailCodePurpose.RESET_PASSWORD, hash(id.toString(), code), now, now.plus(ttl)));
         }
 
-        send(user.getEmail(), "Reset your GymQuest password", """
-                Your GymQuest code is %s
-
-                Enter it in the app to choose a new password. It works for %d minutes.
-
-                If you did not ask to reset your password, you can ignore this email. Your password stays as it is.
-                """.formatted(code, ttl.toMinutes()));
+        send(user.getEmail(), "Reset your GymQuest password", EmailContent.titled("Reset your password")
+                .paragraph("Enter this code in the GymQuest app to choose a new password.")
+                .code(code)
+                .paragraph("The code works for %d minutes.".formatted(ttl.toMinutes()))
+                .finePrint("If you did not ask to reset your password, you can ignore this email. "
+                        + "Your password stays as it is."));
         return true;
     }
 
@@ -173,8 +172,8 @@ public class EmailCodes {
         return expiresAt.isBefore(clock.instant()) || attempts >= properties.emailCodeMaxAttempts();
     }
 
-    private void send(String to, String subject, String text) {
-        AfterCommit.run("sending \"" + subject + "\"", () -> mailer.send(to, subject, text));
+    private void send(String to, String subject, EmailContent content) {
+        AfterCommit.run("sending \"" + subject + "\"", () -> mailer.send(to, subject, content));
     }
 
     private static String hash(String salt, String code) {
