@@ -29,32 +29,26 @@ class RolesApiTests {
     RecordingMailer mailer;
 
     @Test
-    void theConfiguredAdminGetsTheRoleOnceTheirEmailIsVerifiedAndCanGrantItToOthers() {
-        TestApi api = new TestApi(port);
+    void theConfiguredAdminHasTheRoleFromTheirFirstSignInAndCanGrantItToOthers() {
+        TestApi api = new TestApi(port, mailer);
+        // Signing up takes the code from the address's inbox, so only its owner can become this admin.
         SignedIn boss = api.register(ADMIN_EMAIL);
         SignedIn player = api.register(newEmail());
         String rolesOfPlayer = "/api/v1/admin/users/" + player.userId() + "/roles";
         Map<String, Object> makeAdmin = Map.of("roles", List.of("ADMIN"));
 
-        // Anyone can sign up with that address; the role waits for proof that it is theirs.
-        assertThat(boss.body().get("user").get("roles")).isEmpty();
-        Reply refused = api.put(rolesOfPlayer, makeAdmin, boss.accessToken());
+        assertThat(boss.body().get("user").get("roles"))
+                .extracting(JsonNode::asString)
+                .containsExactly("ADMIN");
+        assertThat(player.body().get("user").get("roles")).isEmpty();
+
+        Reply refused = api.put(rolesOfPlayer, makeAdmin, player.accessToken());
         assertThat(refused.status()).isEqualTo(403);
         assertThat(refused.code()).isEqualTo("forbidden");
         assertThat(refused.text("requestId")).isNotBlank();
         assertThat(api.put(rolesOfPlayer, makeAdmin, null).status()).isEqualTo(401);
 
-        api.post(
-                "/api/v1/me/email-verification/confirm",
-                Map.of("code", mailer.awaitCode(ADMIN_EMAIL, "Confirm your email")),
-                boss.accessToken());
-        Reply bossAsAdmin = api.refresh(boss.refreshToken());
-        assertThat(bossAsAdmin.body().get("user").get("roles"))
-                .extracting(JsonNode::asString)
-                .containsExactly("ADMIN");
-        String adminToken = bossAsAdmin.text("accessToken");
-
-        assertThat(api.put(rolesOfPlayer, makeAdmin, adminToken).status()).isEqualTo(204);
+        assertThat(api.put(rolesOfPlayer, makeAdmin, boss.accessToken()).status()).isEqualTo(204);
         // The player's current token still says "no roles"; the next one carries the new role.
         assertThat(api.put(rolesOfPlayer, makeAdmin, player.accessToken()).status()).isEqualTo(403);
         Reply playerAsAdmin = api.refresh(player.refreshToken());
@@ -62,12 +56,12 @@ class RolesApiTests {
                 .isEqualTo(204);
 
         Reply selfDemotion = api.put(
-                "/api/v1/admin/users/" + boss.userId() + "/roles", Map.of("roles", List.of()), adminToken);
+                "/api/v1/admin/users/" + boss.userId() + "/roles", Map.of("roles", List.of()), boss.accessToken());
         assertThat(selfDemotion.status()).isEqualTo(409);
         assertThat(selfDemotion.code()).isEqualTo("cannot_demote_self");
 
         Reply unknownUser = api.put(
-                "/api/v1/admin/users/00000000-0000-7000-8000-000000000000/roles", makeAdmin, adminToken);
+                "/api/v1/admin/users/00000000-0000-7000-8000-000000000000/roles", makeAdmin, boss.accessToken());
         assertThat(unknownUser.status()).isEqualTo(404);
     }
 }

@@ -38,7 +38,7 @@ class SocialSignInApiTests {
 
     @BeforeEach
     void setUp() {
-        api = new TestApi(port);
+        api = new TestApi(port, mailer);
     }
 
     @Test
@@ -52,7 +52,6 @@ class SocialSignInApiTests {
         assertThat(first.status()).isEqualTo(200);
         JsonNode user = first.body().get("user");
         assertThat(user.get("email").asString()).isEqualTo(email);
-        assertThat(user.get("emailVerified").asBoolean()).isTrue();
         assertThat(user.get("hasPassword").asBoolean()).isFalse();
         assertThat(user.get("displayName").asString()).isEqualTo("Sam Lifter");
         assertThat(user.get("providers")).extracting(JsonNode::asString).containsExactly("GOOGLE");
@@ -66,13 +65,9 @@ class SocialSignInApiTests {
     }
 
     @Test
-    void googleSignInJoinsAnAccountWhoseEmailIsAlreadyVerified() {
+    void googleSignInJoinsTheAccountWithTheSameEmail() {
         String email = newEmail();
         SignedIn withPassword = api.register(email);
-        api.post(
-                "/api/v1/me/email-verification/confirm",
-                Map.of("code", mailer.awaitCode(email, "Confirm your email")),
-                withPassword.accessToken());
 
         Reply joined = google(provider.googleToken(newSubject(), Map.of("email", email, "email_verified", true)));
 
@@ -85,19 +80,16 @@ class SocialSignInApiTests {
     }
 
     @Test
-    void googleSignInTakesOverAnUnverifiedAccountAndRemovesItsPassword() {
-        // Someone signs up with an address they do not own, hoping its owner joins later.
+    void anAddressTheProviderHasNotVerifiedIsNotPutOnANewAccount() {
         String email = newEmail();
-        SignedIn squatter = api.register(email);
 
-        Reply owner = google(provider.googleToken(newSubject(), Map.of("email", email, "email_verified", true)));
+        Reply signedIn = google(provider.googleToken(newSubject(), Map.of("email", email, "email_verified", false)));
 
-        assertThat(owner.status()).isEqualTo(200);
-        assertThat(owner.body().get("user").get("hasPassword").asBoolean()).isFalse();
-        assertThat(owner.body().get("user").get("emailVerified").asBoolean()).isTrue();
-        assertThat(api.refresh(squatter.refreshToken()).status()).isEqualTo(401);
-        assertThat(api.post("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD), null).status())
-                .isEqualTo(401);
+        assertThat(signedIn.status()).isEqualTo(200);
+        assertThat(signedIn.body().get("user").has("email")).isFalse();
+        // The address stays free for whoever can prove it is theirs.
+        assertThat(api.post("/api/v1/auth/sign-up", Map.of("email", email), null).status())
+                .isEqualTo(202);
     }
 
     @Test
@@ -148,7 +140,7 @@ class SocialSignInApiTests {
                 "/api/v1/auth/apple", Map.of("idToken", token, "nonce", nonce, "displayName", "Alex Appleseed"), null);
         assertThat(signedIn.status()).isEqualTo(200);
         JsonNode user = signedIn.body().get("user");
-        assertThat(user.get("emailVerified").asBoolean()).isTrue();
+        assertThat(user.get("email").asString()).isEqualTo(email);
         assertThat(user.get("displayName").asString()).isEqualTo("Alex Appleseed");
         assertThat(user.get("providers")).extracting(JsonNode::asString).containsExactly("APPLE");
     }

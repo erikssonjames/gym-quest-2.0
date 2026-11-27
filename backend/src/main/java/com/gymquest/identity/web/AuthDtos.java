@@ -22,9 +22,13 @@ final class AuthDtos {
     static final String PASSWORD_MESSAGE = "must be at least 8 characters";
     static final String CODE_MESSAGE = "must be the 6 digits from the email";
 
-    @Schema(name = "RegisterRequest")
-    record RegisterRequest(
+    @Schema(name = "SignUpRequest")
+    record SignUpRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    @Schema(name = "ConfirmSignUpRequest")
+    record ConfirmSignUpRequest(
             @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Pattern(regexp = "\\d{6}", message = CODE_MESSAGE) String code,
             @NotNull @Size(min = 8, max = 72, message = PASSWORD_MESSAGE) String password,
             @Schema(description = "What the user will see in their list of signed-in devices, e.g. \"Pixel 9\".")
                     @Size(max = 60)
@@ -76,8 +80,8 @@ final class AuthDtos {
     @Schema(name = "Me")
     record MeResponse(
             @NotNull UUID id,
-            String email,
-            @Schema(requiredMode = RequiredMode.REQUIRED) boolean emailVerified,
+            @Schema(description = "Always an address the user has proven is theirs. Missing when there is none.")
+                    String email,
             @Schema(description = "Missing until the user has picked one.") String username,
             String displayName,
             @NotNull List<Role> roles,
@@ -90,9 +94,6 @@ final class AuthDtos {
             @Pattern(regexp = "[A-Za-z0-9_]{3,20}", message = "must be 3 to 20 letters, digits or underscores")
                     String username,
             @Size(min = 1, max = 40) String displayName) {}
-
-    @Schema(name = "ConfirmEmailRequest")
-    record ConfirmEmailRequest(@NotBlank @Pattern(regexp = "\\d{6}", message = CODE_MESSAGE) String code) {}
 
     @Schema(name = "ChangePasswordRequest")
     record ChangePasswordRequest(

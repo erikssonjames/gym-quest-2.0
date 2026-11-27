@@ -1,8 +1,9 @@
 import { useForm } from '@tanstack/react-form';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { fieldError, formError } from '@/api/errors';
-import { useSignUp } from '@/auth/api';
+import { useRequestSignUp } from '@/auth/api';
 import { validateEmail, validateNewPassword } from '@/auth/validation';
 import { Button } from '@/ui/button';
 import { ErrorNotice } from '@/ui/error-notice';
@@ -11,14 +12,16 @@ import { Text } from '@/ui/text';
 import { TextField } from '@/ui/text-field';
 
 export default function SignUpScreen() {
-  const signUp = useSignUp();
+  const signUp = useRequestSignUp();
   const form = useForm({
     defaultValues: { email: '', password: '' },
     onSubmit: async ({ value }) => {
-      // A failure is shown from signUp.error; success moves to the app through the route guards.
-      await signUp
-        .mutateAsync({ email: value.email.trim(), password: value.password })
-        .catch(() => undefined);
+      try {
+        await signUp.mutateAsync({ email: value.email.trim(), password: value.password });
+      } catch {
+        return; // shown from signUp.error
+      }
+      router.push('/confirm-sign-up');
     },
   });
 
@@ -26,7 +29,7 @@ export default function SignUpScreen() {
     <Screen>
       <ScreenHeader
         title="Create your account"
-        subtitle="We email you a code to confirm the address."
+        subtitle="We email you a code first. Your account is created when you enter it."
         backTo="/sign-in"
       />
 
@@ -66,7 +69,7 @@ export default function SignUpScreen() {
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
             <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Creating account…' : 'Create account'}</Text>
+              <Text>{submitting ? 'Sending code…' : 'Email me a code'}</Text>
             </Button>
           )}
         </form.Subscribe>

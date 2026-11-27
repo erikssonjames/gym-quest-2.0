@@ -48,9 +48,14 @@ public class UserAccount extends AssignedIdEntity {
 
     protected UserAccount() {}
 
+    /**
+     * @param email an address the person has proven is theirs (by the emailed sign-up code, or because
+     *     Google or Apple vouches for it), or null. An unproven address is never stored.
+     */
     public UserAccount(UUID id, String email, Instant now) {
         super(id);
         this.email = email;
+        this.emailVerifiedAt = email == null ? null : now;
         this.createdAt = now;
         this.updatedAt = now;
     }
@@ -62,17 +67,6 @@ public class UserAccount extends AssignedIdEntity {
 
     public String getEmail() {
         return email;
-    }
-
-    public boolean isEmailVerified() {
-        return emailVerifiedAt != null;
-    }
-
-    public void markEmailVerified(Instant now) {
-        if (emailVerifiedAt == null) {
-            emailVerifiedAt = now;
-            updatedAt = now;
-        }
     }
 
     public String getPasswordHash() {

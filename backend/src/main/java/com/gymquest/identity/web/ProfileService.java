@@ -3,8 +3,6 @@ package com.gymquest.identity.web;
 import com.gymquest.identity.AccountDeletionRequested;
 import com.gymquest.identity.CurrentUser;
 import com.gymquest.identity.Role;
-import com.gymquest.identity.account.EmailCodePurpose;
-import com.gymquest.identity.account.EmailCodes;
 import com.gymquest.identity.account.Passwords;
 import com.gymquest.identity.account.UserAccount;
 import com.gymquest.identity.account.UserAccountRepository;
@@ -48,7 +46,6 @@ class ProfileService {
     private final UserAccountRepository users;
     private final AuthService auth;
     private final Passwords passwords;
-    private final EmailCodes emailCodes;
     private final SessionService sessions;
     private final IdentityProperties properties;
     private final Mailer mailer;
@@ -59,7 +56,6 @@ class ProfileService {
             UserAccountRepository users,
             AuthService auth,
             Passwords passwords,
-            EmailCodes emailCodes,
             SessionService sessions,
             IdentityProperties properties,
             Mailer mailer,
@@ -68,7 +64,6 @@ class ProfileService {
         this.users = users;
         this.auth = auth;
         this.passwords = passwords;
-        this.emailCodes = emailCodes;
         this.sessions = sessions;
         this.properties = properties;
         this.mailer = mailer;
@@ -102,34 +97,6 @@ class ProfileService {
         } catch (DataIntegrityViolationException e) {
             // Someone took the name between the check above and this update.
             throw usernameTaken();
-        }
-        return auth.me(user);
-    }
-
-    @Transactional
-    void sendEmailVerification(CurrentUser caller) {
-        UserAccount user = load(caller);
-        if (user.getEmail() == null) {
-            throw new ApiException(HttpStatus.CONFLICT, "no_email", "This account has no email address.");
-        }
-        if (user.isEmailVerified()) {
-            return;
-        }
-        if (!emailCodes.send(user, EmailCodePurpose.VERIFY_EMAIL)) {
-            throw new ApiException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    "code_sent_recently",
-                    "We just sent you a code. Check your inbox, or try again in a minute.");
-        }
-    }
-
-    /** A wrong code is counted even though this throws, so the transaction commits on an ApiException. */
-    @Transactional(noRollbackFor = ApiException.class)
-    MeResponse confirmEmail(CurrentUser caller, String code) {
-        UserAccount user = load(caller);
-        if (!user.isEmailVerified()) {
-            emailCodes.redeem(user, EmailCodePurpose.VERIFY_EMAIL, code);
-            user.markEmailVerified(clock.instant());
         }
         return auth.me(user);
     }

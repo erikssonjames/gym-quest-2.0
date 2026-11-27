@@ -2,7 +2,6 @@ package com.gymquest.identity.web;
 
 import com.gymquest.identity.AccountRestored;
 import com.gymquest.identity.Role;
-import com.gymquest.identity.account.EmailCodePurpose;
 import com.gymquest.identity.account.EmailCodes;
 import com.gymquest.identity.account.Passwords;
 import com.gymquest.identity.account.SocialLogin;
@@ -28,7 +27,6 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -73,24 +71,40 @@ class AuthService {
         this.clock = clock;
     }
 
-    /** Creates an account and signs it in. Throws {@code email_taken} when the address already has one. */
+    /**
+     * First half of signing up: emails a code to the address. Nothing else happens, and no account
+     * exists, until that code comes back through {@link #completeSignUp}. So an account can only be
+     * created by someone who reads the address's mail.
+     */
     @Transactional
-    AuthResponse register(String rawEmail, String password, String deviceName) {
+    void startSignUp(String rawEmail) {
         String email = UserAccount.normalizeEmail(rawEmail);
         if (users.findByEmail(email).isPresent()) {
             throw emailTaken();
         }
+        if (!emailCodes.sendSignUpCode(email)) {
+            throw EmailCodes.sentRecently();
+        }
+    }
+
+    /**
+     * Second half of signing up: with the emailed code, creates the account with this password and
+     * signs it in. Throws {@code email_taken} when the address already has an account. A wrong code is
+     * counted even though this throws, so the transaction commits on an ApiException.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    AuthResponse completeSignUp(String rawEmail, String code, String password, String deviceName) {
+        String email = UserAccount.normalizeEmail(rawEmail);
+        if (users.findByEmail(email).isPresent()) {
+            throw emailTaken();
+        }
+        String passwordHash = passwords.hash(password);
+        emailCodes.redeemSignUpCode(email, code);
 
         Instant now = clock.instant();
         UserAccount user = new UserAccount(Ids.newId(), email, now);
-        user.setPasswordHash(passwords.hash(password), now);
-        try {
-            users.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) {
-            // Someone registered the same address between the check above and this insert.
-            throw emailTaken();
-        }
-        emailCodes.send(user, EmailCodePurpose.VERIFY_EMAIL);
+        user.setPasswordHash(passwordHash, now);
+        users.saveAndFlush(user);
         log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("account registered");
         return signIn(user, deviceName);
     }
@@ -139,38 +153,27 @@ class AuthService {
             return signIn(linked.get(), deviceName);
         }
 
-        String email = identity.email() == null ? null : UserAccount.normalizeEmail(identity.email());
-        UserAccount user = email == null ? null : users.findByEmail(email).orElse(null);
+        String claimed = identity.email() == null ? null : UserAccount.normalizeEmail(identity.email());
+        UserAccount user = claimed == null ? null : users.findByEmail(claimed).orElse(null);
         if (user != null) {
+            // The address on an account is proven. Only a provider that vouches for it opens that account.
             if (!identity.emailVerified()) {
                 throw emailTaken();
             }
-            if (!user.isEmailVerified()) {
-                // Nobody has shown they own this address until now. Whoever set the password may not be
-                // the person signing in, so the password and any open sessions go.
-                user.setPasswordHash(null, now);
-                sessions.revokeAll(user.getId());
-            }
-            user.markEmailVerified(now);
         } else {
-            user = new UserAccount(Ids.newId(), email, now);
-            if (identity.emailVerified()) {
-                user.markEmailVerified(now);
-            }
+            // An address the provider does not vouch for is not put on the account: nobody has proven it.
+            user = new UserAccount(Ids.newId(), identity.emailVerified() ? claimed : null, now);
             String name = displayName != null && !displayName.isBlank() ? displayName : identity.name();
             if (name != null && !name.isBlank()) {
                 user.setDisplayName(ProfileService.cleanDisplayName(name), now);
             }
             users.saveAndFlush(user);
-            if (email != null && !identity.emailVerified()) {
-                emailCodes.send(user, EmailCodePurpose.VERIFY_EMAIL);
-            }
             log.atInfo()
                     .addKeyValue(LogKeys.USER_ID, user.getId())
                     .addKeyValue("provider", provider)
                     .log("account registered");
         }
-        socialLogins.save(new SocialLogin(Ids.newId(), user.getId(), provider, identity.subject(), email, now));
+        socialLogins.save(new SocialLogin(Ids.newId(), user.getId(), provider, identity.subject(), claimed, now));
         return signIn(user, deviceName);
     }
 
@@ -192,8 +195,7 @@ class AuthService {
     /** Says nothing about whether the address has an account: the caller gets the same answer either way. */
     @Transactional
     void requestPasswordReset(String rawEmail) {
-        users.findByEmail(UserAccount.normalizeEmail(rawEmail))
-                .ifPresent(user -> emailCodes.send(user, EmailCodePurpose.RESET_PASSWORD));
+        users.findByEmail(UserAccount.normalizeEmail(rawEmail)).ifPresent(emailCodes::sendPasswordResetCode);
     }
 
     /** A wrong code is counted even though this throws, so the transaction commits on an ApiException. */
@@ -202,12 +204,9 @@ class AuthService {
         UserAccount user =
                 users.findByEmail(UserAccount.normalizeEmail(rawEmail)).orElseThrow(EmailCodes::invalid);
         String hash = passwords.hash(newPassword);
-        emailCodes.redeem(user, EmailCodePurpose.RESET_PASSWORD, code);
+        emailCodes.redeemPasswordResetCode(user, code);
 
-        Instant now = clock.instant();
-        user.setPasswordHash(hash, now);
-        // The code arrived by email, so the address is theirs.
-        user.markEmailVerified(now);
+        user.setPasswordHash(hash, clock.instant());
         sessions.revokeAll(user.getId());
         log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("password reset");
     }
@@ -223,7 +222,7 @@ class AuthService {
 
     private AuthResponse tokens(UserAccount user, SessionService.Issued issued, boolean restored) {
         // The first admins are named in configuration; this is where that takes effect.
-        if (user.isEmailVerified()
+        if (user.getEmail() != null
                 && properties.adminEmails().contains(user.getEmail())
                 && user.grant(Role.ADMIN, clock.instant())) {
             log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("admin role granted from configuration");
@@ -242,7 +241,6 @@ class AuthService {
         return new MeResponse(
                 user.getId(),
                 user.getEmail(),
-                user.isEmailVerified(),
                 user.getUsername(),
                 user.getDisplayName(),
                 user.getRoles().stream().sorted().toList(),

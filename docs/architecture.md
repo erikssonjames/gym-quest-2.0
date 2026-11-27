@@ -82,13 +82,14 @@ it and issues its own tokens.
   minutes, because a phone with poor reception can lose the reply and has only the old token to retry
   with. An old token arriving later than that means it was copied, and ends the session.
 - **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
-  `/api/v1/admin/**` also needs the `ADMIN` role. The first admins are the addresses in `ADMIN_EMAILS`,
-  once verified; after that admins grant the role.
-- **Email addresses are proven with a six-digit code** typed into the app, for verification and for
-  password reset. An account can be used before its address is verified.
-- **Joining accounts.** A Google or Apple sign-in whose verified email matches an existing account
-  signs in to that account. If the account's address was never verified, its password and sessions are
-  removed first, so nobody can pre-register someone else's address and keep a way in.
+  `/api/v1/admin/**` also needs the `ADMIN` role. The first admins are the accounts whose
+  address is in `ADMIN_EMAILS`; after that admins grant the role.
+- **An account is created only after its address is proven.** Signing up emails a six-digit code;
+  the account exists once that code comes back with the password. Until then the sign-up is a row in
+  `pending_sign_up`. So every address on an account belongs to its owner, and there is no
+  "unverified" state. Password reset uses the same kind of code.
+- **Joining accounts.** A Google or Apple sign-in whose email the provider vouches for signs in to the
+  account with that address, if there is one. An address the provider does not vouch for is not stored.
 - **The app** keeps the tokens in the keychain / keystore (`expo-secure-store`), renews the access
   token just before it expires, and repeats a request once if the token is rejected anyway.
 

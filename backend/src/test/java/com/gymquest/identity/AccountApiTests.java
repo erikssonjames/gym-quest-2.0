@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymquest.ApiIntegrationTest;
 import com.gymquest.identity.account.AccountPurger;
+import com.gymquest.identity.account.EmailCodes;
 import com.gymquest.support.RecordingMailer;
 import com.gymquest.support.TestApi;
 import com.gymquest.support.TestApi.Reply;
@@ -34,22 +35,38 @@ class AccountApiTests {
     @Autowired
     AccountPurger purger;
 
+    @Autowired
+    EmailCodes emailCodes;
+
     TestApi api;
 
     @BeforeEach
     void setUp() {
-        api = new TestApi(port);
+        api = new TestApi(port, mailer);
     }
 
     @Test
-    void signingUpSignsInAndTheEmailedCodeVerifiesTheAddress() {
+    void anAccountOnlyExistsOnceTheEmailedCodeHasBeenEntered() {
         String email = newEmail();
 
-        SignedIn signedIn = api.register(email);
+        Reply asked = api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        assertThat(asked.status()).isEqualTo(202);
+
+        // Asking is not enough: there is no account, and nothing to sign in to.
+        assertThat(count("app_user where email = ?", email)).isZero();
+        assertThat(api.post("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD), null).status())
+                .isEqualTo(401);
+
+        String code = mailer.awaitCode(email, "sign-up code");
+        Reply wrong = api.confirmSignUp(email, otherThan(code), PASSWORD);
+        assertThat(wrong.status()).isEqualTo(400);
+        assertThat(wrong.code()).isEqualTo("invalid_code");
+        assertThat(count("app_user where email = ?", email)).isZero();
+
+        SignedIn signedIn = SignedIn.from(api.confirmSignUp(email, code, PASSWORD));
 
         JsonNode user = signedIn.body().get("user");
         assertThat(user.get("email").asString()).isEqualTo(email);
-        assertThat(user.get("emailVerified").asBoolean()).isFalse();
         assertThat(user.get("hasPassword").asBoolean()).isTrue();
         assertThat(user.get("roles")).isEmpty();
         assertThat(user.has("username")).isFalse();
@@ -58,16 +75,26 @@ class AccountApiTests {
         Reply me = api.get("/api/v1/me", signedIn.accessToken());
         assertThat(me.status()).isEqualTo(200);
         assertThat(me.text("id")).isEqualTo(signedIn.userId());
+        api.login(email, PASSWORD);
+    }
 
-        String code = mailer.awaitCode(email, "Confirm your email");
-        String wrongCode = code.equals("000000") ? "111111" : "000000";
-        Reply wrong = api.post("/api/v1/me/email-verification/confirm", Map.of("code", wrongCode), signedIn.accessToken());
-        assertThat(wrong.status()).isEqualTo(400);
-        assertThat(wrong.code()).isEqualTo("invalid_code");
+    @Test
+    void thePasswordIsChosenByWhoeverHasTheCodeNotByWhoeverAsked() {
+        // Someone asks for a sign-up with an address that is not theirs. They never see the code.
+        String email = newEmail();
+        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
 
-        Reply confirmed = api.post("/api/v1/me/email-verification/confirm", Map.of("code", code), signedIn.accessToken());
-        assertThat(confirmed.status()).isEqualTo(200);
-        assertThat(confirmed.body().get("emailVerified").asBoolean()).isTrue();
+        // The owner of the address finds the code and finishes with a password of their own.
+        String code = mailer.awaitCode(email, "sign-up code");
+        SignedIn owner = SignedIn.from(api.confirmSignUp(email, code, "the owner's password"));
+
+        assertThat(api.login(email, "the owner's password").userId()).isEqualTo(owner.userId());
+        // The code is spent, so it cannot be used to set another password.
+        Reply again = api.confirmSignUp(email, code, "someone else's password");
+        assertThat(again.status()).isEqualTo(409);
+        assertThat(api.post("/api/v1/auth/login", Map.of("email", email, "password", "someone else's password"), null)
+                        .status())
+                .isEqualTo(401);
     }
 
     @Test
@@ -81,28 +108,75 @@ class AccountApiTests {
     }
 
     @Test
-    void signingUpAgainWithTheSamePasswordSignsInAndAnotherPasswordIsRefused() {
+    void finishingASignUpTwiceSignsInAndAnAddressWithAnAccountCannotSignUpAgain() {
         String email = newEmail();
-        SignedIn first = api.register(email);
+        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        String code = mailer.awaitCode(email, "sign-up code");
+        SignedIn first = SignedIn.from(api.confirmSignUp(email, code, PASSWORD));
 
-        SignedIn retry = api.register(email);
+        // The app never got the reply and sends the same request again.
+        SignedIn retry = SignedIn.from(api.confirmSignUp(email, code, PASSWORD));
         assertThat(retry.userId()).isEqualTo(first.userId());
 
-        Reply taken = api.post("/api/v1/auth/register", Map.of("email", email, "password", "another password"), null);
+        Reply taken = api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
         assertThat(taken.status()).isEqualTo(409);
         assertThat(taken.code()).isEqualTo("email_taken");
     }
 
     @Test
     void invalidSignUpFieldsAreListedByName() {
-        Reply reply = api.post("/api/v1/auth/register", Map.of("email", "not-an-email", "password", "short"), null);
+        Reply reply = api.post(
+                "/api/v1/auth/sign-up/confirm",
+                Map.of("email", "not-an-email", "code", "12", "password", "short"),
+                null);
 
         assertThat(reply.status()).isEqualTo(400);
         assertThat(reply.code()).isEqualTo("validation_failed");
         assertThat(reply.body().get("requestId").asString()).isNotBlank();
         assertThat(reply.body().get("errors"))
                 .extracting(error -> error.get("field").asString())
-                .containsExactlyInAnyOrder("email", "password");
+                .containsExactlyInAnyOrder("email", "code", "password");
+    }
+
+    @Test
+    void aSecondSignUpCodeCannotBeRequestedStraightAway() {
+        String email = newEmail();
+        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+
+        Reply again = api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+
+        assertThat(again.status()).isEqualTo(429);
+        assertThat(again.code()).isEqualTo("code_sent_recently");
+    }
+
+    @Test
+    void aSignUpCodeStopsWorkingAfterTooManyWrongGuesses() {
+        String email = newEmail();
+        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        String code = mailer.awaitCode(email, "sign-up code");
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            api.confirmSignUp(email, otherThan(code), PASSWORD);
+        }
+
+        Reply tooLate = api.confirmSignUp(email, code, PASSWORD);
+        assertThat(tooLate.status()).isEqualTo(400);
+        assertThat(tooLate.code()).isEqualTo("invalid_code");
+        assertThat(count("app_user where email = ?", email)).isZero();
+    }
+
+    @Test
+    void anExpiredSignUpCodeDoesNotWorkAndIsCleanedUp() {
+        String email = newEmail();
+        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        String code = mailer.awaitCode(email, "sign-up code");
+        jdbc.update("update pending_sign_up set expires_at = now() - interval '1 minute' where email = ?", email);
+
+        assertThat(api.confirmSignUp(email, code, PASSWORD).code()).isEqualTo("invalid_code");
+
+        // The nightly clean-up removes what has expired.
+        assertThat(emailCodes.deleteExpired()).isGreaterThanOrEqualTo(1);
+        assertThat(count("pending_sign_up where email = ?", email)).isZero();
     }
 
     @Test
@@ -172,10 +246,9 @@ class AccountApiTests {
                 .isEqualTo(202);
 
         String code = mailer.awaitCode(email, "Reset your");
-        String wrongCode = code.equals("000000") ? "111111" : "000000";
         Reply wrong = api.post(
                 "/api/v1/auth/password-reset/confirm",
-                Map.of("email", email, "code", wrongCode, "newPassword", "a brand new password"),
+                Map.of("email", email, "code", otherThan(code), "newPassword", "a brand new password"),
                 null);
         assertThat(wrong.status()).isEqualTo(400);
         assertThat(wrong.code()).isEqualTo("invalid_code");
@@ -189,35 +262,7 @@ class AccountApiTests {
         assertThat(api.refresh(before.refreshToken()).status()).isEqualTo(401);
         assertThat(api.post("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD), null).status())
                 .isEqualTo(401);
-        SignedIn after = api.login(email, "a brand new password");
-        // Receiving the code proved the address.
-        assertThat(after.body().get("user").get("emailVerified").asBoolean()).isTrue();
-    }
-
-    @Test
-    void aSecondCodeCannotBeRequestedStraightAway() {
-        SignedIn signedIn = api.register(newEmail());
-
-        Reply again = api.post("/api/v1/me/email-verification", null, signedIn.accessToken());
-
-        assertThat(again.status()).isEqualTo(429);
-        assertThat(again.code()).isEqualTo("code_sent_recently");
-    }
-
-    @Test
-    void aCodeStopsWorkingAfterTooManyWrongGuesses() {
-        String email = newEmail();
-        SignedIn signedIn = api.register(email);
-        String code = mailer.awaitCode(email, "Confirm your email");
-        String wrongCode = code.equals("000000") ? "111111" : "000000";
-
-        for (int attempt = 0; attempt < 5; attempt++) {
-            api.post("/api/v1/me/email-verification/confirm", Map.of("code", wrongCode), signedIn.accessToken());
-        }
-
-        Reply tooLate = api.post("/api/v1/me/email-verification/confirm", Map.of("code", code), signedIn.accessToken());
-        assertThat(tooLate.status()).isEqualTo(400);
-        assertThat(tooLate.code()).isEqualTo("invalid_code");
+        api.login(email, "a brand new password");
     }
 
     @Test
@@ -278,12 +323,16 @@ class AccountApiTests {
 
         assertThat(count("app_user where email = ?", email)).isZero();
         assertThat(count("auth_session where user_id = ?::uuid", signedIn.userId())).isZero();
-        assertThat(count("email_code where user_id = ?::uuid", signedIn.userId())).isZero();
         assertThat(api.post("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD), null).status())
                 .isEqualTo(401);
     }
 
     private int count(String fromWhere, String argument) {
         return jdbc.queryForObject("select count(*) from " + fromWhere, Integer.class, argument);
+    }
+
+    /** A well-formed code that is not the right one. */
+    private static String otherThan(String code) {
+        return code.equals("000000") ? "111111" : "000000";
     }
 }

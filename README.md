@@ -26,7 +26,7 @@ cd mobile && pnpm install && pnpm web
 to `mobile/.env`, set `EXPO_PUBLIC_API_URL` to your computer's address on the local network, and run
 `pnpm start`.
 
-Emails the backend sends in development (verification and password-reset codes) are not delivered
+Emails the backend sends in development (sign-up and password-reset codes) are not delivered
 anywhere: read them in Mailpit at <http://localhost:8025>.
 
 Once signed in, the home screen shows the app's version and the backend's. Every request it makes is logged by the

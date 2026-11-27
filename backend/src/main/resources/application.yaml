@@ -77,7 +77,8 @@ gymquest:
     session-retention: 30d
     # Time between asking for account deletion and the account being erased.
     account-deletion-grace: 30d
-    email-verification-code-ttl: 30m
+    # How long the code that completes a sign-up works.
+    sign-up-code-ttl: 30m
     password-reset-code-ttl: 15m
     # Minimum time between two codes of the same kind to one person.
     email-code-cooldown: 1m
@@ -85,7 +86,7 @@ gymquest:
     # This many wrong passwords in a row lock password sign-in for login-lock-duration.
     max-failed-logins: 10
     login-lock-duration: 15m
-    # Comma-separated emails that get the admin role once the address is verified.
+    # Comma-separated emails. The account with one of these addresses gets the admin role.
     admin-emails: ${ADMIN_EMAILS:}
     google:
       # OAuth client ids of the app (iOS, Android, web), comma-separated. Empty switches Google sign-in off.

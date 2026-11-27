@@ -149,7 +149,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/register": {
+    "/api/v1/auth/sign-up": {
         parameters: {
             query?: never;
             header?: never;
@@ -159,10 +159,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create an account with email and password, and sign in
-         * @description Safe to retry: the same email and password again sign in to the existing account.
+         * Start creating an account: email a code to the address
+         * @description No account exists until the code is sent back to /sign-up/confirm.
          */
-        post: operations["register"];
+        post: operations["requestSignUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the account with the emailed code and a password, and sign in
+         * @description Safe to retry: once the account exists, the same email and password sign in to it.
+         */
+        post: operations["confirmSignUp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -189,40 +209,6 @@ export interface paths {
         head?: never;
         /** Change username or display name */
         patch: operations["updateMe"];
-        trace?: never;
-    };
-    "/api/v1/me/email-verification": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Email a new code for confirming the address */
-        post: operations["sendEmailVerification"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/email-verification/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm the email address with the emailed code */
-        post: operations["confirmEmail"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/me/password": {
@@ -316,8 +302,13 @@ export interface components {
             currentPassword?: string;
             newPassword: string;
         };
-        ConfirmEmailRequest: {
+        ConfirmSignUpRequest: {
             code: string;
+            /** @description What the user will see in their list of signed-in devices, e.g. "Pixel 9". */
+            deviceName?: string;
+            /** Format: email */
+            email: string;
+            password: string;
         };
         LoginRequest: {
             deviceName?: string;
@@ -331,8 +322,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             displayName?: string;
+            /** @description Always an address the user has proven is theirs. Missing when there is none. */
             email?: string;
-            emailVerified: boolean;
             hasPassword: boolean;
             /** Format: uuid */
             id: string;
@@ -359,13 +350,6 @@ export interface components {
         RefreshRequest: {
             refreshToken: string;
         };
-        RegisterRequest: {
-            /** @description What the user will see in their list of signed-in devices, e.g. "Pixel 9". */
-            deviceName?: string;
-            /** Format: email */
-            email: string;
-            password: string;
-        };
         Session: {
             appVersion?: string;
             /** Format: date-time */
@@ -381,6 +365,10 @@ export interface components {
         };
         SetRolesRequest: {
             roles: "ADMIN"[];
+        };
+        SignUpRequest: {
+            /** Format: email */
+            email: string;
         };
         SocialSignInRequest: {
             deviceName?: string;
@@ -591,7 +579,7 @@ export interface operations {
             };
         };
     };
-    register: {
+    requestSignUp: {
         parameters: {
             query?: never;
             header?: never;
@@ -600,7 +588,29 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegisterRequest"];
+                "application/json": components["schemas"]["SignUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmSignUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmSignUpRequest"];
             };
         };
         responses: {
@@ -663,48 +673,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Me"];
-                };
-            };
-        };
-    };
-    sendEmailVerification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    confirmEmail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmEmailRequest"];
             };
         };
         responses: {
