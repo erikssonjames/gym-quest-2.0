@@ -58,6 +58,8 @@ class AccountApiTests {
                 .isEqualTo(401);
 
         String code = mailer.awaitCode(email, "sign-up code");
+        // The same code is in the designed email and in its plain-text fallback.
+        assertThat(mailer.await(email, "sign-up code").html()).contains(">" + code + "</p>");
         Reply wrong = api.confirmSignUp(email, otherThan(code), PASSWORD);
         assertThat(wrong.status()).isEqualTo(400);
         assertThat(wrong.code()).isEqualTo("invalid_code");

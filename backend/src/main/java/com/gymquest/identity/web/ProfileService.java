@@ -13,6 +13,7 @@ import com.gymquest.identity.web.AuthDtos.MeResponse;
 import com.gymquest.identity.web.AuthDtos.SessionResponse;
 import com.gymquest.platform.AfterCommit;
 import com.gymquest.platform.ApiException;
+import com.gymquest.platform.EmailContent;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.platform.Mailer;
 import java.time.Clock;
@@ -144,13 +145,15 @@ class ProfileService {
         String to = user.getEmail();
         if (to != null) {
             String day = DAY.format(purgeAfter.atOffset(ZoneOffset.UTC));
-            AfterCommit.run("sending the account deletion email", () -> mailer.send(to, "Your GymQuest account will be deleted", """
-                    You asked us to delete your GymQuest account. You have been signed out on all your devices.
-
-                    The account and everything in it will be erased on %s. If you change your mind, sign in before then and the deletion is cancelled.
-
-                    If this was not you, sign in and change your password.
-                    """.formatted(day)));
+            EmailContent content = EmailContent.titled("Your account will be deleted")
+                    .paragraph("You asked us to delete your GymQuest account. "
+                            + "You have been signed out on all your devices.")
+                    .paragraph("The account and everything in it will be erased on %s. ".formatted(day)
+                            + "If you change your mind, sign in before then and the deletion is cancelled.")
+                    .finePrint("If this was not you, sign in and change your password.");
+            AfterCommit.run(
+                    "sending the account deletion email",
+                    () -> mailer.send(to, "Your GymQuest account will be deleted", content));
         }
     }
 

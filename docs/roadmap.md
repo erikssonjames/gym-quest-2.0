@@ -10,7 +10,7 @@ Status values: `not started`, `in progress`, `done`.
 | 0 | Foundation / walking skeleton | Monorepo, backend + app skeleton, keyed logging, versioning, CI, local stack, first deploy | — | done |
 | 1 | Identity & accounts | Sign-up/in (email, Google, Apple), sessions, profile, roles, account deletion | 0 | in progress: see below |
 | 1.1 | Design system foundations | The GymQuest design system in code: tokens for light and dark, gluestack-ui components, the code input, polished sign-in screens | 1 | done, except a run on a real phone |
-| 1.2 | Email that arrives and looks right | A designed HTML email, a sender that is not `no-reply`, sending from a subdomain | 1 | not started |
+| 1.2 | Email that arrives and looks right | A designed HTML email and a sender that is not `no-reply` | 1 | done, except where it lands (see below) |
 | 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | not started |
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | not started |
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, rank tiers, level-up moments, balancing simulator | 3 | not started |
@@ -55,15 +55,25 @@ outside the browser.
 Sign-up and password-reset emails land in spam and are plain text. Resend's own checks flag two things:
 the sender is `no-reply@`, and mail goes out from the root domain.
 
-- Send from a subdomain used only for this app's mail, for example `mail.jameseriksson.com`. It has to
-  be added and verified in Resend (DNS records in Cloudflare) before the sender is switched. A DMARC
-  record for it belongs in the same change.
-- Use a sender people can answer, for example `GymQuest <hello@...>`, with a `Reply-To` that is read.
-- Send a designed HTML email with a plain-text alternative, in the design system's colours, with the
-  code large enough to read at a glance.
-- The sender is configuration (`MAIL_FROM` in `k3s-config`); the HTML and the reply-to are code.
+Done in code:
 
-Open question for this step: which subdomain, and which mailbox receives replies.
+- Every email is a designed HTML email with a plain-text alternative that says the same, built from
+  one `EmailContent` (`backend/.../platform/EmailContent.java`), in the design system's light colours,
+  with the code set large.
+- The sender is `GymQuest <gymquest@jameseriksson.com>`, here and in `k3s-config`. A `Reply-To` can be
+  configured (`MAIL_REPLY_TO`).
+
+Left:
+
+- **See where it lands.** Sign up against production and check the inbox. The sender has little
+  reputation yet, so the first emails can still be filtered; marking one as "not spam" helps.
+- **A mailbox for replies.** `gymquest@jameseriksson.com` is the sender; if nothing reads it, set
+  `MAIL_REPLY_TO` to a mailbox that is read.
+- **A subdomain for sending, before launch.** Resend lists it as a possible improvement: mail from
+  `something.jameseriksson.com` keeps this app's reputation apart from other mail on the root domain.
+  It needs its own domain in Resend (a verified root does not cover subdomains), DNS records at
+  GoDaddy, and then a change of `MAIL_FROM`. `mail.jameseriksson.com` is already used by the root
+  domain's own Resend setup, so pick another name. Not needed before there is real volume.
 
 ## Notes that shape specific sections
 

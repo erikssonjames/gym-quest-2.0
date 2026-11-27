@@ -11,8 +11,12 @@ public record GymQuestProperties(Build build, Client client, Web web, Mail mail)
 
     public record Client(String minAppVersion) {}
 
-    /** {@code from} is the sender shown on emails; its domain must be verified with the mail provider. */
-    public record Mail(String from) {}
+    /**
+     * @param from the sender shown on emails, as {@code Name <address>}. Its domain must be verified
+     *     with the mail provider.
+     * @param replyTo where an answer to an email goes, or blank to leave that to the sender address
+     */
+    public record Mail(String from, String replyTo) {}
 
     public record Web(List<String> corsAllowedOriginPatterns) {
         public Web {

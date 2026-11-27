@@ -1,5 +1,6 @@
 package com.gymquest.support;
 
+import com.gymquest.platform.EmailContent;
 import com.gymquest.platform.Mailer;
 import java.time.Duration;
 import java.time.Instant;
@@ -11,15 +12,16 @@ import java.util.regex.Pattern;
 /** Stands in for the mail server in tests and keeps what was "sent", so a test can read the code from an email. */
 public class RecordingMailer implements Mailer {
 
-    public record Mail(String to, String subject, String text) {}
+    /** One sent email, in both of its forms. */
+    public record Mail(String to, String subject, String text, String html) {}
 
     private static final Pattern CODE = Pattern.compile("\\b(\\d{6})\\b");
 
     private final List<Mail> sent = new CopyOnWriteArrayList<>();
 
     @Override
-    public void send(String to, String subject, String text) {
-        sent.add(new Mail(to, subject, text));
+    public void send(String to, String subject, EmailContent content) {
+        sent.add(new Mail(to, subject, content.text(), content.html()));
     }
 
     public List<Mail> sentTo(String to) {
