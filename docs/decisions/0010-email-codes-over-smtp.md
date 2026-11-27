@@ -21,9 +21,10 @@ allowance that covers a beta; switching later means changing those five values.
   user asks for a new code; the request that triggered it has already succeeded.
 - Without a configured SMTP server the backend sends nothing and logs a warning per email, without the
   message text, because that text holds the code.
-- The sender address must be on a domain verified with the provider. Mail goes out from a subdomain
-  used only for this app (`mail.jameseriksson.com`), so its reputation is separate from other mail on
-  the root domain, and from an address people can answer, not `no-reply`.
+- The sender address must be on a domain verified with the provider, and a verified root domain does
+  not cover its subdomains. Mail goes out from `hello@jameseriksson.com`: an address people can
+  answer, not `no-reply`. Moving to a subdomain used only for this app, so its reputation is separate
+  from other mail on the root domain, is left for before launch.
 - Every email has an HTML part and a plain-text part with the same words, built from one
   `platform.EmailContent`. A module writes the parts (paragraph, code, fine print); the layout and
   colours are in that class.
