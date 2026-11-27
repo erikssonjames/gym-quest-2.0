@@ -9,7 +9,7 @@ describes the system; `docs/decisions/` holds the reasoning.
 ## Layout
 
 - `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
-- `mobile/` — Expo app (TypeScript, Expo Router, NativeWind, React Native Reusables, TanStack Query).
+- `mobile/` — Expo app (TypeScript, Expo Router, gluestack-ui on Uniwind, TanStack Query and Form).
 - `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
 - `docker-compose.yml` — local PostgreSQL on port 5433, and Mailpit, which catches the emails the
   backend sends in development (inbox on http://localhost:8025).
@@ -51,16 +51,20 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   aggregates by id, never by association, and do not leave their transaction (`docs/decisions/0009`).
 - Everything under `/api` needs an access token unless `identity.session.SecurityConfig` lists it as
   public. Controllers get the caller with `@AuthenticationPrincipal CurrentUser`.
-- In the app, components come from `mobile/src/ui` and colours from tokens in `tailwind.config.js` /
-  `src/global.css`. No raw colour values in screens.
+- In the app, components come from `mobile/src/ui` and colours from the tokens in `src/global.css`.
+  No raw colour values in screens, and text only through `Text` with a `variant`. The app has a light
+  and a dark theme; check both. `docs/design-system.md` has the rules and the token names.
 
 ## Things that are easy to get wrong
 
 - Expo and Spring Boot both move fast and the versions here (Expo SDK 58, Spring Boot 4.2) are newer
   than most examples online. Check the versioned docs before using an API from memory.
   `mobile/AGENTS.md` has the Expo specifics.
-- shadcn/ui does not run on React Native. Add components with
-  `pnpm dlx @react-native-reusables/cli@latest add <name> --yes --styling-library nativewind`.
+- Components are gluestack-ui v5 on Uniwind (Tailwind CSS 4), not shadcn, NativeWind or Tailwind 3:
+  there is no `tailwind.config.js`. gluestack's installer stalls on Windows; `docs/design-system.md` says
+  how to copy a component in by hand.
+- Stop the Expo dev server before installing or removing packages. On Windows Metro holds files in
+  `node_modules` open and the install fails part-way.
 - Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. This app is
   `apps/gymquest2` there (namespace `gymquest2`, host `gymquest-api.jameseriksson.com`). The cluster's
   existing `apps/gym-quest` is the old app and must not be touched.

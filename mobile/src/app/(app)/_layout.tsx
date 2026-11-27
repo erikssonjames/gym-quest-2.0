@@ -1,11 +1,9 @@
 import { Stack } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
 
 import { signOut, useMe } from '@/auth/api';
-import { Button } from '@/ui/button';
+import { Button, ButtonText } from '@/ui/button';
 import { ErrorNotice } from '@/ui/error-notice';
-import { Screen, ScreenHeader } from '@/ui/screen';
-import { Text } from '@/ui/text';
+import { Loading, Screen, ScreenHeader } from '@/ui/screen';
 
 /**
  * The signed-in part of the app. It needs the user's account before it can show anything, and an
@@ -15,23 +13,19 @@ export default function AppLayout() {
   const me = useMe();
 
   if (me.isPending) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator accessibilityLabel="Loading your account" />
-      </View>
-    );
+    return <Loading label="Loading your account" />;
   }
 
   if (me.isError) {
     return (
-      <Screen>
+      <Screen centered>
         <ScreenHeader title="Could not load your account" />
         <ErrorNotice error={me.error} />
         <Button onPress={() => me.refetch()}>
-          <Text>Try again</Text>
+          <ButtonText>Try again</ButtonText>
         </Button>
         <Button variant="ghost" onPress={() => signOut()}>
-          <Text>Sign out</Text>
+          <ButtonText>Sign out</ButtonText>
         </Button>
       </Screen>
     );

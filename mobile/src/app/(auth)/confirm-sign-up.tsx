@@ -5,11 +5,12 @@ import { View } from 'react-native';
 import { fieldError } from '@/api/errors';
 import { pendingSignUpEmail, useConfirmSignUp, useResendSignUpCode } from '@/auth/api';
 import { validateCode } from '@/auth/validation';
-import { Button } from '@/ui/button';
+import { Button, ButtonText } from '@/ui/button';
+import { CodeInput } from '@/ui/code-input';
 import { ErrorNotice } from '@/ui/error-notice';
 import { Screen, ScreenHeader } from '@/ui/screen';
+import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
-import { TextField } from '@/ui/text-field';
 
 /**
  * Second step of signing up: the code from the email. The account is created here, not before, so
@@ -37,22 +38,19 @@ export default function ConfirmSignUpScreen() {
     <Screen>
       <ScreenHeader
         title="Check your email"
-        subtitle={`We sent a 6-digit code to ${email}. Enter it to create your account.`}
+        subtitle={`Enter the 6-digit code we sent to ${email}.`}
         backTo="/sign-up"
       />
 
       <View className="gap-4">
         <form.Field name="code" validators={{ onSubmit: ({ value }) => validateCode(value) }}>
           {(field) => (
-            <TextField
+            <CodeInput
               field={field}
               label="Code"
               serverError={codeError}
-              keyboardType="number-pad"
-              maxLength={6}
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              onSubmitEditing={() => form.handleSubmit()}
+              autoFocus
+              onComplete={() => form.handleSubmit()}
             />
           )}
         </form.Field>
@@ -62,16 +60,16 @@ export default function ConfirmSignUpScreen() {
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Creating account…' : 'Create account'}</Text>
-            </Button>
+            <SubmitButton submitting={submitting} onPress={() => form.handleSubmit()}>
+              Create account
+            </SubmitButton>
           )}
         </form.Subscribe>
       </View>
 
-      <View className="gap-3">
-        <Button variant="ghost" disabled={resend.isPending} onPress={() => resend.mutate()}>
-          <Text>{resend.isPending ? 'Sending…' : 'Send a new code'}</Text>
+      <View className="gap-2">
+        <Button variant="ghost" isDisabled={resend.isPending} onPress={() => resend.mutate()}>
+          <ButtonText>Send a new code</ButtonText>
         </Button>
         {resend.isSuccess && (
           <Text variant="muted" className="text-center">

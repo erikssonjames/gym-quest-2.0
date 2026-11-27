@@ -1,5 +1,8 @@
 # 3. Expo, React Native Reusables and TanStack for the app
 
+> The component library and styling engine chosen here were replaced by
+> [decision 13](0013-gluestack-on-uniwind.md). The rest stands.
+
 **Decision.** The app is an Expo project (Expo Router, TypeScript) for iOS and Android. UI components
 come from React Native Reusables, styled with NativeWind. TanStack Query manages server state and
 TanStack Form manages forms. There is no web frontend; admin screens are part of the app.

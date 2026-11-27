@@ -5,12 +5,16 @@ import { View } from 'react-native';
 import { fieldError, formError } from '@/api/errors';
 import { useSignIn } from '@/auth/api';
 import { validateEmail, validateRequired } from '@/auth/validation';
-import { Button } from '@/ui/button';
+import { BrandMark } from '@/ui/app-icon';
+import { Button, ButtonText } from '@/ui/button';
+import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
 import { Screen } from '@/ui/screen';
+import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
 import { TextField } from '@/ui/text-field';
 
+/** Where a signed-out person lands: the app's mark, the sign-in form, and the way to an account. */
 export default function SignInScreen() {
   const signIn = useSignIn();
   const form = useForm({
@@ -24,12 +28,17 @@ export default function SignInScreen() {
   });
 
   return (
-    <Screen>
-      <View className="gap-1">
-        <Text variant="h1" className="text-left">
-          GymQuest
-        </Text>
-        <Text variant="muted">Sign in to pick up where you left off.</Text>
+    <Screen centered>
+      <View className="items-center gap-4 pb-2">
+        <BrandMark />
+        <View className="items-center gap-1">
+          <Text variant="title" role="heading" aria-level={1}>
+            GymQuest
+          </Text>
+          <Text className="text-center text-muted-foreground">
+            Every set counts towards the next level.
+          </Text>
+        </View>
       </View>
 
       <View className="gap-4">
@@ -38,6 +47,7 @@ export default function SignInScreen() {
             <TextField
               field={field}
               label="Email"
+              placeholder="you@example.com"
               serverError={fieldError(signIn.error, 'email')}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -47,41 +57,50 @@ export default function SignInScreen() {
             />
           )}
         </form.Field>
-        <form.Field name="password" validators={{ onSubmit: ({ value }) => validateRequired(value) }}>
-          {(field) => (
-            <TextField
-              field={field}
-              label="Password"
-              serverError={fieldError(signIn.error, 'password')}
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="current-password"
-              textContentType="password"
-              onSubmitEditing={() => form.handleSubmit()}
-            />
-          )}
-        </form.Field>
+        <View className="gap-1">
+          <form.Field
+            name="password"
+            validators={{ onSubmit: ({ value }) => validateRequired(value) }}>
+            {(field) => (
+              <TextField
+                field={field}
+                label="Password"
+                secure
+                serverError={fieldError(signIn.error, 'password')}
+                autoCapitalize="none"
+                autoComplete="current-password"
+                textContentType="password"
+                onSubmitEditing={() => form.handleSubmit()}
+              />
+            )}
+          </form.Field>
+          <Link href="/forgot-password" asChild>
+            <Button variant="link" size="inline" className="self-end">
+              <ButtonText>Forgot your password?</ButtonText>
+            </Button>
+          </Link>
+        </View>
 
         <ErrorNotice error={formError(signIn.error)} />
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Signing in…' : 'Sign in'}</Text>
-            </Button>
+            <SubmitButton submitting={submitting} onPress={() => form.handleSubmit()}>
+              Sign in
+            </SubmitButton>
           )}
         </form.Subscribe>
       </View>
 
-      <View className="items-center gap-1">
-        <Link href="/forgot-password" asChild>
-          <Button variant="link">
-            <Text>Forgot your password?</Text>
-          </Button>
-        </Link>
+      <View className="gap-4">
+        <View className="flex-row items-center gap-3">
+          <Divider className="flex-1" />
+          <Text variant="muted">New to GymQuest?</Text>
+          <Divider className="flex-1" />
+        </View>
         <Link href="/sign-up" asChild>
-          <Button variant="link">
-            <Text>New here? Create an account</Text>
+          <Button variant="secondary">
+            <ButtonText>Create an account</ButtonText>
           </Button>
         </Link>
       </View>

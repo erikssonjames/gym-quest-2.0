@@ -116,9 +116,11 @@ Expo with Expo Router. TanStack Query holds server state, with a persisted cache
 mutation queue; TanStack Form handles forms. An in-progress workout lives in local storage and syncs
 when the phone is online.
 
-The design system has three layers: tokens in the Tailwind config, base components from React Native
-Reusables in `mobile/src/ui`, and game components on top (XP bar, rank badge, quest card). Icons are
-SVG through `react-native-svg`. Admin screens are part of the app, gated by role.
+The design system has three layers: tokens in `mobile/src/global.css`, base components from
+gluestack-ui in `mobile/src/ui`, and game components on top (level card, quest card, XP chip). Classes
+are Tailwind CSS 4, turned into styles by Uniwind. The app follows the device's light or dark setting.
+Icons are Lucide, drawn with `react-native-svg` and named by meaning. [design-system.md](design-system.md)
+maps the design system to the code. Admin screens are part of the app, gated by role.
 
 ## Media
 

@@ -5,10 +5,12 @@ import { View } from 'react-native';
 import { fieldError, formError } from '@/api/errors';
 import { requestedPasswordResetEmail, useConfirmPasswordReset } from '@/auth/api';
 import { validateCode, validateEmail, validateNewPassword } from '@/auth/validation';
-import { Button } from '@/ui/button';
+import { IconTile } from '@/ui/app-icon';
+import { Button, ButtonText } from '@/ui/button';
+import { CodeInput } from '@/ui/code-input';
 import { ErrorNotice } from '@/ui/error-notice';
 import { Screen, ScreenHeader } from '@/ui/screen';
-import { Text } from '@/ui/text';
+import { SubmitButton } from '@/ui/submit-button';
 import { TextField } from '@/ui/text-field';
 
 export default function ResetPasswordScreen() {
@@ -28,13 +30,14 @@ export default function ResetPasswordScreen() {
 
   if (confirm.isSuccess) {
     return (
-      <Screen>
+      <Screen centered>
+        <IconTile name="done" tone="success" size="lg" className="self-center" />
         <ScreenHeader
           title="Password changed"
-          subtitle="You have been signed out on all your devices. Sign in with the new password."
+          subtitle="You are signed out on all your devices. Sign in with the new password."
         />
         <Button onPress={() => router.dismissTo('/sign-in')}>
-          <Text>Go to sign in</Text>
+          <ButtonText>Sign in</ButtonText>
         </Button>
       </Screen>
     );
@@ -54,6 +57,7 @@ export default function ResetPasswordScreen() {
             <TextField
               field={field}
               label="Email"
+              placeholder="you@example.com"
               serverError={fieldError(confirm.error, 'email')}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -64,15 +68,7 @@ export default function ResetPasswordScreen() {
         </form.Field>
         <form.Field name="code" validators={{ onSubmit: ({ value }) => validateCode(value) }}>
           {(field) => (
-            <TextField
-              field={field}
-              label="Code from the email"
-              serverError={fieldError(confirm.error, 'code')}
-              keyboardType="number-pad"
-              maxLength={6}
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-            />
+            <CodeInput field={field} label="Code" serverError={fieldError(confirm.error, 'code')} />
           )}
         </form.Field>
         <form.Field
@@ -82,9 +78,9 @@ export default function ResetPasswordScreen() {
             <TextField
               field={field}
               label="New password"
+              secure
               hint="At least 8 characters."
               serverError={fieldError(confirm.error, 'newPassword')}
-              secureTextEntry
               autoCapitalize="none"
               autoComplete="new-password"
               textContentType="newPassword"
@@ -97,9 +93,9 @@ export default function ResetPasswordScreen() {
 
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(submitting) => (
-            <Button disabled={submitting} onPress={() => form.handleSubmit()}>
-              <Text>{submitting ? 'Saving…' : 'Set new password'}</Text>
-            </Button>
+            <SubmitButton submitting={submitting} onPress={() => form.handleSubmit()}>
+              Set new password
+            </SubmitButton>
           )}
         </form.Subscribe>
       </View>

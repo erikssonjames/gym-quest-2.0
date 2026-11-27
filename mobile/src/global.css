@@ -1,31 +1,86 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import 'uniwind';
 
 /*
- * Token values, as HSL channels. The app is dark-first: this is the only theme for now.
- * Section 2 (design system) replaces these placeholder values with the real palette.
+ * GymQuest design tokens. The source of truth is the GymQuest design system; this file is its code
+ * form. A colour utility is the token name without the prefix: --color-primary is bg-primary,
+ * text-primary, border-primary.
+ *
+ * The names on the left are the ones gluestack-ui components expect. The comment after each value
+ * gives the design system's own name for it.
+ *
+ * Both themes follow the device setting. Every token must have a value in both.
  */
-@layer base {
+@layer theme {
   :root {
-    --background: 240 10% 4%;
-    --foreground: 0 0% 98%;
-    --card: 240 8% 8%;
-    --card-foreground: 0 0% 98%;
-    --primary: 43 96% 56%;
-    --primary-foreground: 240 10% 4%;
-    --secondary: 240 5% 16%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 5% 16%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 240 5% 16%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5% 18%;
-    --input: 240 5% 18%;
-    --ring: 43 96% 56%;
-    --xp: 142 70% 45%;
-    --radius: 10px;
+    @variant light {
+      --color-background: #f5f6f8; /* bg: the screen behind every card */
+      --color-foreground: #101418; /* text */
+      --color-card: #ffffff; /* surface: cards, inputs, the tab bar */
+      --color-card-foreground: #101418; /* text */
+      --color-popover: #ffffff; /* surface, for dialogs and menus */
+      --color-popover-foreground: #101418; /* text */
+      --color-primary: #d0450b; /* primary: the one main action, the active tab */
+      --color-primary-foreground: #ffffff; /* primaryText */
+      --color-primary-soft: #fff1e8; /* primarySoft: tint behind a primary icon */
+      --color-secondary: #eceef2; /* surfaceAlt: secondary button, tracks, neutral tiles */
+      --color-secondary-foreground: #101418; /* text */
+      --color-muted: #eceef2; /* surfaceAlt */
+      --color-muted-foreground: #5b6573; /* textMuted: metadata, placeholders */
+      --color-accent: #eceef2; /* surfaceAlt, as the hover and pressed fill */
+      --color-accent-foreground: #101418; /* text */
+      --color-destructive: #c92a2a; /* danger: destructive actions, validation errors */
+      --color-destructive-foreground: #ffffff; /* label on a danger fill */
+      --color-border: #dde1e7; /* border: hairline around cards */
+      --color-input: #7c8794; /* borderStrong: the edge of an input or other control */
+      --color-ring: #101418; /* focus outline, in text */
+      --color-xp: #7048e8; /* xp: XP, levels, badges, the Claim button */
+      --color-xp-foreground: #ffffff; /* xpText */
+      --color-xp-soft: #f4f0ff; /* xpSoft: reward tint */
+      --color-xp-bright: #8659f0; /* xpBright: sparkles only */
+      --color-success: #27803a; /* success: a claimed quest */
+      --color-success-soft: #e7f4ea; /* successSoft */
+    }
+
+    @variant dark {
+      --color-background: #0d1014;
+      --color-foreground: #f1f3f5;
+      --color-card: #161b21;
+      --color-card-foreground: #f1f3f5;
+      --color-popover: #161b21;
+      --color-popover-foreground: #f1f3f5;
+      --color-primary: #ff7a2f;
+      --color-primary-foreground: #101418;
+      --color-primary-soft: #2b1b11;
+      --color-secondary: #1f262e;
+      --color-secondary-foreground: #f1f3f5;
+      --color-muted: #1f262e;
+      --color-muted-foreground: #8b96a3;
+      --color-accent: #1f262e;
+      --color-accent-foreground: #f1f3f5;
+      --color-destructive: #ff6b6b;
+      --color-destructive-foreground: #101418;
+      --color-border: #2a323c;
+      --color-input: #66717f;
+      --color-ring: #f1f3f5;
+      --color-xp: #9775fa;
+      --color-xp-foreground: #101418;
+      --color-xp-soft: #1e1836;
+      --color-xp-bright: #d0bfff;
+      --color-success: #51cf66;
+      --color-success-soft: #12261a;
+    }
   }
+}
+
+/*
+ * Shape. Cards use rounded-lg; buttons, inputs and icon tiles rounded-md; bars, chips and
+ * medallions rounded-full. Spacing uses Tailwind's 4px scale: 1, 2, 3, 4, 6 and 8 are the design
+ * system's xs, sm, md, lg, xl and xxl. Controls are h-13 (52px) tall. The type scale lives in
+ * src/ui/text/styles.tsx.
+ */
+@theme {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 }

@@ -7,9 +7,11 @@ Status values: `not started`, `in progress`, `done`.
 
 | # | Section | Delivers | Needs | Status |
 |---|---|---|---|---|
-| 0 | Foundation / walking skeleton | Monorepo, backend + app skeleton, keyed logging, versioning, CI, local stack, first deploy | — | done, except a run on a real phone (no emulator on the dev machine) |
+| 0 | Foundation / walking skeleton | Monorepo, backend + app skeleton, keyed logging, versioning, CI, local stack, first deploy | — | done |
 | 1 | Identity & accounts | Sign-up/in (email, Google, Apple), sessions, profile, roles, account deletion | 0 | in progress: see below |
-| 2 | Design system & app shell | Tokens, base components, navigation, game components, icon pipeline | 0 | not started |
+| 1.1 | Design system foundations | The GymQuest design system in code: tokens for light and dark, gluestack-ui components, the code input, polished sign-in screens | 1 | done, except a run on a real phone |
+| 1.2 | Email that arrives and looks right | A designed HTML email, a sender that is not `no-reply`, sending from a subdomain | 1 | not started |
+| 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | not started |
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | not started |
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, rank tiers, level-up moments, balancing simulator | 3 | not started |
 | 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | not started |
@@ -31,11 +33,37 @@ production, and a sign-up there has delivered its code through Resend.
 
 Left before the section is done:
 
+- **Email that arrives.** Mail is delivered, but to spam. That is step 1.2.
 - **Google and Apple buttons in the app.** The backend endpoints exist. The app side needs OAuth client
   ids from Google Cloud, Sign in with Apple enabled for the bundle id, the native libraries
   (`expo-apple-authentication`, a Google sign-in library) and a development build on a phone to test on.
   Set `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` on the backend at the same time.
 - **Changing the email address** of an account. Nothing needs it yet.
+
+## Step 1.1: what it covered
+
+Section 2 was to deliver the design system. Its foundations were pulled forward because the first
+screens already needed them: the tokens of the GymQuest design system for both themes, the base
+components on gluestack-ui ([decision 13](decisions/0013-gluestack-on-uniwind.md)), the six-box code
+input, and the sign-in, sign-up, password and account screens rebuilt on them.
+[design-system.md](design-system.md) says where each part lives. Section 2 keeps the app shell and the
+game components. Not yet done: a run on a real phone, which is the first test of gluestack and Uniwind
+outside the browser.
+
+## Step 1.2: what it must do
+
+Sign-up and password-reset emails land in spam and are plain text. Resend's own checks flag two things:
+the sender is `no-reply@`, and mail goes out from the root domain.
+
+- Send from a subdomain used only for this app's mail, for example `mail.jameseriksson.com`. It has to
+  be added and verified in Resend (DNS records in Cloudflare) before the sender is switched. A DMARC
+  record for it belongs in the same change.
+- Use a sender people can answer, for example `GymQuest <hello@...>`, with a `Reply-To` that is read.
+- Send a designed HTML email with a plain-text alternative, in the design system's colours, with the
+  code large enough to read at a glance.
+- The sender is configuration (`MAIL_FROM` in `k3s-config`); the HTML and the reply-to are code.
+
+Open question for this step: which subdomain, and which mailbox receives replies.
 
 ## Notes that shape specific sections
 
