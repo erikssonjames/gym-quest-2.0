@@ -162,12 +162,24 @@ describe('what is typed into a set', () => {
     expect(validateWeight('', false)).toBeUndefined();
     expect(validateWeight('62,5', true)).toBeUndefined();
     expect(validateWeight('62.555', true)).toBe('Use at most two decimals');
-    expect(validateWeight('5000', true)).toBe('Enter a weight up to 1000 kg');
+    expect(validateWeight('5000', true)).toBe('Enter a weight up to 1,000 kg');
     expect(validateReps('10')).toBeUndefined();
     expect(validateReps('0')).toBe('Enter the reps');
     expect(validateReps('2.5')).toBe('Enter the reps');
+    expect(validateReps('5000')).toBe('Enter up to 1,000 reps');
     expect(validateSeconds('45')).toBeUndefined();
     expect(validateSeconds('')).toBe('Enter the seconds');
+
+    // An exercise has bounds of its own, and a set beyond them is not logged.
+    const bench = { maxWeightKg: 450, maxReps: 200 };
+    expect(validateWeight('450', true, bench)).toBeUndefined();
+    expect(validateWeight('450.5', true, bench)).toBe('Enter a weight up to 450 kg');
+    expect(validateReps('200', bench)).toBeUndefined();
+    expect(validateReps('201', bench)).toBe('Enter up to 200 reps');
+    const plank = { maxWeightKg: 250, maxSeconds: 14_400 };
+    expect(validateSeconds('14400', plank)).toBeUndefined();
+    expect(validateSeconds('14401', plank)).toBe('Enter up to 14,400 seconds');
+    expect(validateWeight('251', false, plank)).toBe('Enter a weight up to 250 kg');
   });
 
   it('keeps the values that belong to the kind of exercise', () => {

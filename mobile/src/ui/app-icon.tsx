@@ -13,6 +13,7 @@ import {
   EyeOff,
   Flame,
   Footprints,
+  Hourglass,
   Info,
   KeyRound,
   LayoutGrid,
@@ -27,6 +28,7 @@ import {
   Repeat,
   Search,
   Server,
+  ShieldCheck,
   Smartphone,
   Target,
   Timer,
@@ -96,6 +98,12 @@ const ICONS = {
   countVolume: Weight,
   countStreak: Flame,
   rank: Medal,
+  /** XP that waits for a review. */
+  held: Hourglass,
+  /** Something to know about how a session was counted. */
+  note: Info,
+  /** The reviewing of held XP, for the people who do it. */
+  review: ShieldCheck,
 
   // The skills. A skill leads with the direction of its work.
   skillPush: ArrowUpFromLine,

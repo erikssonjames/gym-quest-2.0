@@ -14,7 +14,7 @@ Status values: `not started`, `in progress`, `done`.
 | 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | done, except a run on a real phone (see below) |
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | done, except a run on a real phone (see below) |
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, skills, rank tiers, level-up moments, balancing simulator | 3 | done, except a run on a real phone (see below) |
-| 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | not started |
+| 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | done, except a run on a real phone (see below) |
 | 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | not started |
 | 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | not started |
 | 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | not started |
@@ -136,8 +136,6 @@ Left, or left out on purpose:
 - **No exercises of the player's own, and no admin screen for the catalog.** The catalog changes by
   migration. Custom exercises raise questions for integrity (bounds) and records (comparability).
 - **Only kilograms.** Pounds are a display setting for later; the backend stores kg.
-- **Per-exercise bounds** are section 5's. The API only refuses nonsense (more than 1,000 reps,
-  1,000 kg or a day).
 - **Exercises in a plan cannot be reordered**, only removed and added again.
 
 ## Section 4: where it stands
@@ -170,19 +168,58 @@ Left, or left out on purpose:
 - **Workouts finished before this section are not paid.** Nothing goes back over old workouts.
   Production holds only test data, so nothing was lost; a backfill would be a job that publishes
   `WorkoutFinished` again for workouts without ledger rows.
-- **No limit across workouts.** A workout stops paying after 45 sets, but ten workouts in a day pay
-  ten times. The daily cap is section 5's.
-- **XP does not follow the weight or the player's own baseline.** A full set pays the same whatever
-  was on the bar. Decision 7's "effort relative to the user's own baseline" needs the history
-  section 5 builds for plausibility, and belongs with it.
-- **Held XP.** The ledger has awards and reversals. Holds, and the `XP held` chip, come with
-  section 5.
 - **The earned moment only plays on the session's own screen.** A workout finished offline and
   paid later shows its XP in the lists without a moment; the level-up screen still comes.
 - **Ranks have names, no art.** The rank is a word on `Progress`. The artwork is section 10's, and
   finds a rank by its `id`.
 - **Nothing listens to `LevelReached` yet.** The feed and push notifications will (section 9).
 - **The ledger health check** (ledger sum equals the kept total) is still section 11's.
+
+## Section 5: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **Hard bounds.** Every exercise says the most one set of it can be (weight, and reps or seconds).
+  They are part of the catalog, so the app refuses such a set when it is logged, with or without a
+  connection, and the backend refuses the write.
+- **Every workout is assessed before it is paid.** `integrity` sits between training and
+  progression ([decision 19](decisions/0019-a-workout-is-assessed-before-it-is-paid.md)). Its
+  rules tell a workout logged live from one typed in afterwards or received late, measure every set
+  against the player's own baseline, and flag a jump in weight or in volume. The thresholds are
+  rows of `integrity_rules`.
+- **Held XP.** A severe flag, or a warning for a player with little trust, holds the workout's XP:
+  `HOLD` rows in the ledger that are not part of the totals until a reviewer releases them. Admins
+  decide holds under `/api/v1/admin/integrity/holds`; who decided is kept.
+- **The trust score**, 0 to 100, worked out from how a player's workouts fared. So far it does one
+  thing: below 30, a warning is enough to hold XP.
+- **The XP economy, version 2 of the rules**
+  ([decision 20](decisions/0020-what-a-day-pays-and-what-effort-is.md)). The workouts of one day
+  pay 4,500 XP at most; a set far below the player's own baseline pays less; a workout logged
+  afterwards pays half and one that arrives after a week nothing. The simulator plays the day's
+  limit, with two more players to show what it does.
+- **In the app.** The set fields refuse a set beyond the bounds. A held session shows the
+  `XP held` chip in the lists and a held row on its screen, with no earned moment. The session's
+  screen says how it was counted whenever there is something to say: what was noted, where a
+  review stands, what the day's limit took. Admins get `Held XP` on Profile: the open holds, each
+  with what was noted and the player's trust, to pay or to turn down.
+
+Left, or left out on purpose:
+
+- **A run on a real phone**, shared with the sections before. New here: nothing that only a phone
+  has, but logging offline and syncing a day later is what the late rules judge.
+- **No bodyweight ratios.** Bodyweight is not collected (section 12 decides whether it is). A new
+  player's first weights are only checked against the hard bounds.
+- **The day is the UTC day**, not the player's own. Streaks (section 7) need the player's time
+  zone and can bring it.
+- **No appeal, and no sanction above a hold.** A hold is paid or turned down, and that is final.
+  Leaderboard exclusion and bans come with section 6.
+- **The hold screen is the smallest that works.** It shows what was noted, not the workout's sets,
+  and has no history of decisions. Section 6 builds the review queue and should take it in.
+- **No held total on Progress.** Held XP is shown per session.
+- **A phone can have a catalog older than a bound.** It then logs the set, the backend refuses the
+  workout, and the app fetches the catalog again. The session's screen shows the refusal; the
+  finished workout can be deleted, not corrected.
+- **Workouts from before this section** have no assessment, and count for no baseline.
 
 ## Notes that shape specific sections
 
@@ -196,10 +233,15 @@ RuneScape itself uses 300, 7 and 4. The game runs on 1400, 14 and 4 for the over
 with a doubling every 7 levels the first week of training already reaches level 45. The formula
 continues past 99, which gives "no cap" for free.
 
-**5 — What section 4 leaves it.** `WorkoutFinished` carries the sets, and progression pays on it
-directly. When integrity scores a workout first, it sits between the two: progression then pays on
-integrity's verdict instead of on the workout itself. The ledger keeps the source of every row, so
-a cap can count workout XP apart from quest payouts.
+**6 — What section 5 leaves it.** Held XP already has a list, a decision with reviewer and note,
+and a screen (`/admin/holds`). The review queue for videos should be one queue with it. A sanction
+that takes XP back is a `REVERSAL` in the ledger; one that excludes a player needs a state integrity
+does not have yet.
+
+**7 — What section 5 leaves it.** Anything that pays for self-reported data should be paid on
+`WorkoutAssessed`, not on `WorkoutFinished`: it carries how the logging counts and whether the XP
+is held. Quest payouts are a new `XpSource` and are outside the day's limit, which only adds up
+`WORKOUT` rows. The limit's day is the UTC day; streaks need the player's own.
 
 **7 — Quests.** Definitions are data. An objective is a declarative criterion (metric, exercise filter,
 threshold, time window) evaluated against training events. Prerequisites make quest lines possible.
@@ -223,10 +265,11 @@ event model allows write-time fan-out later.
   workout can be deleted but not edited, and its XP is reversed in the ledger
   ([decision 17](decisions/0017-a-finished-workout-can-be-deleted-not-edited.md)). A listener that
   fails is retried for a day ([decision 18](decisions/0018-failed-listeners-are-retried.md)).
-- **5** — Does the absolute daily cap cover everything, or only self-reported workout XP, with
-  verified long-quest payouts outside it? Leaning towards the latter; otherwise a quest that takes months
-  cannot pay out on the day it completes. Where XP starts to follow the player's own baseline, and
-  whether the obsessive player's year to level 99 should be slowed by the cap.
+- **5** — Settled. The daily limit covers workout XP only, XP follows the player's own baseline
+  downwards and never upwards, and the limit is not there to slow the obsessive player
+  ([decision 20](decisions/0020-what-a-day-pays-and-what-effort-is.md)). A workout is assessed
+  before it is paid, hard bounds belong to the catalog, and unlikely numbers hold the XP for a
+  reviewer ([decision 19](decisions/0019-a-workout-is-assessed-before-it-is-paid.md)).
 - **6** — How long rejected videos are kept. In-app recording only, or gallery uploads too. Which
   S3-compatible server stands in for R2 in local development.
 - **8** — Global leaderboard categories (bodyweight class, sex, age) and per-exercise form standards.

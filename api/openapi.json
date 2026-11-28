@@ -8,6 +8,67 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/v1/admin/integrity/holds" : {
+      "get" : {
+        "description" : "The one that has waited longest first, 100 at most.",
+        "operationId" : "listHolds",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Hold"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Workouts whose XP waits for a review",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/integrity/holds/{workoutId}/decision" : {
+      "put" : {
+        "description" : "The decision is final and is stored with the reviewer. The XP follows a moment later. Sending the same decision again changes nothing; a hold that was decided otherwise, or whose workout the player deleted, answers `hold_closed`.",
+        "operationId" : "decideHold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HoldDecision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Pay held XP, or turn it down",
+        "tags" : [ "admin" ]
+      }
+    },
     "/api/v1/admin/users/{userId}/roles" : {
       "put" : {
         "description" : "Takes effect when that user's access token is next renewed, within minutes.",
@@ -306,6 +367,38 @@
         "tags" : [ "training" ]
       }
     },
+    "/api/v1/integrity/workouts/{workoutId}" : {
+      "get" : {
+        "description" : "Says why a workout paid less than usual, or why its XP is held. A finished workout is assessed a moment after it was stored; until then this answers `check_not_found`.",
+        "operationId" : "getWorkoutCheck",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutCheck"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "What the plausibility rules made of a workout",
+        "tags" : [ "integrity" ]
+      }
+    },
     "/api/v1/me" : {
       "delete" : {
         "description" : "Signs out every device at once. The account is erased after the grace period, unless the user signs in again before then.",
@@ -491,7 +584,7 @@
     },
     "/api/v1/progression/workouts" : {
       "get" : {
-        "description" : "One entry per workout that was paid. A workout that has not been paid yet is left out: ask again a moment later.",
+        "description" : "One entry per workout that was paid, or whose XP is held. A workout that has not been paid yet is left out: ask again a moment later. So is one whose held XP was turned down.",
         "operationId" : "listWorkoutXp",
         "parameters" : [ {
           "description" : "The workouts to ask about, 50 at most.",
@@ -842,6 +935,20 @@
             "description" : "What a set records: WEIGHTS weight and reps, BODYWEIGHT reps, HOLD seconds.",
             "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
           },
+          "maxReps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The most reps one set can have. Missing for holds."
+          },
+          "maxSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The longest one hold can last, in seconds. Missing for everything but holds."
+          },
+          "maxWeightKg" : {
+            "type" : "number",
+            "description" : "The most one set can weigh, in kg; for bodyweight exercises and holds, the most that can be added. A set beyond a bound is refused."
+          },
           "muscleGroup" : {
             "type" : "string",
             "enum" : [ "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "CORE", "FULL_BODY" ]
@@ -863,7 +970,70 @@
             "description" : "A stable name for the exercise, e.g. \"bench-press\"."
           }
         },
-        "required" : [ "equipment", "id", "kind", "muscleGroup", "name", "retired", "skill", "slug" ]
+        "required" : [ "equipment", "id", "kind", "maxWeightKg", "muscleGroup", "name", "retired", "skill", "slug" ]
+      },
+      "Hold" : {
+        "type" : "object",
+        "description" : "A workout whose XP waits for a reviewer.",
+        "properties" : {
+          "heldSince" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Since when the XP has been held."
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutNote"
+            }
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout counts as done."
+          },
+          "setCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trust" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The trust score of the player, from 0 to 100. Everyone starts at 50."
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "The name the player goes by. Missing while they have not picked one."
+          },
+          "volumeKg" : {
+            "type" : "number"
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "heldSince", "notes", "occurredAt", "setCount", "trust", "userId", "volumeKg", "workoutId" ]
+      },
+      "HoldDecision" : {
+        "type" : "object",
+        "properties" : {
+          "approved" : {
+            "type" : "boolean",
+            "description" : "True pays the held XP, false turns it down for good."
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "Why, for whoever looks at the hold later.",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "approved" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -1328,6 +1498,55 @@
         },
         "required" : [ "id", "setCount", "sets", "startedAt", "volumeKg" ]
       },
+      "WorkoutCheck" : {
+        "type" : "object",
+        "description" : "What the plausibility rules made of one finished workout.",
+        "properties" : {
+          "logging" : {
+            "type" : "string",
+            "description" : "LIVE pays in full, AFTERWARDS less, TOO_LATE nothing.",
+            "enum" : [ "LIVE", "AFTERWARDS", "TOO_LATE" ]
+          },
+          "notes" : {
+            "type" : "array",
+            "description" : "Empty for a workout nothing was noted about.",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutNote"
+            }
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the XP waits for a review. APPROVED, REJECTED: what the review decided.",
+            "enum" : [ "CLEAR", "FLAGGED", "HELD", "APPROVED", "REJECTED", "UNSEEN" ]
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "logging", "notes", "status", "workoutId" ]
+      },
+      "WorkoutNote" : {
+        "type" : "object",
+        "description" : "One thing the plausibility rules noted about a workout.",
+        "properties" : {
+          "message" : {
+            "type" : "string",
+            "description" : "A sentence to show as it is."
+          },
+          "rule" : {
+            "type" : "string",
+            "description" : "The rule that noted it, e.g. HURRIED or LOAD_JUMP.",
+            "enum" : [ "HURRIED", "LATE", "TOO_LATE", "CLOCK_AHEAD", "LOAD_JUMP", "VOLUME_SPIKE" ]
+          },
+          "severity" : {
+            "type" : "string",
+            "description" : "INFO says how the workout was counted. WARNING and SEVERE are about its numbers.",
+            "enum" : [ "INFO", "WARNING", "SEVERE" ]
+          }
+        },
+        "required" : [ "message", "rule", "severity" ]
+      },
       "WorkoutPage" : {
         "type" : "object",
         "properties" : {
@@ -1438,9 +1657,19 @@
         "type" : "object",
         "description" : "What one finished workout paid.",
         "properties" : {
+          "dailyLimitXp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What the limit on a day's workouts took off this one. Missing when the limit took nothing."
+          },
+          "heldXp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP that is held until a reviewer has looked at the workout. It is not part of the player's levels yet. Missing when nothing is held."
+          },
           "skills" : {
             "type" : "array",
-            "description" : "The same XP, split over the skills it was earned in.",
+            "description" : "The split of `xp` over the skills it was earned in, or of `heldXp` while it is held.",
             "items" : {
               "$ref" : "#/components/schemas/SkillXp"
             }
@@ -1451,7 +1680,8 @@
           },
           "xp" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "description" : "What the player got. 0 while the XP is held."
           }
         },
         "required" : [ "skills", "workoutId", "xp" ]

@@ -82,6 +82,11 @@ Added for progression, not (yet) in the design system artifact: `SkillRow` (one 
 and bar) and `XpRow` (XP that was paid, as a line in a list card), both in `game/rows.tsx`. The
 connected pieces are outside `ui`: `PlayerLevelCard` and `LevelUpWatcher` in `mobile/src/progression`.
 
+Added for integrity: `HeldXpRow` (`game/rows.tsx`, XP that waits for a review, in the place of the
+`XpRow`) and `NoteList` (`note-list.tsx`, a few sentences that explain something, each behind a
+small icon). Both are neutral like the `HeldChip`: held XP is not an error and not yet a reward, so
+it is never `danger`, never `xp`-coloured, and gets no earned moment.
+
 Added for training, not (yet) in the design system artifact: `SetRow` (`set-row.tsx`, one logged
 set), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
 (`stepper.tsx`, a small number set by stepping) and `SearchField` (`search-field.tsx`).

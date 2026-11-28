@@ -81,6 +81,14 @@ class TrainingApiTests {
         assertThat(find(catalog, "kettlebell-swing").get("skill").asString()).isEqualTo("LEGS");
         assertThat(catalog.body()).allSatisfy(exercise -> assertThat(exercise.has("skill")).isTrue());
         assertThat(bench.get("retired").asBoolean()).isFalse();
+        // And every exercise says how much one set of it can be.
+        assertThat(bench.get("maxWeightKg").decimalValue()).isEqualByComparingTo("450");
+        assertThat(bench.get("maxReps").asInt()).isEqualTo(200);
+        assertThat(bench.has("maxSeconds")).isFalse();
+        JsonNode plank = find(catalog, "plank");
+        assertThat(plank.get("maxSeconds").asInt()).isEqualTo(14_400);
+        assertThat(plank.has("maxReps")).isFalse();
+        assertThat(catalog.body()).allSatisfy(exercise -> assertThat(exercise.has("maxWeightKg")).isTrue());
 
         assertThat(api.get("/api/v1/exercises", null).status()).isEqualTo(401);
     }
@@ -268,6 +276,42 @@ class TrainingApiTests {
         Reply fine = api.put(path, workout(START.plusSeconds(60), pullUps), player.accessToken());
         assertThat(fine.status()).isEqualTo(200);
         assertThat(fine.body().get("volumeKg").decimalValue()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void aSetBeyondWhatItsExerciseAllowsIsRefused() {
+        String path = "/api/v1/workouts/" + Ids.newId();
+
+        Reply tooHeavy = api.put(path, workout(null, benchSet(450.5, 1, START)), player.accessToken());
+        assertThat(tooHeavy.status()).isEqualTo(400);
+        assertThat(tooHeavy.code()).isEqualTo("out_of_bounds");
+        assertThat(tooHeavy.text("detail")).isEqualTo("A set of Bench Press cannot be more than 450 kg.");
+
+        Reply tooMany = api.put(path, workout(null, benchSet(20, 201, START)), player.accessToken());
+        assertThat(tooMany.code()).isEqualTo("out_of_bounds");
+        assertThat(tooMany.text("detail")).contains("200 reps");
+
+        Map<String, Object> plank = new HashMap<>(Map.of(
+                "id", Ids.newId().toString(),
+                "exerciseId", exercises.get("plank"),
+                "durationSeconds", 14_401,
+                "performedAt", START.toString()));
+        Reply tooLong = api.put(path, workout(null, plank), player.accessToken());
+        assertThat(tooLong.code()).isEqualTo("out_of_bounds");
+        assertThat(tooLong.text("detail")).contains("14400 seconds");
+
+        // The weight added to a hold has its bound too.
+        plank.put("durationSeconds", 60);
+        plank.put("weightKg", 251);
+        assertThat(api.put(path, workout(null, plank), player.accessToken()).code()).isEqualTo("out_of_bounds");
+
+        // Right at the bounds is fine. Nothing of the refused writes was stored.
+        plank.put("durationSeconds", 14_400);
+        plank.put("weightKg", 250);
+        Reply atTheBounds =
+                api.put(path, workout(null, benchSet(450, 200, START), plank), player.accessToken());
+        assertThat(atTheBounds.status()).isEqualTo(200);
+        assertThat(atTheBounds.body().get("setCount").asInt()).isEqualTo(2);
     }
 
     @Test

@@ -11,6 +11,8 @@ import {
   formatXp,
   joinMeta,
 } from '@/lib/format';
+import { useWorkoutCheck } from '@/integrity/api';
+import { describeCounting } from '@/integrity/labels';
 import { useWorkoutXp } from '@/progression/api';
 import { describeSkillXp } from '@/progression/labels';
 import { useDeleteWorkout, useExerciseLookup, useWorkout } from '@/training/api';
@@ -29,8 +31,9 @@ import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
 import { RewardEarned, useEarnedMoment } from '@/ui/game/reward';
-import { XpRow } from '@/ui/game/rows';
+import { HeldXpRow, XpRow } from '@/ui/game/rows';
 import { Stat } from '@/ui/list-row';
+import { NoteList } from '@/ui/note-list';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { SetRow } from '@/ui/set-row';
 import { ErrorState } from '@/ui/states';
@@ -38,9 +41,10 @@ import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
 
 /**
- * One finished workout: its totals, what it paid, then every set under its exercise. Shown from the
- * phone's own copy until the backend has it, and from the backend's after that. A workout that was
- * finished on this screen's watch gets its earned moment when the backend pays it.
+ * One finished workout: its totals, what it paid, anything there is to know about how it was
+ * counted, then every set under its exercise. Shown from the phone's own copy until the backend has
+ * it, and from the backend's after that. A workout that was finished on this screen's watch gets its
+ * earned moment when the backend pays it; one whose XP is held gets none.
  */
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,10 +52,15 @@ export default function SessionScreen() {
   const waiting = training.finished.find((workout) => workout.id === id);
   const stored = useWorkout(id, training.loaded && !waiting);
   const exercise = useExerciseLookup();
-  const paid = useWorkoutXp(!waiting && stored.data?.finishedAt ? [id] : []).get(id);
-  // Only a workout that came here straight from being finished is celebrated, not one from the history.
+  const settled = !waiting && Boolean(stored.data?.finishedAt);
+  const paid = useWorkoutXp(settled ? [id] : []).get(id);
+  const check = useWorkoutCheck(id, settled);
+  const heldXp = paid?.heldXp;
+  // Only a workout that came here straight from being finished is celebrated, not one from the
+  // history. Nor one that earned nothing, or whose XP is held.
   const [fresh] = useState(waiting !== undefined);
-  const earning = useEarnedMoment(fresh && paid !== undefined);
+  const earning = useEarnedMoment(fresh && paid !== undefined && heldXp === undefined && paid.xp > 0);
+  const counting = describeCounting(check.data, paid?.dailyLimitXp);
 
   const workout = waiting ?? stored.data;
   if (!workout) {
@@ -90,15 +99,27 @@ export default function SessionScreen() {
       </Card>
 
       {paid &&
-        (earning ? (
+        (heldXp !== undefined ? (
+          <Card size="flush">
+            <HeldXpRow detail={describeSkillXp(paid) || undefined} xp={heldXp} />
+          </Card>
+        ) : earning ? (
           <RewardEarned label="Workout complete" xp={paid.xp}>
             <Text variant="muted">{describeSkillXp(paid)}</Text>
           </RewardEarned>
         ) : (
           <Card size="flush">
-            <XpRow title="XP earned" detail={describeSkillXp(paid)} xp={paid.xp} />
+            <XpRow title="XP earned" detail={describeSkillXp(paid) || undefined} xp={paid.xp} />
           </Card>
         ))}
+
+      {counting.length > 0 && (
+        <Section label="How it was counted">
+          <Card>
+            <NoteList notes={counting} />
+          </Card>
+        </Section>
+      )}
 
       {groupByExercise(workout.sets).map((group) => {
         const known = exercise(group.exerciseId);

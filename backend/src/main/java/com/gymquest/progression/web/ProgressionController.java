@@ -68,8 +68,9 @@ class ProgressionController {
     @Operation(
             operationId = "listWorkoutXp",
             summary = "What finished workouts paid",
-            description = "One entry per workout that was paid. A workout that has not been paid yet is left "
-                    + "out: ask again a moment later.")
+            description = "One entry per workout that was paid, or whose XP is held. A workout that has not "
+                    + "been paid yet is left out: ask again a moment later. So is one whose held XP was turned "
+                    + "down.")
     List<WorkoutXpResponse> workoutXp(
             @AuthenticationPrincipal CurrentUser caller,
             @Parameter(description = "The workouts to ask about, 50 at most.") @RequestParam List<UUID> workoutId) {
@@ -81,6 +82,8 @@ class ProgressionController {
                 .map(paid -> new WorkoutXpResponse(
                         paid.workoutId(),
                         paid.xp(),
+                        paid.heldXp(),
+                        paid.limitedXp() > 0 ? paid.limitedXp() : null,
                         paid.bySkill().entrySet().stream()
                                 .map(skill -> new SkillXp(skill.getKey(), skill.getValue()))
                                 .toList()))

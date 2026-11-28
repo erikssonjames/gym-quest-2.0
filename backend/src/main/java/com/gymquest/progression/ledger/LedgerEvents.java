@@ -1,9 +1,10 @@
 package com.gymquest.progression.ledger;
 
 import com.gymquest.identity.AccountPurged;
+import com.gymquest.integrity.WorkoutAssessed;
+import com.gymquest.integrity.WorkoutReviewed;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.training.WorkoutDeleted;
-import com.gymquest.training.WorkoutFinished;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,10 +13,11 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * What happens to the ledger when other modules report something: a finished workout is paid, a
- * deleted one is taken back, a purged account is erased. Each of these can be heard twice and gives
- * the same result the second time. They can also be heard out of order (a workout deleted before
- * it was paid), which {@link Ledger} copes with.
+ * What happens to the ledger when other modules report something: an assessed workout is paid or
+ * its XP held, a reviewed hold is released or turned down, a deleted workout is taken back, a purged
+ * account is erased. A workout is paid on integrity's word, never for being finished. Each of these
+ * can be heard twice and gives the same result the second time. They can also be heard out of order
+ * (a workout deleted before it was paid), which {@link Ledger} copes with.
  */
 @Component
 class LedgerEvents {
@@ -29,8 +31,19 @@ class LedgerEvents {
     }
 
     @ApplicationModuleListener
-    void on(WorkoutFinished event) {
+    void on(WorkoutAssessed event) {
         as(event.userId(), () -> ledger.payWorkout(event));
+    }
+
+    @ApplicationModuleListener
+    void on(WorkoutReviewed event) {
+        as(event.userId(), () -> {
+            if (event.approved()) {
+                ledger.releaseWorkout(event.userId(), event.workoutId());
+            } else {
+                ledger.rejectWorkout(event.userId(), event.workoutId());
+            }
+        });
     }
 
     @ApplicationModuleListener

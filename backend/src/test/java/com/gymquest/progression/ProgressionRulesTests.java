@@ -3,11 +3,13 @@ package com.gymquest.progression;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gymquest.integrity.AssessedSet;
+import com.gymquest.integrity.Logging;
+import com.gymquest.progression.rules.DayLimit;
 import com.gymquest.progression.rules.LevelCurve;
 import com.gymquest.progression.rules.Rules;
 import com.gymquest.progression.rules.WorkoutScoring;
 import com.gymquest.training.ExerciseKind;
-import com.gymquest.training.LoggedSet;
 import com.gymquest.training.Skill;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** The arithmetic of the game: the level curve and what a workout pays. No service is started. */
+/** The arithmetic of the game: the level curve, what a workout earns and what a day pays. No service is started. */
 class ProgressionRulesTests {
 
     private static final Rules.WorkoutXp WORKOUT = new Rules.WorkoutXp(
@@ -23,8 +25,13 @@ class ProgressionRulesTests {
             6,
             30,
             0.25,
+            new Rules.Effort(0.6, 0.25),
+            0.5,
             List.of(new Rules.Tier(6, 1.0), new Rules.Tier(4, 0.5)),
             List.of(new Rules.Tier(30, 1.0), new Rules.Tier(15, 0.5)));
+
+    private static final Rules.Day DAY =
+            new Rules.Day(List.of(new Rules.XpTier(3_000, 1.0), new Rules.XpTier(3_000, 0.5)));
 
     private static final UUID BENCH = UUID.randomUUID();
     private static final UUID ROW = UUID.randomUUID();
@@ -81,6 +88,50 @@ class ProgressionRulesTests {
     }
 
     @Test
+    void aSetFarBelowThePlayersOwnBaselinePaysLess() {
+        // From 60% of the baseline a set is a working set, and one above the baseline pays no more.
+        assertThat(score(lifted(BENCH, 8, 0.6))).containsExactly(Map.entry(Skill.PUSH, 100L));
+        assertThat(score(lifted(BENCH, 8, 1.0))).containsExactly(Map.entry(Skill.PUSH, 100L));
+        assertThat(score(lifted(BENCH, 8, 2.5))).containsExactly(Map.entry(Skill.PUSH, 100L));
+        // Below that it pays in proportion, and never less than a quarter.
+        assertThat(score(lifted(BENCH, 8, 0.3))).containsExactly(Map.entry(Skill.PUSH, 50L));
+        assertThat(score(lifted(BENCH, 8, 0.0))).containsExactly(Map.entry(Skill.PUSH, 25L));
+        // A short set that is also light loses to both.
+        assertThat(score(lifted(BENCH, 3, 0.3))).containsExactly(Map.entry(Skill.PUSH, 25L));
+        // Without a baseline there is nothing to compare with.
+        assertThat(score(reps(BENCH, Skill.PUSH, 8))).containsExactly(Map.entry(Skill.PUSH, 100L));
+    }
+
+    @Test
+    void aWorkoutLoggedAfterwardsKeepsHalfAndOneThatCameTooLateNothing() {
+        List<AssessedSet> sets = List.of(reps(BENCH, Skill.PUSH, 8), reps(ROW, Skill.PULL, 3), hold(PLANK, 60));
+
+        assertThat(WorkoutScoring.score(WORKOUT, Logging.LIVE, sets))
+                .containsOnly(Map.entry(Skill.PUSH, 100L), Map.entry(Skill.PULL, 50L), Map.entry(Skill.CORE, 100L));
+        assertThat(WorkoutScoring.score(WORKOUT, Logging.AFTERWARDS, sets))
+                .containsOnly(Map.entry(Skill.PUSH, 50L), Map.entry(Skill.PULL, 25L), Map.entry(Skill.CORE, 50L));
+        assertThat(WorkoutScoring.score(WORKOUT, Logging.TOO_LATE, sets)).isEmpty();
+    }
+
+    @Test
+    void aDayOfWorkoutsPaysLessAndThenNothing() {
+        // The first 3,000 XP of a day in full.
+        assertThat(DayLimit.payable(DAY, 0, 1_800)).isEqualTo(1_800);
+        assertThat(DayLimit.payable(DAY, 1_800, 1_200)).isEqualTo(1_200);
+        // A workout that crosses into the second stretch is paid for each part at its own share.
+        assertThat(DayLimit.payable(DAY, 1_800, 1_800)).isEqualTo(1_200 + 300);
+        assertThat(DayLimit.payable(DAY, 3_600, 1_800)).isEqualTo(900);
+        // Beyond the last stretch nothing.
+        assertThat(DayLimit.payable(DAY, 5_400, 1_800)).isEqualTo(300);
+        assertThat(DayLimit.payable(DAY, 7_200, 1_800)).isZero();
+        assertThat(DayLimit.payable(DAY, 0, 0)).isZero();
+
+        // What a day pays depends on what was earned in it, not on how that was split into workouts.
+        assertThat(DayLimit.payable(DAY, 0, 9_000)).isEqualTo(4_500);
+        assertThat(DayLimit.cap(DAY)).isEqualTo(4_500);
+    }
+
+    @Test
     void xpIsAddedUpPerSkill() {
         assertThat(score(reps(BENCH, Skill.PUSH, 8), reps(ROW, Skill.PULL, 8), reps(BENCH, Skill.PUSH, 3), hold(PLANK, 60)))
                 .containsOnly(Map.entry(Skill.PUSH, 150L), Map.entry(Skill.PULL, 100L), Map.entry(Skill.CORE, 100L));
@@ -89,27 +140,27 @@ class ProgressionRulesTests {
 
     @Test
     void manySetsOfOneExercisePayLessAndThenNothing() {
-        List<LoggedSet> sets = new ArrayList<>();
+        List<AssessedSet> sets = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
             sets.add(reps(BENCH, Skill.PUSH, 8));
         }
         // Six in full, four at half, two for nothing.
-        assertThat(WorkoutScoring.score(WORKOUT, sets)).containsExactly(Map.entry(Skill.PUSH, 800L));
+        assertThat(WorkoutScoring.score(WORKOUT, Logging.LIVE, sets)).containsExactly(Map.entry(Skill.PUSH, 800L));
 
         // Another exercise starts its own count.
         sets.add(reps(ROW, Skill.PULL, 8));
-        assertThat(WorkoutScoring.score(WORKOUT, sets)).containsEntry(Skill.PULL, 100L);
+        assertThat(WorkoutScoring.score(WORKOUT, Logging.LIVE, sets)).containsEntry(Skill.PULL, 100L);
     }
 
     @Test
     void aVeryLongWorkoutPaysLessAndThenNothing() {
-        List<LoggedSet> sets = new ArrayList<>();
+        List<AssessedSet> sets = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
             // A new exercise every time, so only the length of the workout counts.
             sets.add(reps(UUID.randomUUID(), Skill.LEGS, 8));
         }
         // Thirty in full, fifteen at half, five for nothing.
-        assertThat(WorkoutScoring.score(WORKOUT, sets)).containsExactly(Map.entry(Skill.LEGS, 3_750L));
+        assertThat(WorkoutScoring.score(WORKOUT, Logging.LIVE, sets)).containsExactly(Map.entry(Skill.LEGS, 3_750L));
     }
 
     @Test
@@ -118,6 +169,7 @@ class ProgressionRulesTests {
                 new Rules.Curve(300, 7, 4),
                 new Rules.Curve(300, 7, 4),
                 WORKOUT,
+                DAY,
                 List.of(new Rules.Rank("novice", "Novice", 1), new Rules.Rank("bronze", "Bronze", 10)));
 
         assertThat(rules.rankAt(1).id()).isEqualTo("novice");
@@ -127,7 +179,8 @@ class ProgressionRulesTests {
         assertThat(rules.rankAt(500).id()).isEqualTo("bronze");
         assertThat(rules.rankAfter(10)).isNull();
 
-        assertThatThrownBy(() -> new Rules(rules.overallCurve(), rules.skillCurve(), WORKOUT, List.of(new Rules.Rank("gold", "Gold", 50))))
+        assertThatThrownBy(() -> new Rules(
+                        rules.overallCurve(), rules.skillCurve(), WORKOUT, DAY, List.of(new Rules.Rank("gold", "Gold", 50))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -137,15 +190,21 @@ class ProgressionRulesTests {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    private static Map<Skill, Long> score(LoggedSet... sets) {
-        return WorkoutScoring.score(WORKOUT, List.of(sets));
+    private static Map<Skill, Long> score(AssessedSet... sets) {
+        return WorkoutScoring.score(WORKOUT, Logging.LIVE, List.of(sets));
     }
 
-    private static LoggedSet reps(UUID exercise, Skill skill, int reps) {
-        return new LoggedSet(exercise, ExerciseKind.WEIGHTS, skill, reps, null, null);
+    /** A set of an exercise the player has no baseline for. */
+    private static AssessedSet reps(UUID exercise, Skill skill, int reps) {
+        return new AssessedSet(exercise, ExerciseKind.WEIGHTS, skill, reps, null, null);
     }
 
-    private static LoggedSet hold(UUID exercise, int seconds) {
-        return new LoggedSet(exercise, ExerciseKind.HOLD, Skill.CORE, null, null, seconds);
+    /** A set at this share of the player's own baseline. */
+    private static AssessedSet lifted(UUID exercise, int reps, double relativeLoad) {
+        return new AssessedSet(exercise, ExerciseKind.WEIGHTS, Skill.PUSH, reps, null, relativeLoad);
+    }
+
+    private static AssessedSet hold(UUID exercise, int seconds) {
+        return new AssessedSet(exercise, ExerciseKind.HOLD, Skill.CORE, null, seconds, null);
     }
 }

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { ApiError } from '@/api/errors';
+import { queryClient } from '@/api/query-client';
 
 import {
   addExercise,
@@ -54,6 +55,7 @@ function fakeBackend() {
     discarded,
     offline: () => (failure = new TypeError('Network request failed')),
     refusing: () => (failure = new ApiError('A set of Plank is logged with a time.', 400, 'req-1', 'invalid_set')),
+    refusingWith: (error: ApiError) => (failure = error),
     online: () => (failure = undefined),
   };
 }
@@ -208,5 +210,26 @@ describe('a finished workout the backend refuses', () => {
 
     expect(getTraining().finished).toEqual([]);
     expect(backend.discarded).toEqual([id]);
+  });
+
+  it('has the catalog fetched again when a set was beyond what its exercise allows', async () => {
+    const backend = fakeBackend();
+    queryClient.setQueryData(['exercises'], []);
+    startWorkout();
+    logSet('bench-press', { reps: 5, weightKg: 600 });
+    finishWorkout();
+
+    backend.refusing();
+    await pushPending(backend.remote);
+    expect(queryClient.getQueryState(['exercises'])?.isInvalidated).toBe(false);
+
+    retryFinished(getTraining().finished[0].id);
+    backend.refusingWith(
+      new ApiError('A set of Bench Press cannot be more than 450 kg.', 400, 'req-2', 'out_of_bounds')
+    );
+    await pushPending(backend.remote);
+    // The phone's catalog is older than the bound, or the set would not have been logged.
+    expect(queryClient.getQueryState(['exercises'])?.isInvalidated).toBe(true);
+    queryClient.clear();
   });
 });

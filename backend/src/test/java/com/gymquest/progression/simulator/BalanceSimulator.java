@@ -1,10 +1,12 @@
 package com.gymquest.progression.simulator;
 
+import com.gymquest.integrity.AssessedSet;
+import com.gymquest.integrity.Logging;
+import com.gymquest.progression.rules.DayLimit;
 import com.gymquest.progression.rules.LevelCurve;
 import com.gymquest.progression.rules.Rules;
 import com.gymquest.progression.rules.WorkoutScoring;
 import com.gymquest.training.ExerciseKind;
-import com.gymquest.training.LoggedSet;
 import com.gymquest.training.Skill;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,7 +25,8 @@ import java.util.UUID;
  *
  * <p>Run it with {@code ./gradlew simulateProgression}, which plays the rules the game ships with
  * ({@code src/test/resources/progression/rules.json}), or with {@code -Prules=a.json,b.json} to
- * compare candidates. It scores workouts with the same {@link WorkoutScoring} the service uses.
+ * compare candidates. It scores workouts with the same {@link WorkoutScoring} and {@link DayLimit}
+ * the service uses.
  */
 public final class BalanceSimulator {
 
@@ -47,17 +50,20 @@ public final class BalanceSimulator {
     /**
      * A kind of player: how often they train and what a session of theirs looks like.
      *
-     * @param weeks how many sessions a week holds
+     * @param weeks how many days of a week they train
+     * @param sessionsADay how many sessions a training day holds
+     * @param logging how their workouts are logged
      * @param sessions the sets of the player's nth session
      */
-    private record Persona(String name, String habit, Weeks weeks, Sessions sessions) {}
+    private record Persona(
+            String name, String habit, Weeks weeks, int sessionsADay, Logging logging, Sessions sessions) {}
 
     private interface Weeks {
-        int sessionsIn(int week, Random random);
+        int daysIn(int week, Random random);
     }
 
     private interface Sessions {
-        List<LoggedSet> of(int nth, Random random);
+        List<AssessedSet> of(int nth, Random random);
     }
 
     private static final Map<Skill, List<Move>> MOVES = new EnumMap<>(Skill.class);
@@ -83,7 +89,9 @@ public final class BalanceSimulator {
             System.out.println("Rules: " + path);
             System.out.println("=".repeat(100));
             printCurves(rules);
-            for (Persona persona : List.of(casual(), consistent(), obsessive())) {
+            System.out.printf(
+                    "A day of workouts pays %,d XP at most.%n", DayLimit.cap(rules.day()));
+            for (Persona persona : List.of(casual(), consistent(), obsessive(), twoADay(), grinder())) {
                 play(rules, persona);
             }
         }
@@ -108,6 +116,7 @@ public final class BalanceSimulator {
         Random random = new Random(persona.name().hashCode());
 
         long total = 0;
+        long limited = 0;
         Map<Skill, Long> bySkill = new EnumMap<>(Skill.class);
         int sessions = 0;
         long firstSession = 0;
@@ -117,14 +126,23 @@ public final class BalanceSimulator {
 
         int checkpoint = 0;
         for (int week = 1; week <= WEEKS; week++) {
-            int count = persona.weeks().sessionsIn(week, random);
-            for (int i = 0; i < count; i++) {
-                Map<Skill, Long> earned = WorkoutScoring.score(rules.workout(), persona.sessions().of(sessions, random));
-                long xp = earned.values().stream().mapToLong(Long::longValue).sum();
-                earned.forEach((skill, amount) -> bySkill.merge(skill, amount, Long::sum));
-                total += xp;
-                if (sessions++ == 0) {
-                    firstSession = total;
+            int days = persona.weeks().daysIn(week, random);
+            for (int day = 0; day < days; day++) {
+                long earnedToday = 0;
+                for (int i = 0; i < persona.sessionsADay(); i++) {
+                    Map<Skill, Long> earned = WorkoutScoring.score(
+                            rules.workout(), persona.logging(), persona.sessions().of(sessions, random));
+                    long xp = earned.values().stream().mapToLong(Long::longValue).sum();
+                    long paid = DayLimit.payable(rules.day(), earnedToday, xp);
+                    earnedToday += xp;
+                    for (Map.Entry<Skill, Long> skill : earned.entrySet()) {
+                        bySkill.merge(skill.getKey(), Math.round((double) skill.getValue() * paid / xp), Long::sum);
+                    }
+                    total += paid;
+                    limited += xp - paid;
+                    if (sessions++ == 0) {
+                        firstSession = total;
+                    }
                 }
             }
             if (weekOf99 == 0 && overallCurve.levelAt(total) >= 99) {
@@ -161,6 +179,8 @@ public final class BalanceSimulator {
                 "  %,d XP a session on average. The first session pays %,d XP and reaches level %d.%n",
                 total / sessions, firstSession, overallCurve.levelAt(firstSession));
         System.out.printf(
+                "  The day's limit took %.1f%% of what their workouts earned.%n", 100.0 * limited / (total + limited));
+        System.out.printf(
                 "  %-9s %8s %14s %8s   %-12s %5s%5s%5s%5s %7s%n",
                 "After", "Sessions", "Total XP", "Level", "Rank", "Push", "Pull", "Legs", "Core", "Total");
         lines.forEach(line -> System.out.println("  " + line));
@@ -172,7 +192,8 @@ public final class BalanceSimulator {
     }
 
     // The personas. Their sessions are plain gym sessions: three to five sets of an exercise, six to
-    // twelve reps, holds of half a minute to a minute.
+    // twelve reps, holds of half a minute to a minute. The first set of a session is a warm-up, well
+    // below what the player usually lifts; the others are working sets.
 
     /** Twice a week when life allows, a short full-body session. */
     private static Persona casual() {
@@ -180,8 +201,10 @@ public final class BalanceSimulator {
                 "Casual",
                 "2 sessions a week, 1 in 4 skipped, 12 sets of a full-body session",
                 (week, random) -> (int) random.ints(2, 0, 4).filter(roll -> roll > 0).count(),
+                1,
+                Logging.LIVE,
                 (nth, random) -> {
-                    List<LoggedSet> sets = new ArrayList<>();
+                    List<AssessedSet> sets = new ArrayList<>();
                     for (Skill skill : Skill.values()) {
                         add(sets, random, pick(skill, nth), 3);
                     }
@@ -195,9 +218,11 @@ public final class BalanceSimulator {
                 "Consistent",
                 "3-4 sessions a week, about 18 sets of push, pull or legs with some core",
                 (week, random) -> week % 2 == 0 ? 4 : 3,
+                1,
+                Logging.LIVE,
                 (nth, random) -> {
                     Skill focus = Skill.values()[nth % 3];
-                    List<LoggedSet> sets = new ArrayList<>();
+                    List<AssessedSet> sets = new ArrayList<>();
                     for (int exercise = 0; exercise < 4; exercise++) {
                         add(sets, random, MOVES.get(focus).get(exercise), exercise == 0 ? 4 : 3);
                     }
@@ -215,16 +240,50 @@ public final class BalanceSimulator {
                 "Obsessive",
                 "6 sessions a week, about 32 sets, the main lift for 8",
                 (week, random) -> 6,
+                1,
+                Logging.LIVE,
+                BalanceSimulator::longSession);
+    }
+
+    /** Somebody who trains for a living: twice a day, six days a week. The honest edge of the day's limit. */
+    private static Persona twoADay() {
+        return new Persona(
+                "Two-a-day",
+                "6 days a week, two sessions a day of about 22 sets",
+                (week, random) -> 6,
+                2,
+                Logging.LIVE,
                 (nth, random) -> {
                     Skill focus = Skill.values()[nth % 3];
-                    List<LoggedSet> sets = new ArrayList<>();
-                    add(sets, random, MOVES.get(focus).get(0), 8);
-                    for (int exercise = 1; exercise < 6; exercise++) {
+                    List<AssessedSet> sets = new ArrayList<>();
+                    for (int exercise = 0; exercise < 5; exercise++) {
                         add(sets, random, MOVES.get(focus).get(exercise), 4);
                     }
-                    add(sets, random, pick(Skill.CORE, nth), 4);
+                    add(sets, random, pick(Skill.CORE, nth), 2);
                     return sets;
                 });
+    }
+
+    /** Nobody trains like this. It is what the day's limit is for: three long sessions every day of the week. */
+    private static Persona grinder() {
+        return new Persona(
+                "Grinder",
+                "every day, three sessions a day of about 32 sets",
+                (week, random) -> 7,
+                3,
+                Logging.LIVE,
+                BalanceSimulator::longSession);
+    }
+
+    private static List<AssessedSet> longSession(int nth, Random random) {
+        Skill focus = Skill.values()[nth % 3];
+        List<AssessedSet> sets = new ArrayList<>();
+        add(sets, random, MOVES.get(focus).get(0), 8);
+        for (int exercise = 1; exercise < 6; exercise++) {
+            add(sets, random, MOVES.get(focus).get(exercise), 4);
+        }
+        add(sets, random, pick(Skill.CORE, nth), 4);
+        return sets;
     }
 
     private static Move pick(Skill skill, int nth) {
@@ -232,12 +291,16 @@ public final class BalanceSimulator {
         return moves.get(nth % moves.size());
     }
 
-    private static void add(List<LoggedSet> sets, Random random, Move move, int count) {
+    private static void add(List<AssessedSet> sets, Random random, Move move, int count) {
         for (int i = 0; i < count; i++) {
-            sets.add(
-                    move.kind() == ExerciseKind.HOLD
-                            ? new LoggedSet(move.id(), move.kind(), move.skill(), null, null, 30 + random.nextInt(31))
-                            : new LoggedSet(move.id(), move.kind(), move.skill(), 6 + random.nextInt(7), null, null));
+            if (move.kind() == ExerciseKind.HOLD) {
+                sets.add(new AssessedSet(move.id(), move.kind(), move.skill(), null, 30 + random.nextInt(31), null));
+            } else {
+                // A warm-up at 45% of the player's best to open the session, then working sets at 75% and up.
+                double relativeLoad = sets.isEmpty() ? 0.45 : 0.75 + random.nextDouble() * 0.25;
+                sets.add(new AssessedSet(
+                        move.id(), move.kind(), move.skill(), 6 + random.nextInt(7), null, relativeLoad));
+            }
         }
     }
 }

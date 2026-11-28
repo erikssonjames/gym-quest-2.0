@@ -230,7 +230,8 @@ function ExerciseCard({ entry, exercise, sets, onRemoveSet }: ExerciseCardProps)
 
 /**
  * The fields for the next set. They start from the set before, or from the plan's target, and keep
- * what was typed after logging, because the next set is usually the same again.
+ * what was typed after logging, because the next set is usually the same again. A set beyond what
+ * the exercise allows is not logged: the backend would refuse the whole workout for it.
  */
 function NextSet(props: { entry: SessionExercise; exercise: Exercise; last?: WorkoutSet }) {
   const { entry, exercise, last } = props;
@@ -248,7 +249,9 @@ function NextSet(props: { entry: SessionExercise; exercise: Exercise; last?: Wor
     <View className="flex-1">
       <form.Field
         name="weight"
-        validators={{ onSubmit: ({ value }) => validateWeight(value, kind === 'WEIGHTS') }}>
+        validators={{
+          onSubmit: ({ value }) => validateWeight(value, kind === 'WEIGHTS', exercise),
+        }}>
         {(field) => (
           <TextField
             field={field}
@@ -263,13 +266,17 @@ function NextSet(props: { entry: SessionExercise; exercise: Exercise; last?: Wor
   const amount = (
     <View className="flex-1">
       {kind === 'HOLD' ? (
-        <form.Field name="seconds" validators={{ onSubmit: ({ value }) => validateSeconds(value) }}>
+        <form.Field
+          name="seconds"
+          validators={{ onSubmit: ({ value }) => validateSeconds(value, exercise) }}>
           {(field) => (
             <TextField field={field} label="Seconds" inputMode="numeric" selectTextOnFocus />
           )}
         </form.Field>
       ) : (
-        <form.Field name="reps" validators={{ onSubmit: ({ value }) => validateReps(value) }}>
+        <form.Field
+          name="reps"
+          validators={{ onSubmit: ({ value }) => validateReps(value, exercise) }}>
           {(field) => (
             <TextField field={field} label="Reps" inputMode="numeric" selectTextOnFocus />
           )}

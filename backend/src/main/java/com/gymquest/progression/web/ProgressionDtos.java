@@ -50,8 +50,18 @@ final class ProgressionDtos {
     @Schema(name = "WorkoutXp", description = "What one finished workout paid.")
     record WorkoutXpResponse(
             @NotNull UUID workoutId,
-            @Schema(requiredMode = RequiredMode.REQUIRED) long xp,
-            @Schema(description = "The same XP, split over the skills it was earned in.") @NotNull
+            @Schema(description = "What the player got. 0 while the XP is held.", requiredMode = RequiredMode.REQUIRED)
+                    long xp,
+            @Schema(
+                            description = "XP that is held until a reviewer has looked at the workout. It is not part of "
+                                    + "the player's levels yet. Missing when nothing is held.")
+                    Long heldXp,
+            @Schema(
+                            description = "What the limit on a day's workouts took off this one. Missing when the limit "
+                                    + "took nothing.")
+                    Long dailyLimitXp,
+            @Schema(description = "The split of `xp` over the skills it was earned in, or of `heldXp` while it is held.")
+                    @NotNull
                     List<SkillXp> skills) {}
 
     @Schema(name = "SkillXp")

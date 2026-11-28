@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +32,14 @@ class ExerciseController {
             @NotNull MuscleGroup muscleGroup,
             @Schema(description = "The skill a set of it trains, and earns XP in.") @NotNull Skill skill,
             @NotNull Equipment equipment,
+            @Schema(
+                            description = "The most one set can weigh, in kg; for bodyweight exercises and holds, the "
+                                    + "most that can be added. A set beyond a bound is refused.")
+                    @NotNull
+                    BigDecimal maxWeightKg,
+            @Schema(description = "The most reps one set can have. Missing for holds.") Integer maxReps,
+            @Schema(description = "The longest one hold can last, in seconds. Missing for everything but holds.")
+                    Integer maxSeconds,
             @Schema(
                             description = "No longer offered for new sets. Still listed, to name the sets logged with it.",
                             requiredMode = RequiredMode.REQUIRED)
@@ -57,6 +66,9 @@ class ExerciseController {
                         entry.muscleGroup(),
                         entry.skill(),
                         entry.equipment(),
+                        entry.maxWeightKg(),
+                        entry.maxReps(),
+                        entry.maxSeconds(),
                         entry.retired()))
                 .toList();
     }

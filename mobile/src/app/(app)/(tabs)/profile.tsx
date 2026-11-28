@@ -12,7 +12,10 @@ import { ListRow } from '@/ui/list-row';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
-/** Profile: who the player is, the way to their account, and which builds are talking. */
+/**
+ * Profile: who the player is, the way to their account, and which builds are talking. An admin
+ * also finds the way to the held XP here.
+ */
 export default function ProfileScreen() {
   const me = useMe();
   const meta = useMeta();
@@ -55,6 +58,19 @@ export default function ProfileScreen() {
           />
         </Card>
       </Section>
+
+      {user.roles.includes('ADMIN') && (
+        <Section label="Admin">
+          <Card size="flush">
+            <ListRow
+              href="/admin/holds"
+              leading={<IconTile name="review" tone="primary" />}
+              title="Held XP"
+              subtitle="Sessions that wait for a review"
+            />
+          </Card>
+        </Section>
+      )}
 
       <Section label="About">
         <Card size="flush">

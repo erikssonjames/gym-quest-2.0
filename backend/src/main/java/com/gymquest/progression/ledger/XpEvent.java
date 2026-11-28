@@ -10,9 +10,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * One row of the XP ledger: XP paid to a player, or taken back. A row is written once and never
- * changed. There is at most one award and one reversal per source and skill, which is what lets the
- * event that causes a payout arrive twice.
+ * One row of the XP ledger: XP paid to a player, held for them, or taken back. A row is written
+ * once and never changed. There is at most one row of each kind per source and skill, which is what
+ * lets the event that causes a payout arrive twice.
  */
 @Entity
 @Table(name = "xp_event")
@@ -32,6 +32,7 @@ public class XpEvent extends AssignedIdEntity {
     private Skill skill;
 
     private long amount;
+    private long limitedBy;
     private int rulesVersion;
     private Instant occurredAt;
     private Instant createdAt;
@@ -41,6 +42,7 @@ public class XpEvent extends AssignedIdEntity {
     /**
      * @param skill the skill the XP belongs to, or null for XP that only counts towards the overall level
      * @param amount negative for a reversal
+     * @param limitedBy what the day's limit took off the amount; the row earned this much more than it pays
      * @param rulesVersion the rules that set the amount
      * @param occurredAt when the thing that paid happened
      */
@@ -52,6 +54,7 @@ public class XpEvent extends AssignedIdEntity {
             UUID sourceId,
             Skill skill,
             long amount,
+            long limitedBy,
             int rulesVersion,
             Instant occurredAt,
             Instant now) {
@@ -62,6 +65,7 @@ public class XpEvent extends AssignedIdEntity {
         this.sourceId = sourceId;
         this.skill = skill;
         this.amount = amount;
+        this.limitedBy = limitedBy;
         this.rulesVersion = rulesVersion;
         this.occurredAt = occurredAt;
         this.createdAt = now;
@@ -81,6 +85,10 @@ public class XpEvent extends AssignedIdEntity {
 
     public long getAmount() {
         return amount;
+    }
+
+    public long getLimitedBy() {
+        return limitedBy;
     }
 
     public int getRulesVersion() {
