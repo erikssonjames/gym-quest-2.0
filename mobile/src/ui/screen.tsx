@@ -41,10 +41,12 @@ type ScreenHeaderProps = {
   subtitle?: string;
   /** Shows a Back button. It returns to the previous screen, or to this route when there is none. */
   backTo?: Href;
+  /** One thing at the right end, level with the foot of the title: the streak chip on Train. */
+  accessory?: React.ReactNode;
 };
 
 /** The top of a screen: its one title, and optionally a way back and a line under the title. */
-function ScreenHeader({ title, subtitle, backTo }: ScreenHeaderProps) {
+function ScreenHeader({ title, subtitle, backTo, accessory }: ScreenHeaderProps) {
   return (
     <View className="gap-2">
       {backTo && (
@@ -57,10 +59,15 @@ function ScreenHeader({ title, subtitle, backTo }: ScreenHeaderProps) {
           <ButtonText>Back</ButtonText>
         </Button>
       )}
-      <Text variant="title" role="heading" aria-level={1}>
-        {title}
-      </Text>
-      {subtitle && <Text className="text-muted-foreground">{subtitle}</Text>}
+      <View className="flex-row items-end gap-3">
+        <View className="min-w-0 flex-1 gap-2">
+          <Text variant="title" role="heading" aria-level={1}>
+            {title}
+          </Text>
+          {subtitle && <Text className="text-muted-foreground">{subtitle}</Text>}
+        </View>
+        {accessory}
+      </View>
     </View>
   );
 }

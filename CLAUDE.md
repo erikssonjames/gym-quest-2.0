@@ -30,6 +30,7 @@ Mobile, from `mobile/` (use pnpm; add Expo packages with `pnpm expo install <nam
 pnpm api:generate                  # regenerate src/api/schema.d.ts from api/openapi.json
 pnpm lint && pnpm typecheck && pnpm test
 pnpm start                         # dev server; `pnpm web` for the browser
+pnpm brand                         # redraw the app icon, splash and favicon from scripts/render-brand.mjs
 ```
 
 Changing the API is always three steps: change the backend, `./gradlew test -PupdateOpenApi`,
@@ -54,6 +55,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - In the app, components come from `mobile/src/ui` and colours from the tokens in `src/global.css`.
   No raw colour values in screens, and text only through `Text` with a `variant`. The app has a light
   and a dark theme; check both. `docs/design-system.md` has the rules and the token names.
+- Game components (`mobile/src/ui/game`) take plain values and are shown with made-up data on the
+  development-only `/gallery` screen. Made-up data stays there: a real screen shows what the API
+  returns, and leaves out what it has no data for.
 
 ## Things that are easy to get wrong
 

@@ -14,7 +14,11 @@ code. [Decision 13](decisions/0013-gluestack-on-uniwind.md) explains the librari
 | Radius | `mobile/src/global.css`, under `@theme` |
 | Type scale | the variants of `Text` in `mobile/src/ui/text/styles.tsx` |
 | Components | `mobile/src/ui/` |
+| Game components | `mobile/src/ui/game/` |
 | Icons | `mobile/src/ui/app-icon.tsx` |
+| The mark | `mobile/src/ui/brand-mark.tsx` in the app; `mobile/scripts/render-brand.mjs` for the icon, splash and favicon |
+| Tab bar | `mobile/src/app/(app)/(tabs)/_layout.tsx` |
+| Numbers and dates | `mobile/src/lib/format.ts` |
 
 ## Colour names
 
@@ -52,7 +56,43 @@ and bars `rounded-full`. Buttons and inputs are `h-13` (52px); list rows are at 
 - A form field is a `TextField` or a `CodeInput` bound to a TanStack Form field; the button that sends
   the form is a `SubmitButton`.
 - A destructive action is confirmed in an `AlertDialog`.
+- A list is one `Card size="flush"` of `ListRow`s split by `Divider`s; with nothing in it, the card
+  holds an `EmptyState`. A screen whose data failed to load returns an `ErrorState` alone.
+- Numbers, XP, weights and dates are written by the functions in `src/lib/format.ts`.
+- What cannot be used yet is disabled or left out. No placeholder or "coming soon" text.
 - Check a new screen in both themes.
+
+## Game components
+
+| Design system | In the code |
+|---|---|
+| `LevelCard` | `LevelCard` in `game/level-card.tsx` |
+| `QuestCard`, `QuestRow` | `game/quest-card.tsx` |
+| `XpChip`, `HeldChip`, `StreakChip`, tier chip | `game/chips.tsx` (`TierChip`) |
+| `SessionCard`, `BadgeCard` | `SessionRow` and `BadgeRow` in `game/rows.tsx` |
+| `RewardEarned`, the glow, sparkles | `RewardEarned`, `Halo`, `Sparkles`, `RewardAmount` in `game/reward.tsx` |
+| `LevelUp` | `LevelUp` and `LevelUpModal` in `game/level-up.tsx` |
+| `ProgressBar` | `progress-bar.tsx` |
+| `ListRow`, `Stat` | `list-row.tsx` |
+| `EmptyState`, `ErrorState` | `states.tsx` |
+
+- A game component takes plain values (`level`, `xp`, `progress` from 0 to 1) and formats them
+  itself. It does not fetch and does not know the API's types.
+- A `QuestCard` plays its earned moment by itself when its `state` turns to `claimed` while it is
+  on screen. The screen decides which one card gets `glow`.
+- The glow is a `Halo` placed first inside a `relative` wrapper around the card. Its strength per
+  theme (the design system's `glow-ready` and `glow-earned`) is in `game/reward.tsx`, because a
+  shadow cannot be a colour token.
+- Motion uses Reanimated and always asks `useReducedMotion`: with the setting on, the halo, the
+  sparkles and the final amount stand still.
+- To look at them, open `/gallery` in a development build (linked from Profile). It has a theme
+  switch. Add a component there when you add one here.
+
+## The mark and the app icon
+
+The mark is drawn twice from the same numbers: by `BrandMark` in the app, and by
+`scripts/render-brand.mjs`, which writes the app icon, the Android adaptive icon, the iOS icon
+layer, both splash images and the favicon. After changing it, run `pnpm brand` and commit the images.
 
 ## Adding a gluestack component
 

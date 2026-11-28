@@ -40,6 +40,7 @@
       --color-xp-bright: #8659f0; /* xpBright: sparkles only */
       --color-success: #27803a; /* success: a claimed quest */
       --color-success-soft: #e7f4ea; /* successSoft */
+      --color-shine: #ffffff; /* the sweep across a bar when a reward is paid */
     }
 
     @variant dark {
@@ -69,6 +70,7 @@
       --color-xp-bright: #d0bfff;
       --color-success: #51cf66;
       --color-success-soft: #12261a;
+      --color-shine: #ffffff;
     }
   }
 }

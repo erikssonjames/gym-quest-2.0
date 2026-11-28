@@ -11,7 +11,7 @@ Status values: `not started`, `in progress`, `done`.
 | 1 | Identity & accounts | Sign-up/in (email, Google, Apple), sessions, profile, roles, account deletion | 0 | in progress: see below |
 | 1.1 | Design system foundations | The GymQuest design system in code: tokens for light and dark, gluestack-ui components, the code input, polished sign-in screens | 1 | done, except a run on a real phone |
 | 1.2 | Email that arrives and looks right | A designed HTML email and a sender that is not `no-reply` | 1 | done, except where it lands (see below) |
-| 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | not started |
+| 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | done, except a run on a real phone (see below) |
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | not started |
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, rank tiers, level-up moments, balancing simulator | 3 | not started |
 | 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | not started |
@@ -74,6 +74,33 @@ Left:
   It needs its own domain in Resend (a verified root does not cover subdomains), DNS records at
   GoDaddy, and then a change of `MAIL_FROM`. `mail.jameseriksson.com` is already used by the root
   domain's own Resend setup, so pick another name. Not needed before there is real volume.
+
+## Section 2: where it stands
+
+Done, and checked in the browser in both themes:
+
+- **The app shell.** Four tabs, `Train`, `Workouts`, `Progress` and `Profile`
+  (`mobile/src/app/(app)/(tabs)`), with the account screens opening over them. The tabs hold only what
+  works today: `Start workout` is disabled, lists show their empty state, and the level card, the
+  streak and the quests are left out until sections 3, 4 and 7 have something to put in them. The
+  build information moved to `Profile`. A build older than the backend's minimum is stopped at an
+  "Update GymQuest" screen.
+- **The game components** (`mobile/src/ui/game`): level card, quest card and quest row, the XP, held,
+  tier and streak chips, session and badge rows, the reward layer (halo, sparkles, counting amount,
+  shine), the earned moment and the level-up screen. They take plain values, not API types; the
+  section that brings the data maps it. With reduce motion on, nothing moves.
+- **A gallery** at `/gallery`, in development builds only, showing every one of them with made-up
+  data and a theme switch. It is linked from `Profile`.
+- **The mark, the app icon and the splash.** A dumbbell tilted upwards with two sparkles, white on
+  `primary`. `mobile/scripts/render-brand.mjs` (`pnpm brand`) draws every image from one description.
+
+Left:
+
+- **A run on a real phone**, shared with step 1.1. New here and unseen outside the browser: the tab
+  bar above the home indicator, the glow (a `boxShadow`), the haptic, and the icon and splash, which
+  need a build (`ios.icon` is an Icon Composer document written by hand).
+- **Nothing shows the game components to a player yet.** Section 3 brings sessions to `Train`,
+  section 4 the level card and the level-up screen, section 7 quests and badges.
 
 ## Notes that shape specific sections
 

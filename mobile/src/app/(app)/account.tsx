@@ -15,6 +15,7 @@ import {
   type Me,
 } from '@/auth/api';
 import { validateDisplayName, validateUsername } from '@/auth/validation';
+import { formatDay } from '@/lib/format';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -43,7 +44,7 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Account" backTo="/" />
+      <ScreenHeader title="Account" backTo="/profile" />
       <ProfileSection user={user} />
       <SignInSection user={user} />
       <DevicesSection />
@@ -254,21 +255,4 @@ function describeDevice(session: DeviceSession): string {
   return (
     session.deviceName ?? (session.platform && PLATFORM_NAMES[session.platform]) ?? 'Unknown device'
   );
-}
-
-/** "Today", "Yesterday", then a short date, as the design system writes recent dates. */
-function formatDay(iso: string): string {
-  const then = new Date(iso);
-  const days = Math.floor((startOfDay(new Date()) - startOfDay(then)) / 86_400_000);
-  if (days <= 0) {
-    return 'Today';
-  }
-  if (days === 1) {
-    return 'Yesterday';
-  }
-  return then.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-}
-
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
