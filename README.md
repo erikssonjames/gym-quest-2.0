@@ -8,8 +8,9 @@ feel rewarding, the way progress in a game does.
 
 ## Status
 
-The foundation and accounts are in place: you can sign up, sign in, manage your profile and devices,
-and delete your account. No game features exist yet. [docs/roadmap.md](docs/roadmap.md) lists
+Accounts, the exercise catalog, workout logging and progression are in place: you can sign up, plan
+and log workouts offline, and earn XP for them in four skills, with levels and ranks. Quests, badges,
+records and the social side are still to come. [docs/roadmap.md](docs/roadmap.md) lists
 the sections that follow and [docs/architecture.md](docs/architecture.md) describes how it fits together.
 
 ## Run it locally

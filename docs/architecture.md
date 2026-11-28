@@ -37,8 +37,8 @@ in a test that modules only touch each other's public API.
 |---|---|
 | `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info |
 | `identity` | Users, credentials, social logins, auth sessions, roles |
-| `training` | Exercise catalog, workout plans, workouts, sets |
-| `progression` | XP ledger, levels, ranks |
+| `training` | Exercise catalog (with the skill each exercise trains), workout plans, workouts, sets |
+| `progression` | The rules of the game as data, XP ledger, levels, skills, ranks |
 | `integrity` | Input bounds, plausibility rules, flags, XP holds, trust score |
 | `quests` | Quest definitions, progress, rewards, badges |
 | `media` | Upload presigning, asset lifecycle, processing |
@@ -50,24 +50,35 @@ in a test that modules only touch each other's public API.
 Modules communicate through domain events stored in the Modulith event publication registry, which
 acts as a transactional outbox in Postgres ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
 A listener is an `@ApplicationModuleListener` method and has to cope with seeing an event twice.
-A typical chain:
+One that failed is handed its event again every minute for a day
+([decision 18](decisions/0018-failed-listeners-are-retried.md)). The chain a workout sets off, as
+planned:
 
 ```
 WorkoutFinished → integrity scores it → progression awards XP → LevelReached
                 → social writes a feed item → notifications sends a push
 ```
 
+Today it is `WorkoutFinished → progression awards XP → LevelReached`, and `WorkoutDeleted →
+progression reverses the XP`.
+
 ### Rules every module follows
 
 - **Ids for phone-created data come from the phone** (UUIDv7) and writes are idempotent. Offline
   logging and safe retries depend on it.
-- **XP is an append-only ledger.** Totals and levels are cached projections of `xp_event`. A hold or a
-  reversal is a new row, never an update.
-- **Game rules are versioned data**: exercise catalog, XP rules, caps, plausibility thresholds, quest
-  definitions. Changing a number must not need an app release.
+- **XP is an append-only ledger.** Totals are kept next to `xp_event` and change in the same
+  transaction as the row that explains them. A hold or a reversal is a new row, never an update.
+  A level is not stored: it is worked out from the XP with the rules in force
+  ([decision 16](decisions/0016-skills-levels-and-the-first-numbers.md)), and only the backend does
+  that.
+- **Game rules are versioned data**: exercise catalog, XP rules, the level curve, ranks, caps,
+  plausibility thresholds, quest definitions. Changing a number must not need an app release. The
+  progression rules are rows of `progression_rules`, and every ledger row names the version that set
+  its amount.
 - **Schema changes go through Flyway and follow expand/contract**, because old app versions stay
   installed on phones.
-- **Anything that changes XP or a moderation state writes an audit row.**
+- **Anything that changes XP or a moderation state writes an audit row.** For XP the ledger row is
+  that record.
 
 ### Auth
 
@@ -99,10 +110,10 @@ it and issues its own tokens.
 
 `@Scheduled` methods guarded by ShedLock (a lock table in Postgres), so two replicas never run the
 same job at once. Running: session clean-up, account clean-up (erases accounts whose deletion
-grace period is over, removes expired email codes), and abandoned-workout clean-up (removes workouts
-that were started and never finished). Planned: orphaned-upload clean-up, quest rotation, streak
-evaluation, and data health checks (ledger sum equals cached total, level matches XP, PR rows match
-their source sets, feed items point at live entities, stuck outbox events). Health checks report and
+grace period is over, removes expired email codes), abandoned-workout clean-up (removes workouts
+that were started and never finished), and the retry of failed events. Planned: orphaned-upload
+clean-up, quest rotation, streak evaluation, and data health checks (ledger sum equals kept total,
+PR rows match their source sets, feed items point at live entities, stuck outbox events). Health checks report and
 alert; they never repair data on their own.
 
 ### API
@@ -117,7 +128,7 @@ generated from that document.
 
 Expo with Expo Router. Signed in, the app is four tabs (Train, Workouts, Progress, Profile) inside a
 stack, so a screen such as Account opens over the tab bar. TanStack Query holds server state; the answers the app needs without a connection (account,
-catalog, plans, history) are also kept on the phone and restored at launch
+catalog, plans, history, levels) are also kept on the phone and restored at launch
 (`src/api/persistence.ts`). TanStack Form handles forms.
 
 Workouts are the one thing the phone owns ([decision 14](decisions/0014-a-workout-syncs-as-a-whole.md)).
@@ -125,6 +136,11 @@ The workout being logged, and finished ones the backend has not confirmed, live 
 `src/training/store.ts`, written to the phone's storage on every change and keyed by user.
 `src/training/sync.ts` sends each as a whole whenever it changed, and again every 15 seconds while
 something is waiting. Lists show such a workout at once, marked `Not synced`.
+
+XP is the backend's. The app shows the levels it is sent (`src/progression`) and asks again a
+moment after it sent a finished workout or deleted one, because the payout follows the request
+through the outbox. The level-up screen is the phone's own business: it remembers the highest level
+it has shown and comes up when the backend reports a higher one.
 
 The design system has three layers: tokens in `mobile/src/global.css`, base components from
 gluestack-ui in `mobile/src/ui`, and game components on top (level card, quest card, XP chip). Classes

@@ -1,5 +1,8 @@
 # Settings for integration tests (profile "test", switched on by @ApiIntegrationTest).
 gymquest:
+  events:
+    # A failed event is retried the next time the job runs, so a test does not have to wait.
+    retry-after: 0s
   identity:
     token-secret: integration-test-only-token-secret-0000
     admin-emails: boss@example.com

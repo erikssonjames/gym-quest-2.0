@@ -3,8 +3,17 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
-import { formatDuration, formatLongDate, formatNumber, formatTime, joinMeta } from '@/lib/format';
-import { useExerciseLookup, useWorkout } from '@/training/api';
+import {
+  formatDuration,
+  formatLongDate,
+  formatNumber,
+  formatTime,
+  formatXp,
+  joinMeta,
+} from '@/lib/format';
+import { useWorkoutXp } from '@/progression/api';
+import { describeSkillXp } from '@/progression/labels';
+import { useDeleteWorkout, useExerciseLookup, useWorkout } from '@/training/api';
 import { deleteFinished, retryFinished, useTraining } from '@/training/store';
 import { describeSet, groupByExercise, volumeKg, type LocalWorkout } from '@/training/workout';
 import {
@@ -19,15 +28,19 @@ import { iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
+import { RewardEarned, useEarnedMoment } from '@/ui/game/reward';
+import { XpRow } from '@/ui/game/rows';
 import { Stat } from '@/ui/list-row';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { SetRow } from '@/ui/set-row';
 import { ErrorState } from '@/ui/states';
+import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
 
 /**
- * One finished workout: its totals, then every set under its exercise. Shown from the phone's own
- * copy until the backend has it, and from the backend's after that.
+ * One finished workout: its totals, what it paid, then every set under its exercise. Shown from the
+ * phone's own copy until the backend has it, and from the backend's after that. A workout that was
+ * finished on this screen's watch gets its earned moment when the backend pays it.
  */
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,6 +48,10 @@ export default function SessionScreen() {
   const waiting = training.finished.find((workout) => workout.id === id);
   const stored = useWorkout(id, training.loaded && !waiting);
   const exercise = useExerciseLookup();
+  const paid = useWorkoutXp(!waiting && stored.data?.finishedAt ? [id] : []).get(id);
+  // Only a workout that came here straight from being finished is celebrated, not one from the history.
+  const [fresh] = useState(waiting !== undefined);
+  const earning = useEarnedMoment(fresh && paid !== undefined);
 
   const workout = waiting ?? stored.data;
   if (!workout) {
@@ -72,6 +89,17 @@ export default function SessionScreen() {
         </View>
       </Card>
 
+      {paid &&
+        (earning ? (
+          <RewardEarned label="Workout complete" xp={paid.xp}>
+            <Text variant="muted">{describeSkillXp(paid)}</Text>
+          </RewardEarned>
+        ) : (
+          <Card size="flush">
+            <XpRow title="XP earned" detail={describeSkillXp(paid)} xp={paid.xp} />
+          </Card>
+        ))}
+
       {groupByExercise(workout.sets).map((group) => {
         const known = exercise(group.exerciseId);
         return (
@@ -84,7 +112,63 @@ export default function SessionScreen() {
           </Section>
         );
       })}
+
+      {!waiting && <DeleteSession id={workout.id} xp={paid?.xp} />}
     </Screen>
+  );
+}
+
+/**
+ * The way to delete a session from the history, at the foot of its screen. The backend takes back
+ * the XP the session paid, so the dialog says how much that is.
+ */
+function DeleteSession({ id, xp }: { id: string; xp: number | undefined }) {
+  const [confirming, setConfirming] = useState(false);
+  const remove = useDeleteWorkout();
+
+  return (
+    <>
+      <Button variant="ghost" onPress={() => setConfirming(true)}>
+        <ButtonIcon as={iconFor('delete')} className="text-destructive" />
+        <ButtonText className="text-destructive">Delete session</ButtonText>
+      </Button>
+
+      <AlertDialog isOpen={confirming} onClose={() => setConfirming(false)} size="md">
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Text variant="heading">Delete this session?</Text>
+          </AlertDialogHeader>
+          <AlertDialogBody>
+            <View className="gap-3">
+              <Text className="text-muted-foreground">
+                {xp
+                  ? `The ${formatXp(xp)} it earned is taken back. This cannot be undone.`
+                  : 'This cannot be undone.'}
+              </Text>
+              <ErrorNotice error={remove.error} />
+            </View>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <Button variant="secondary" className="flex-1" onPress={() => setConfirming(false)}>
+              <ButtonText>Keep it</ButtonText>
+            </Button>
+            <SubmitButton
+              variant="destructive"
+              className="flex-1"
+              submitting={remove.isPending}
+              onPress={() =>
+                remove.mutate(id, {
+                  onSuccess: () =>
+                    router.canGoBack() ? router.back() : router.replace('/history'),
+                })
+              }>
+              Delete
+            </SubmitButton>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

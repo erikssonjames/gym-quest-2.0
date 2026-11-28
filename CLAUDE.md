@@ -22,6 +22,7 @@ Backend, from `backend/` (Docker must be running; tests start their own PostgreS
 ./gradlew check                    # tests, module-boundary check, API contract check
 ./gradlew test -PupdateOpenApi     # rewrite api/openapi.json after changing the API
 ./gradlew bootRun                  # run on :8080 against docker compose (run `docker compose up -d` first)
+./gradlew simulateProgression      # play made-up players through the XP rules and the level curve
 ```
 
 Mobile, from `mobile/` (use pnpm; add Expo packages with `pnpm expo install <name>`):
@@ -41,8 +42,13 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A module only uses another module's public API (types in its base package). Cross-module effects go
   through domain events. `ModularityTests` enforces this.
 - Data created on the phone gets its id on the phone (UUIDv7), and the write is idempotent.
-- XP is only ever changed by adding a row to the ledger. Never update a total directly.
+- XP is only ever changed by adding a row to the ledger (`progression.ledger.Ledger`). Never update
+  a total directly. Undoing XP is a reversal row, not a delete.
 - Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
+  The progression rules are rows of `progression_rules`: new numbers are a new version in a new
+  migration, and the same JSON in `backend/src/test/resources/progression/rules.json`.
+- A level is worked out by the backend from XP and the rules in force. It is not stored, and the
+  app never computes one (`docs/decisions/0016`).
 - Schema changes are Flyway migrations and must work with app versions already installed on phones.
 - Every entry point sets the log keys in `com.gymquest.platform.LogKeys` that it knows: the HTTP filter
   does it for requests, `JobLogContext` for jobs.
@@ -50,7 +56,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   A failure the app reacts to is thrown as `platform.ApiException` with a `code`.
 - A module reacts to another module's event in an `@ApplicationModuleListener` method. The event is
   stored in the outbox first and can arrive twice, so the listener must be safe to repeat
-  (`docs/decisions/0015`).
+  (`docs/decisions/0015`). Events can also arrive out of order, and a failed listener is retried
+  for a day (`docs/decisions/0018`).
 - A write of a phone-created id starts with `platform.IdLocks.lock(id)`, so a retry that arrives
   together with the original waits its turn.
 - Persistence is JPA with ids assigned up front (`platform.AssignedIdEntity`). Entities refer to other
@@ -62,7 +69,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   and a dark theme; check both. `docs/design-system.md` has the rules and the token names.
 - A workout belongs to the phone until it is finished: screens change it through
   `mobile/src/training/store.ts`, never with a request of their own, and `sync.ts` sends it as a whole
-  (`docs/decisions/0014`). A finished workout is final on the backend.
+  (`docs/decisions/0014`). A finished workout is final on the backend: it can be deleted, not
+  changed.
 - Game components (`mobile/src/ui/game`) take plain values and are shown with made-up data on the
   development-only `/gallery` screen. Made-up data stays there: a real screen shows what the API
   returns, and leaves out what it has no data for.
@@ -89,5 +97,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   `noRollbackFor = ApiException.class`, and must throw before it changes anything else.
 - Tests that need the code from an email read it from `RecordingMailer`; Google and Apple are played by
   `TestIdentityProvider`. Both are wired in by `@ApiIntegrationTest`.
+- XP is paid a moment after a workout is stored, by a listener on another thread. A test waits for
+  it (`await`), and the app asks again shortly after (`refreshProgressionSoon`); neither can read
+  the XP from the answer to the request that caused it.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
   older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.

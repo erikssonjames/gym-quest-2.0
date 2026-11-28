@@ -466,6 +466,68 @@
         "tags" : [ "meta-controller" ]
       }
     },
+    "/api/v1/progression" : {
+      "get" : {
+        "description" : "A finished workout is paid a moment after it was stored, so its XP can be missing from an answer given right after the workout was sent.",
+        "operationId" : "getProgression",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Progression"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The player's levels, rank and XP",
+        "tags" : [ "progression" ]
+      }
+    },
+    "/api/v1/progression/workouts" : {
+      "get" : {
+        "description" : "One entry per workout that was paid. A workout that has not been paid yet is left out: ask again a moment later.",
+        "operationId" : "listWorkoutXp",
+        "parameters" : [ {
+          "description" : "The workouts to ask about, 50 at most.",
+          "in" : "query",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkoutXp"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "What finished workouts paid",
+        "tags" : [ "progression" ]
+      }
+    },
     "/api/v1/workout-plans" : {
       "get" : {
         "operationId" : "listWorkoutPlans",
@@ -599,8 +661,8 @@
     },
     "/api/v1/workouts/{workoutId}" : {
       "delete" : {
-        "description" : "Succeeds when the workout is already gone. A finished workout is refused with `workout_finished`.",
-        "operationId" : "discardWorkout",
+        "description" : "Throws away a workout that is being logged, or deletes a finished one from the history. The XP a finished workout paid is taken back, which can lower a level. Succeeds when the workout is already gone.",
+        "operationId" : "deleteWorkout",
         "parameters" : [ {
           "in" : "path",
           "name" : "workoutId",
@@ -618,7 +680,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Throw away a workout that is not finished",
+        "summary" : "Delete a workout",
         "tags" : [ "training" ]
       },
       "get" : {
@@ -791,12 +853,17 @@
             "type" : "boolean",
             "description" : "No longer offered for new sets. Still listed, to name the sets logged with it."
           },
+          "skill" : {
+            "type" : "string",
+            "description" : "The skill a set of it trains, and earns XP in.",
+            "enum" : [ "PUSH", "PULL", "LEGS", "CORE" ]
+          },
           "slug" : {
             "type" : "string",
             "description" : "A stable name for the exercise, e.g. \"bench-press\"."
           }
         },
-        "required" : [ "equipment", "id", "kind", "muscleGroup", "name", "retired", "slug" ]
+        "required" : [ "equipment", "id", "kind", "muscleGroup", "name", "retired", "skill", "slug" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -950,6 +1017,71 @@
         },
         "required" : [ "exerciseId", "targetSets" ]
       },
+      "Progression" : {
+        "type" : "object",
+        "description" : "Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one.",
+        "properties" : {
+          "level" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The overall level, from all XP."
+          },
+          "nextRank" : {
+            "$ref" : "#/components/schemas/Rank",
+            "description" : "The rank after this one. Missing at the highest rank."
+          },
+          "rank" : {
+            "$ref" : "#/components/schemas/Rank"
+          },
+          "skills" : {
+            "type" : "array",
+            "description" : "Every skill, in a fixed order, also the ones nothing was earned in yet.",
+            "items" : {
+              "$ref" : "#/components/schemas/SkillProgress"
+            }
+          },
+          "totalLevel" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The levels of all skills added up."
+          },
+          "totalXp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Everything the player has earned."
+          },
+          "xpForLevel" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP between `level` and the next one."
+          },
+          "xpIntoLevel" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP earned since reaching `level`."
+          }
+        },
+        "required" : [ "level", "rank", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
+      },
+      "Rank" : {
+        "type" : "object",
+        "description" : "A named stretch of overall levels.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "A stable name, e.g. \"bronze\", for the app to pick the artwork by."
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The overall level the rank starts at."
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "level", "name" ]
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -1071,6 +1203,48 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "SkillProgress" : {
+        "type" : "object",
+        "description" : "The player's standing in one skill.",
+        "properties" : {
+          "level" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skill" : {
+            "type" : "string",
+            "enum" : [ "PUSH", "PULL", "LEGS", "CORE" ]
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP earned in this skill."
+          },
+          "xpForLevel" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "xpIntoLevel" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "level", "skill", "xp", "xpForLevel", "xpIntoLevel" ]
+      },
+      "SkillXp" : {
+        "type" : "object",
+        "properties" : {
+          "skill" : {
+            "type" : "string",
+            "enum" : [ "PUSH", "PULL", "LEGS", "CORE" ]
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "skill", "xp" ]
       },
       "SocialSignInRequest" : {
         "type" : "object",
@@ -1259,6 +1433,28 @@
           }
         },
         "required" : [ "finishedAt", "id", "setCount", "startedAt", "volumeKg" ]
+      },
+      "WorkoutXp" : {
+        "type" : "object",
+        "description" : "What one finished workout paid.",
+        "properties" : {
+          "skills" : {
+            "type" : "array",
+            "description" : "The same XP, split over the skills it was earned in.",
+            "items" : {
+              "$ref" : "#/components/schemas/SkillXp"
+            }
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "skills", "workoutId", "xp" ]
       }
     },
     "securitySchemes" : {

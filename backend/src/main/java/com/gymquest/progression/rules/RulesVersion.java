@@ -1,0 +1,30 @@
+package com.gymquest.progression.rules;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** One version of the rules, as a migration stored it. The service only reads these rows. */
+@Entity
+@Table(name = "progression_rules")
+public class RulesVersion {
+
+    @Id
+    private Integer version;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String rules;
+
+    protected RulesVersion() {}
+
+    public int getVersion() {
+        return version;
+    }
+
+    /** The rules as JSON; {@link Rules#fromJson} reads it. */
+    public String getRules() {
+        return rules;
+    }
+}

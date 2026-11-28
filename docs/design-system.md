@@ -78,6 +78,10 @@ and bars `rounded-full`. Buttons and inputs are `h-13` (52px); list rows are at 
 | `ListRow`, `Stat` | `list-row.tsx` |
 | `EmptyState`, `ErrorState` | `states.tsx` |
 
+Added for progression, not (yet) in the design system artifact: `SkillRow` (one skill with its level
+and bar) and `XpRow` (XP that was paid, as a line in a list card), both in `game/rows.tsx`. The
+connected pieces are outside `ui`: `PlayerLevelCard` and `LevelUpWatcher` in `mobile/src/progression`.
+
 Added for training, not (yet) in the design system artifact: `SetRow` (`set-row.tsx`, one logged
 set), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
 (`stepper.tsx`, a small number set by stepping) and `SearchField` (`search-field.tsx`).

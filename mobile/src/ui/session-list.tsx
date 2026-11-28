@@ -15,6 +15,8 @@ type Session = {
   volumeKg: number;
   /** Saved on this phone, not yet on the backend. */
   waiting: boolean;
+  /** What the session paid. Left out while nothing has been paid for it. */
+  xp?: number;
 };
 
 type SessionListProps = {
@@ -51,6 +53,7 @@ function SessionList({ sessions, loading, children }: SessionListProps) {
             sets={session.setCount}
             volumeKg={session.volumeKg}
             waiting={session.waiting}
+            xp={session.xp}
           />
         </Fragment>
       ))}

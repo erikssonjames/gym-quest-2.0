@@ -71,11 +71,12 @@ class WorkoutController {
     @DeleteMapping("/{workoutId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(
-            operationId = "discardWorkout",
-            summary = "Throw away a workout that is not finished",
-            description = "Succeeds when the workout is already gone. A finished workout is refused with "
-                    + "`workout_finished`.")
-    void discard(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID workoutId) {
-        workouts.discard(caller, workoutId);
+            operationId = "deleteWorkout",
+            summary = "Delete a workout",
+            description = "Throws away a workout that is being logged, or deletes a finished one from the "
+                    + "history. The XP a finished workout paid is taken back, which can lower a level. "
+                    + "Succeeds when the workout is already gone.")
+    void delete(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID workoutId) {
+        workouts.delete(caller, workoutId);
     }
 }

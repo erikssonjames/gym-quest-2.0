@@ -93,3 +93,16 @@ tasks.test {
     inputs.files(snapshot).optional()
     if (update) outputs.upToDateWhen { false }
 }
+
+// Plays made-up players through the XP rules and the level curve and prints where they end up.
+// Without arguments it plays the rules the game ships with; -Prules=a.json,b.json compares others.
+tasks.register<JavaExec>("simulateProgression") {
+    group = "verification"
+    description = "Plays made-up players through the progression rules."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.gymquest.progression.simulator.BalanceSimulator"
+    args(
+        providers.gradleProperty("rules").map { it.split(",") }
+            .getOrElse(listOf("src/test/resources/progression/rules.json"))
+    )
+}

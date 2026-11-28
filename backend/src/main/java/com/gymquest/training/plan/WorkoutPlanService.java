@@ -4,7 +4,7 @@ import com.gymquest.identity.CurrentUser;
 import com.gymquest.platform.ApiException;
 import com.gymquest.platform.IdLocks;
 import com.gymquest.training.catalog.Catalog;
-import com.gymquest.training.catalog.ExerciseKind;
+import com.gymquest.training.ExerciseKind;
 import com.gymquest.training.plan.WorkoutPlanDtos.PlanExerciseBody;
 import com.gymquest.training.plan.WorkoutPlanDtos.SavePlanRequest;
 import com.gymquest.training.plan.WorkoutPlanDtos.WorkoutPlanResponse;

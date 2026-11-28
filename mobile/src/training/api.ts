@@ -1,10 +1,16 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  type InfiniteData,
+} from '@tanstack/react-query';
 
 import { api } from '@/api/client';
 import { unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
+import { refreshProgressionSoon } from '@/progression/api';
 
-import type { Exercise, PlanExercise, WorkoutPlan } from './workout';
+import type { Exercise, PlanExercise, WorkoutPlan, WorkoutSummary } from './workout';
 
 /**
  * What training asks the backend for. The answers are also kept on the phone (see
@@ -96,5 +102,32 @@ export function useWorkout(workoutId: string, enabled: boolean) {
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/workouts/{workoutId}', { params: { path: { workoutId } } })),
     enabled,
+  });
+}
+
+type HistoryPage = { items: WorkoutSummary[]; nextCursor?: string };
+
+/**
+ * Deletes a finished workout from the history. It is no longer the phone's own, so this is an
+ * ordinary request and needs a connection. The backend takes back the XP the workout paid.
+ */
+export function useDeleteWorkout() {
+  return useMutation({
+    mutationFn: async (workoutId: string) =>
+      unwrap(await api.DELETE('/api/v1/workouts/{workoutId}', { params: { path: { workoutId } } })),
+    onSuccess: (_, workoutId) => {
+      // Gone from the lists at once; the pages are then fetched again to close the gap.
+      queryClient.setQueryData<InfiniteData<HistoryPage>>(HISTORY, (history) =>
+        history && {
+          ...history,
+          pages: history.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((workout) => workout.id !== workoutId),
+          })),
+        }
+      );
+      queryClient.invalidateQueries({ queryKey: HISTORY });
+      refreshProgressionSoon();
+    },
   });
 }

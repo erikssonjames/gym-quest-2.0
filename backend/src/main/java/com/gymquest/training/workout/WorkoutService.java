@@ -3,6 +3,8 @@ package com.gymquest.training.workout;
 import com.gymquest.identity.CurrentUser;
 import com.gymquest.platform.ApiException;
 import com.gymquest.platform.IdLocks;
+import com.gymquest.training.LoggedSet;
+import com.gymquest.training.WorkoutDeleted;
 import com.gymquest.training.WorkoutFinished;
 import com.gymquest.training.catalog.Catalog;
 import com.gymquest.training.config.TrainingProperties;
@@ -36,7 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Workouts as the phone reports them. The phone owns a workout until it is finished: it sends the
  * whole workout whenever something changed, and the backend makes its copy match. Every write can be
- * repeated. A finished workout is final, so a repeat of it changes nothing.
+ * repeated. A finished workout is final, so a repeat of it changes nothing; all that can still happen
+ * to it is that the player deletes it.
  */
 @Service
 public class WorkoutService {
@@ -82,7 +85,7 @@ public class WorkoutService {
             // The phone did not get the answer to its last write, or is sending it again to be sure.
             return toResponse(existing.get(), sets.findByWorkoutIdOrderByPosition(id));
         }
-        check(request);
+        Map<UUID, Catalog.Entry> exercises = check(request);
 
         Instant now = clock.instant();
         Workout workout = existing.orElseGet(() -> new Workout(id, caller.userId(), now));
@@ -99,7 +102,8 @@ public class WorkoutService {
         List<WorkoutSet> stored = storeSets(id, request.sets(), now);
 
         if (workout.isFinished()) {
-            events.publishEvent(new WorkoutFinished(id, caller.userId(), workout.getFinishedAt()));
+            events.publishEvent(new WorkoutFinished(
+                    id, caller.userId(), workout.getFinishedAt(), describe(request.sets(), exercises)));
             log.atInfo()
                     .addKeyValue("workoutId", id)
                     .addKeyValue("sets", stored.size())
@@ -148,22 +152,23 @@ public class WorkoutService {
     }
 
     /**
-     * Throws a workout away before it is finished. A workout that is already gone is fine. A finished
-     * one stays: it is history, and from section 4 on it has paid XP.
+     * Removes a workout for good: one that is being logged is thrown away, a finished one is deleted
+     * from the history, and the other modules are told so they can take back what it earned. A
+     * workout that is already gone is fine.
      */
     @Transactional
-    void discard(CurrentUser caller, UUID id) {
+    void delete(CurrentUser caller, UUID id) {
         locks.lock(id);
         Optional<Workout> found =
                 workouts.findById(id).filter(workout -> workout.getUserId().equals(caller.userId()));
         if (found.isEmpty()) {
             return;
         }
-        if (found.get().isFinished()) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT, "workout_finished", "A finished workout cannot be discarded.");
-        }
         delete(List.of(found.get()));
+        if (found.get().isFinished()) {
+            events.publishEvent(new WorkoutDeleted(id, caller.userId()));
+            log.atInfo().addKeyValue("workoutId", id).log("finished workout deleted");
+        }
     }
 
     /** Removes every workout of a user, when their account is erased. */
@@ -192,8 +197,11 @@ public class WorkoutService {
         workouts.deleteAllInBatch(gone);
     }
 
-    /** What must hold for the request as a whole; single values were checked on the way in. */
-    private void check(SaveWorkoutRequest request) {
+    /**
+     * What must hold for the request as a whole; single values were checked on the way in. Returns
+     * the exercises of its sets, by id.
+     */
+    private Map<UUID, Catalog.Entry> check(SaveWorkoutRequest request) {
         if (request.finishedAt() != null) {
             if (request.finishedAt().isBefore(request.startedAt())) {
                 throw new ApiException(
@@ -230,6 +238,23 @@ public class WorkoutService {
                         "A set of %s is logged with %s.".formatted(exercise.name(), missing));
             }
         }
+        return exercises;
+    }
+
+    /** The sets as other modules get to see them: with the kind and the skill of their exercise. */
+    private static List<LoggedSet> describe(List<SetBody> sets, Map<UUID, Catalog.Entry> exercises) {
+        return sets.stream()
+                .map(set -> {
+                    Catalog.Entry exercise = exercises.get(set.exerciseId());
+                    return new LoggedSet(
+                            set.exerciseId(),
+                            exercise.kind(),
+                            exercise.skill(),
+                            set.reps(),
+                            set.weightKg(),
+                            set.durationSeconds());
+                })
+                .toList();
     }
 
     /**

@@ -20,7 +20,8 @@ account would be purged while its workouts stayed.
   second time. Erasing is naturally like that; awarding XP in section 4 has to be made so, by
   keying the ledger row on the event's source.
 - A row that stays in `event_publication` is an event nobody finished handling. Section 11's health
-  checks watch for those. Nothing retries a failing listener except a restart.
+  checks watch for those. Nothing retried a failing listener except a restart, until
+  [decision 18](0018-failed-listeners-are-retried.md) added a job that does.
 - Flyway creates the table (`V4`); Modulith's own schema initialisation is switched off.
-- An event with no listener in another module, such as `WorkoutFinished` today, is published and
+- An event with no listener in another module, such as `LevelReached` today, is published and
   simply not stored.
