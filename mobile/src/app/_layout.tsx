@@ -78,6 +78,10 @@ export default function RootLayout() {
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="(auth)" />
             </Stack.Protected>
+            {/* The component gallery, with made-up data. Not reachable in a release build. */}
+            <Stack.Protected guard={__DEV__}>
+              <Stack.Screen name="gallery" />
+            </Stack.Protected>
           </Stack>
         </ThemeProvider>
       </GluestackUIProvider>

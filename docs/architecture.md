@@ -112,7 +112,8 @@ generated from that document.
 
 ## Mobile
 
-Expo with Expo Router. TanStack Query holds server state, with a persisted cache and an offline
+Expo with Expo Router. Signed in, the app is four tabs (Train, Workouts, Progress, Profile) inside a
+stack, so a screen such as Account opens over the tab bar. TanStack Query holds server state, with a persisted cache and an offline
 mutation queue; TanStack Form handles forms. An in-progress workout lives in local storage and syncs
 when the phone is online.
 

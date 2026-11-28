@@ -1,0 +1,62 @@
+import { Link, type Href } from 'expo-router';
+import { Pressable, View } from 'react-native';
+
+import { AppIcon } from '@/ui/app-icon';
+import { Text } from '@/ui/text';
+
+type ListRowProps = {
+  /** The row's icon tile. One per row, always first. */
+  leading?: React.ReactNode;
+  title: string;
+  /** One line of metadata under the title. */
+  subtitle?: string;
+  /** Something other than a line of text under the title, such as a bar with its numbers. */
+  children?: React.ReactNode;
+  /** The one thing at the right end: a chip, an amount, a button. */
+  trailing?: React.ReactNode;
+  /** Makes the whole row open another screen. It then ends in a chevron unless `trailing` is set. */
+  href?: Href;
+};
+
+/**
+ * One line of a list card: an icon tile, a title, a line of metadata and one thing on the right.
+ * At least 64px tall. Rows share a `Card size="flush"` and are split by `Divider`s.
+ */
+function ListRow({ leading, title, subtitle, children, trailing, href }: ListRowProps) {
+  const row = (
+    <View className="min-h-16 flex-row items-center gap-3 px-4 py-3">
+      {leading}
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text variant="strong" numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle && <Text variant="muted">{subtitle}</Text>}
+        {children}
+      </View>
+      {trailing ?? (href && <AppIcon name="open" size="lg" className="text-muted-foreground" />)}
+    </View>
+  );
+
+  if (!href) {
+    return row;
+  }
+  return (
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" className="active:opacity-80">
+        {row}
+      </Pressable>
+    </Link>
+  );
+}
+
+/** A big number above its label. Put two or three in a row; never one alone. */
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View className="flex-1 gap-0.5">
+      <Text variant="stat">{value}</Text>
+      <Text variant="label">{label}</Text>
+    </View>
+  );
+}
+
+export { ListRow, Stat };

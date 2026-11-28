@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { fieldError, formError } from '@/api/errors';
 import { useSignIn } from '@/auth/api';
 import { validateEmail, validateRequired } from '@/auth/validation';
-import { BrandMark } from '@/ui/app-icon';
+import { BrandMark } from '@/ui/brand-mark';
 import { Button, ButtonText } from '@/ui/button';
 import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';

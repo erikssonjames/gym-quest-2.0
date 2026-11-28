@@ -14,6 +14,7 @@
     "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.33",
@@ -39,6 +40,7 @@
     "uniwind": "^1.14.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
@@ -57,7 +59,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts"
+    "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
+    "brand": "node scripts/render-brand.mjs"
   },
   "private": true,
   "jest": {

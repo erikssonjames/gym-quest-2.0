@@ -1,17 +1,28 @@
 import {
   ChevronLeft,
+  ChevronRight,
   CircleAlert,
+  CircleArrowUp,
   CircleCheck,
+  ClipboardList,
   Dumbbell,
   Eye,
   EyeOff,
+  Flame,
+  Info,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Mail,
   Monitor,
+  Repeat,
+  Server,
   Smartphone,
   Trash2,
+  Trophy,
   UserRound,
+  Weight,
+  Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -25,9 +36,9 @@ import { Icon } from '@/ui/icon';
  * drawing, so an icon can be swapped here for the whole app. Add a meaning before using a new icon.
  */
 const ICONS = {
-  /** Stands in for the logo until there is one. */
-  brand: Dumbbell,
   back: ChevronLeft,
+  /** At the right end of a row that opens another screen. */
+  open: ChevronRight,
   error: CircleAlert,
   done: CircleCheck,
   email: Mail,
@@ -39,6 +50,24 @@ const ICONS = {
   computer: Monitor,
   signOut: LogOut,
   delete: Trash2,
+  update: CircleArrowUp,
+  appVersion: Info,
+  server: Server,
+  gallery: LayoutGrid,
+
+  // The tabs. Profile uses `profile` above.
+  train: Dumbbell,
+  workouts: ClipboardList,
+  progress: Trophy,
+
+  // The game. A quest or a badge leads with the icon of the thing it counts.
+  xp: Zap,
+  streak: Flame,
+  session: Dumbbell,
+  countWorkouts: Dumbbell,
+  countSets: Repeat,
+  countVolume: Weight,
+  countStreak: Flame,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
@@ -68,7 +97,14 @@ const tileStyle = tva({
     },
     size: {
       default: '',
+      /** A badge in the badges list. */
+      md: 'h-11 w-11',
+      /** An empty state. */
       lg: 'h-14 w-14',
+    },
+    /** A disc instead of a square: badges and empty states. */
+    round: {
+      true: 'rounded-full',
     },
   },
 });
@@ -85,6 +121,7 @@ const tileIconStyle = tva({
     },
     size: {
       default: '',
+      md: 'h-[22px] w-[22px]',
       lg: 'h-7 w-7',
     },
   },
@@ -93,21 +130,18 @@ const tileIconStyle = tva({
 type IconTileProps = VariantProps<typeof tileStyle> & { name: IconName; className?: string };
 
 /** The icon that leads a row or a card, on its tinted square. */
-function IconTile({ name, tone = 'neutral', size = 'default', className }: IconTileProps) {
+function IconTile({
+  name,
+  tone = 'neutral',
+  size = 'default',
+  round = false,
+  className,
+}: IconTileProps) {
   return (
-    <View className={tileStyle({ tone, size, class: className })}>
+    <View className={tileStyle({ tone, size, round, class: className })}>
       <AppIcon name={name} className={tileIconStyle({ tone, size })} />
     </View>
   );
 }
 
-/** The dumbbell on a primary square: the app's mark on the sign-in screens. */
-function BrandMark() {
-  return (
-    <View className="h-16 w-16 items-center justify-center rounded-lg bg-primary">
-      <AppIcon name="brand" className="h-8 w-8 text-primary-foreground" />
-    </View>
-  );
-}
-
-export { AppIcon, BrandMark, IconTile };
+export { AppIcon, IconTile };
