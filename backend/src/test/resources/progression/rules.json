@@ -1,0 +1,31 @@
+{
+  "overallCurve": { "base": 1400, "doublingLevels": 14, "divisor": 4 },
+  "skillCurve": { "base": 470, "doublingLevels": 14, "divisor": 4 },
+  "workout": {
+    "setXp": 100,
+    "fullReps": 6,
+    "fullSeconds": 30,
+    "minShare": 0.25,
+    "setsPerExercise": [
+      { "sets": 6, "share": 1.0 },
+      { "sets": 4, "share": 0.5 }
+    ],
+    "setsPerWorkout": [
+      { "sets": 30, "share": 1.0 },
+      { "sets": 15, "share": 0.5 }
+    ]
+  },
+  "ranks": [
+    { "id": "novice", "name": "Novice", "level": 1 },
+    { "id": "bronze", "name": "Bronze", "level": 10 },
+    { "id": "iron", "name": "Iron", "level": 20 },
+    { "id": "steel", "name": "Steel", "level": 30 },
+    { "id": "silver", "name": "Silver", "level": 40 },
+    { "id": "gold", "name": "Gold", "level": 50 },
+    { "id": "platinum", "name": "Platinum", "level": 60 },
+    { "id": "diamond", "name": "Diamond", "level": 70 },
+    { "id": "master", "name": "Master", "level": 80 },
+    { "id": "champion", "name": "Champion", "level": 90 },
+    { "id": "legend", "name": "Legend", "level": 99 }
+  ]
+}

@@ -12,7 +12,7 @@ import { LevelCard } from '@/ui/game/level-card';
 import { LevelUpModal } from '@/ui/game/level-up';
 import { QuestCard, QuestRow, type QuestState } from '@/ui/game/quest-card';
 import { EARNED_MOMENT_MS, RewardEarned } from '@/ui/game/reward';
-import { BadgeRow, SessionRow } from '@/ui/game/rows';
+import { BadgeRow, SessionRow, SkillRow, XpRow } from '@/ui/game/rows';
 import { ListRow, Stat } from '@/ui/list-row';
 import { ProgressBar } from '@/ui/progress-bar';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
@@ -130,6 +130,22 @@ export default function GalleryScreen() {
           />
           <Divider />
           <BadgeRow icon="countStreak" name="Consistent Lifter" tier={6} progress={1} />
+        </Card>
+      </Section>
+
+      <Section label="Skills">
+        <Card size="flush">
+          <SkillRow icon="skillPush" name="Push" level={27} xpIntoLevel={310} xpForLevel={482} />
+          <Divider />
+          <SkillRow icon="skillPull" name="Pull" level={24} xpIntoLevel={12} xpForLevel={415} />
+          <Divider />
+          <SkillRow icon="skillLegs" name="Legs" level={1} xpIntoLevel={0} xpForLevel={123} />
+        </Card>
+      </Section>
+
+      <Section label="XP paid">
+        <Card size="flush">
+          <XpRow title="XP earned" detail="Push 1,200 · Core 450" xp={1650} />
         </Card>
       </Section>
 

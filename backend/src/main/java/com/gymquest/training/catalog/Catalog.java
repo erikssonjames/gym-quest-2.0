@@ -1,6 +1,8 @@
 package com.gymquest.training.catalog;
 
 import com.gymquest.platform.ApiException;
+import com.gymquest.training.ExerciseKind;
+import com.gymquest.training.Skill;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -19,7 +21,13 @@ public class Catalog {
 
     /** One exercise as the app sees it. */
     public record Entry(
-            UUID id, String slug, String name, ExerciseKind kind, MuscleGroup muscleGroup, Equipment equipment,
+            UUID id,
+            String slug,
+            String name,
+            ExerciseKind kind,
+            MuscleGroup muscleGroup,
+            Skill skill,
+            Equipment equipment,
             boolean retired) {}
 
     private final ExerciseRepository exercises;
@@ -61,6 +69,7 @@ public class Catalog {
                 exercise.getName(),
                 exercise.getKind(),
                 exercise.getMuscleGroup(),
+                exercise.getSkill(),
                 exercise.getEquipment(),
                 exercise.isRetired());
     }

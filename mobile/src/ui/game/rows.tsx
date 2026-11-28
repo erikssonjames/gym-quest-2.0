@@ -1,7 +1,14 @@
 import type { Href } from 'expo-router';
 import { View } from 'react-native';
 
-import { formatDay, formatKg, formatNumber, formatXpAmount, joinMeta } from '@/lib/format';
+import {
+  formatDay,
+  formatKg,
+  formatNumber,
+  formatXp,
+  formatXpAmount,
+  joinMeta,
+} from '@/lib/format';
 import { iconFor, IconTile, type IconName } from '@/ui/app-icon';
 import { Badge, BadgeIcon, BadgeText } from '@/ui/badge';
 import { ListRow } from '@/ui/list-row';
@@ -104,4 +111,72 @@ function BadgeRow({ icon, name, tier, progress, progressLabel }: BadgeRowProps) 
   );
 }
 
-export { BadgeRow, SessionRow };
+type SkillRowProps = {
+  /** The icon of the skill: `skillPush`, `skillLegs`. */
+  icon: IconName;
+  name: string;
+  level: number;
+  /** XP earned in the skill since reaching `level`. */
+  xpIntoLevel: number;
+  /** XP between `level` and the next one. */
+  xpForLevel: number;
+};
+
+/**
+ * One skill as a line in the skills list: its name, its level, and how far the next one is. Like
+ * the level card it says what is left, not what is done. Skills share one list card.
+ */
+function SkillRow({ icon, name, level, xpIntoLevel, xpForLevel }: SkillRowProps) {
+  const remaining = Math.max(0, xpForLevel - xpIntoLevel);
+  return (
+    <ListRow
+      leading={<IconTile name={icon} tone="xp" size="md" round />}
+      title={name}
+      trailing={
+        <Badge variant="xp">
+          <BadgeText>Level {formatNumber(level)}</BadgeText>
+        </Badge>
+      }>
+      <View className="gap-1">
+        <ProgressBar
+          value={xpForLevel > 0 ? xpIntoLevel / xpForLevel : 0}
+          tone="xp"
+          size="sm"
+          label={`${name}: progress to level ${formatNumber(level + 1)}`}
+        />
+        <Text variant="muted" className="tabular-nums">
+          {formatXp(remaining)} to level {formatNumber(level + 1)}
+        </Text>
+      </View>
+    </ListRow>
+  );
+}
+
+type XpRowProps = {
+  /** What paid: `XP earned`. */
+  title: string;
+  /** One line of detail, such as the split over skills: `Push 300 · Pull 150`. */
+  detail?: string;
+  xp: number;
+};
+
+/**
+ * XP that was paid, as a line in a list card: what it was for, and the amount as the bold `xp`
+ * figure a paid amount always is. The resting state of a payout once its earned moment is over.
+ */
+function XpRow({ title, detail, xp }: XpRowProps) {
+  return (
+    <ListRow
+      leading={<IconTile name="xp" tone="xp" />}
+      title={title}
+      subtitle={detail}
+      trailing={
+        <Text variant="strong" className="font-bold text-xp tabular-nums">
+          {formatXpAmount(xp)}
+        </Text>
+      }
+    />
+  );
+}
+
+export { BadgeRow, SessionRow, SkillRow, XpRow };

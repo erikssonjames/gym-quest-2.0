@@ -1,6 +1,8 @@
 package com.gymquest.training.catalog;
 
 import com.gymquest.platform.AssignedIdEntity;
+import com.gymquest.training.ExerciseKind;
+import com.gymquest.training.Skill;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -25,6 +27,9 @@ public class Exercise extends AssignedIdEntity {
     private MuscleGroup muscleGroup;
 
     @Enumerated(EnumType.STRING)
+    private Skill skill;
+
+    @Enumerated(EnumType.STRING)
     private Equipment equipment;
 
     private Instant retiredAt;
@@ -45,6 +50,10 @@ public class Exercise extends AssignedIdEntity {
 
     public MuscleGroup getMuscleGroup() {
         return muscleGroup;
+    }
+
+    public Skill getSkill() {
+        return skill;
     }
 
     public Equipment getEquipment() {

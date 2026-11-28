@@ -6,6 +6,7 @@ import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { signOut, useMe } from '@/auth/api';
 import { isAppSupported } from '@/lib/version';
+import { LevelUpWatcher } from '@/progression/level-up';
 import { startTrainingSync } from '@/training/sync';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
@@ -64,21 +65,25 @@ export default function AppLayout() {
 
   const hasUsername = Boolean(me.data.username);
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={hasUsername}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="account" />
-        <Stack.Screen name="change-password" />
-        <Stack.Screen name="session" />
-        <Stack.Screen name="history" />
-        <Stack.Screen name="sessions/[id]" />
-        <Stack.Screen name="exercises" />
-        <Stack.Screen name="plan/[id]" />
-        <Stack.Screen name="plan/edit" />
-      </Stack.Protected>
-      <Stack.Protected guard={!hasUsername}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={hasUsername}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="account" />
+          <Stack.Screen name="change-password" />
+          <Stack.Screen name="session" />
+          <Stack.Screen name="history" />
+          <Stack.Screen name="sessions/[id]" />
+          <Stack.Screen name="exercises" />
+          <Stack.Screen name="plan/[id]" />
+          <Stack.Screen name="plan/edit" />
+        </Stack.Protected>
+        <Stack.Protected guard={!hasUsername}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+      </Stack>
+      {/* A new level is shown over whatever screen the player is on. */}
+      {hasUsername && <LevelUpWatcher key={me.data.id} userId={me.data.id} />}
+    </>
   );
 }

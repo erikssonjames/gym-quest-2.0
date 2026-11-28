@@ -302,6 +302,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/progression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's levels, rank and XP
+         * @description A finished workout is paid a moment after it was stored, so its XP can be missing from an answer given right after the workout was sent.
+         */
+        get: operations["getProgression"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/progression/workouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What finished workouts paid
+         * @description One entry per workout that was paid. A workout that has not been paid yet is left out: ask again a moment later.
+         */
+        get: operations["listWorkoutXp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workout-plans": {
         parameters: {
             query?: never;
@@ -376,10 +416,10 @@ export interface paths {
         put: operations["saveWorkout"];
         post?: never;
         /**
-         * Throw away a workout that is not finished
-         * @description Succeeds when the workout is already gone. A finished workout is refused with `workout_finished`.
+         * Delete a workout
+         * @description Throws away a workout that is being logged, or deletes a finished one from the history. The XP a finished workout paid is taken back, which can lower a level. Succeeds when the workout is already gone.
          */
-        delete: operations["discardWorkout"];
+        delete: operations["deleteWorkout"];
         options?: never;
         head?: never;
         patch?: never;
@@ -428,6 +468,11 @@ export interface components {
             name: string;
             /** @description No longer offered for new sets. Still listed, to name the sets logged with it. */
             retired: boolean;
+            /**
+             * @description The skill a set of it trains, and earns XP in.
+             * @enum {string}
+             */
+            skill: "PUSH" | "PULL" | "LEGS" | "CORE";
             /** @description A stable name for the exercise, e.g. "bench-press". */
             slug: string;
         };
@@ -484,6 +529,50 @@ export interface components {
             /** Format: int32 */
             targetSets: number;
         };
+        /** @description Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one. */
+        Progression: {
+            /**
+             * Format: int32
+             * @description The overall level, from all XP.
+             */
+            level: number;
+            /** @description The rank after this one. Missing at the highest rank. */
+            nextRank?: components["schemas"]["Rank"];
+            rank: components["schemas"]["Rank"];
+            /** @description Every skill, in a fixed order, also the ones nothing was earned in yet. */
+            skills: components["schemas"]["SkillProgress"][];
+            /**
+             * Format: int32
+             * @description The levels of all skills added up.
+             */
+            totalLevel: number;
+            /**
+             * Format: int64
+             * @description Everything the player has earned.
+             */
+            totalXp: number;
+            /**
+             * Format: int64
+             * @description XP between `level` and the next one.
+             */
+            xpForLevel: number;
+            /**
+             * Format: int64
+             * @description XP earned since reaching `level`.
+             */
+            xpIntoLevel: number;
+        };
+        /** @description A named stretch of overall levels. */
+        Rank: {
+            /** @description A stable name, e.g. "bronze", for the app to pick the artwork by. */
+            id: string;
+            /**
+             * Format: int32
+             * @description The overall level the rank starts at.
+             */
+            level: number;
+            name: string;
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -529,6 +618,28 @@ export interface components {
         SignUpRequest: {
             /** Format: email */
             email: string;
+        };
+        /** @description The player's standing in one skill. */
+        SkillProgress: {
+            /** Format: int32 */
+            level: number;
+            /** @enum {string} */
+            skill: "PUSH" | "PULL" | "LEGS" | "CORE";
+            /**
+             * Format: int64
+             * @description XP earned in this skill.
+             */
+            xp: number;
+            /** Format: int64 */
+            xpForLevel: number;
+            /** Format: int64 */
+            xpIntoLevel: number;
+        };
+        SkillXp: {
+            /** @enum {string} */
+            skill: "PUSH" | "PULL" | "LEGS" | "CORE";
+            /** Format: int64 */
+            xp: number;
         };
         SocialSignInRequest: {
             deviceName?: string;
@@ -605,6 +716,15 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             volumeKg: number;
+        };
+        /** @description What one finished workout paid. */
+        WorkoutXp: {
+            /** @description The same XP, split over the skills it was earned in. */
+            skills: components["schemas"]["SkillXp"][];
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: int64 */
+            xp: number;
         };
     };
     responses: never;
@@ -1011,6 +1131,49 @@ export interface operations {
             };
         };
     };
+    getProgression: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progression"];
+                };
+            };
+        };
+    };
+    listWorkoutXp: {
+        parameters: {
+            query: {
+                /** @description The workouts to ask about, 50 at most. */
+                workoutId: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutXp"][];
+                };
+            };
+        };
+    };
     listWorkoutPlans: {
         parameters: {
             query?: never;
@@ -1150,7 +1313,7 @@ export interface operations {
             };
         };
     };
-    discardWorkout: {
+    deleteWorkout: {
         parameters: {
             query?: never;
             header?: never;

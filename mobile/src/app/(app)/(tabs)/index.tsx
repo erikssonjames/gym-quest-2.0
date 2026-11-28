@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { acknowledgeRestored, useSession } from '@/auth/session';
 import { formatCount, formatLongDate, formatTime, joinMeta } from '@/lib/format';
+import { PlayerLevelCard } from '@/progression/player-level-card';
 import { useSessions } from '@/training/sessions';
 import { startWorkout, useTraining } from '@/training/store';
 import type { LocalWorkout } from '@/training/workout';
@@ -21,9 +22,9 @@ const RECENT = 5;
 
 /**
  * Train: where a workout starts. The order is fixed by the design system: header with the date and
- * the streak, level card, `Start workout`, today's quests, recent sessions. The streak, the level
- * card and the quests join when there is something to show in them (sections 4 and 7); until then
- * they are left out rather than shown empty.
+ * the streak, level card, `Start workout`, today's quests, recent sessions. The streak and the
+ * quests join when there is something to show in them (section 7); until then they are left out
+ * rather than shown empty.
  */
 export default function TrainScreen() {
   const session = useSession();
@@ -34,6 +35,8 @@ export default function TrainScreen() {
   return (
     <Screen>
       <ScreenHeader title="Train" subtitle={formatLongDate(new Date())} />
+
+      <PlayerLevelCard />
 
       {session.status === 'signedIn' && session.restored && (
         <Card>

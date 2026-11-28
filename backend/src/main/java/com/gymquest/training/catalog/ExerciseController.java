@@ -1,5 +1,7 @@
 package com.gymquest.training.catalog;
 
+import com.gymquest.training.ExerciseKind;
+import com.gymquest.training.Skill;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
@@ -27,6 +29,7 @@ class ExerciseController {
                     @NotNull
                     ExerciseKind kind,
             @NotNull MuscleGroup muscleGroup,
+            @Schema(description = "The skill a set of it trains, and earns XP in.") @NotNull Skill skill,
             @NotNull Equipment equipment,
             @Schema(
                             description = "No longer offered for new sets. Still listed, to name the sets logged with it.",
@@ -52,6 +55,7 @@ class ExerciseController {
                         entry.name(),
                         entry.kind(),
                         entry.muscleGroup(),
+                        entry.skill(),
                         entry.equipment(),
                         entry.retired()))
                 .toList();

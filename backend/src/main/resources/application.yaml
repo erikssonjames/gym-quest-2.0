@@ -27,6 +27,12 @@ spring:
       # An event whose listener did not finish (the service stopped, the listener failed) is handed
       # out again at the next start. A listener therefore has to cope with seeing an event twice.
       republish-outstanding-events-on-restart: true
+      # An event that was stored but not finished within this time counts as failed: the service
+      # stopped while its listener ran. Failed events are retried by FailedEventsJob.
+      staleness:
+        published: 5m
+        processing: 5m
+        resubmitted: 5m
 
 server:
   port: ${PORT:8080}
@@ -79,6 +85,12 @@ gymquest:
     from: ${MAIL_FROM:GymQuest <gymquest@jameseriksson.com>}
     # Where an answer to an email goes. Empty leaves it to the sender address.
     reply-to: ${MAIL_REPLY_TO:}
+  events:
+    # An event between modules whose listener failed is handed to the listener again once it is
+    # this old, and then about once a minute.
+    retry-after: 1m
+    # After this long it is no longer retried. It stays in event_publication for someone to look at.
+    give-up-after: 1d
   training:
     # A workout that was started but never finished, and not heard from for this long, is removed.
     # The phone still has its own copy and sends it again if the player picks it back up.

@@ -1,4 +1,6 @@
 import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -10,11 +12,13 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Footprints,
   Info,
   KeyRound,
   LayoutGrid,
   LogOut,
   Mail,
+  Medal,
   Minus,
   Monitor,
   Pencil,
@@ -24,6 +28,7 @@ import {
   Search,
   Server,
   Smartphone,
+  Target,
   Timer,
   Trash2,
   Trophy,
@@ -90,6 +95,13 @@ const ICONS = {
   countSets: Repeat,
   countVolume: Weight,
   countStreak: Flame,
+  rank: Medal,
+
+  // The skills. A skill leads with the direction of its work.
+  skillPush: ArrowUpFromLine,
+  skillPull: ArrowDownToLine,
+  skillLegs: Footprints,
+  skillCore: Target,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { api } from '@/api/client';
 import { ApiError, describeError, isTransient, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
+import { refreshProgressionSoon } from '@/progression/api';
 
 import {
   confirmActive,
@@ -44,6 +45,8 @@ const backend: Remote = {
       // Have the history show the backend's copy before the phone lets go of its own.
       queryClient.setQueryData(['workouts', 'detail', workout.id], stored);
       await queryClient.invalidateQueries({ queryKey: ['workouts', 'history'] });
+      // The backend pays the workout a moment from now.
+      refreshProgressionSoon();
     }
   },
   async discard(workoutId) {
@@ -72,7 +75,7 @@ export async function pushPending(remote: Remote): Promise<boolean> {
         if (worthRetrying(error)) {
           throw error;
         }
-        // The backend will not delete it (it is finished there). Nothing more to do from here.
+        // The backend refused, and will refuse again. Nothing more to do from here.
       }
       confirmDiscarded(id);
     }

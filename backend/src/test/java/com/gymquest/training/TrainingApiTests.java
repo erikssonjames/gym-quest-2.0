@@ -75,6 +75,11 @@ class TrainingApiTests {
         JsonNode bench = find(catalog, "bench-press");
         assertThat(bench.get("muscleGroup").asString()).isEqualTo("CHEST");
         assertThat(bench.get("equipment").asString()).isEqualTo("BARBELL");
+        // Every exercise trains one skill, which is not always the one its muscle group suggests.
+        assertThat(bench.get("skill").asString()).isEqualTo("PUSH");
+        assertThat(find(catalog, "barbell-curl").get("skill").asString()).isEqualTo("PULL");
+        assertThat(find(catalog, "kettlebell-swing").get("skill").asString()).isEqualTo("LEGS");
+        assertThat(catalog.body()).allSatisfy(exercise -> assertThat(exercise.has("skill")).isTrue());
         assertThat(bench.get("retired").asBoolean()).isFalse();
 
         assertThat(api.get("/api/v1/exercises", null).status()).isEqualTo(401);
@@ -206,9 +211,6 @@ class TrainingApiTests {
         Reply rewritten = api.put(path, workout(end.plusSeconds(60), first), player.accessToken());
         assertThat(rewritten.status()).isEqualTo(200);
         assertThat(rewritten.body()).isEqualTo(finished.body());
-        Reply discarded = api.delete(path, player.accessToken());
-        assertThat(discarded.status()).isEqualTo(409);
-        assertThat(discarded.code()).isEqualTo("workout_finished");
 
         Reply fetched = api.get(path, player.accessToken());
         assertThat(fetched.body()).isEqualTo(finished.body());
@@ -277,6 +279,26 @@ class TrainingApiTests {
         assertThat(api.delete(path, player.accessToken()).status()).isEqualTo(204);
 
         assertThat(api.get(path, player.accessToken()).status()).isEqualTo(404);
+        assertThat(count("workout_set s join workout w on w.id = s.workout_id where w.user_id = ?::uuid"))
+                .isZero();
+    }
+
+    @Test
+    void aFinishedWorkoutCanBeDeletedByItsOwnerOnly() {
+        String path = "/api/v1/workouts/" + Ids.newId();
+        api.put(path, workout(START.plusSeconds(600), benchSet(40, 12, START)), player.accessToken());
+
+        // To anyone else the workout does not exist, so there is nothing for them to delete.
+        SignedIn other = api.register(newEmail());
+        assertThat(api.delete(path, other.accessToken()).status()).isEqualTo(204);
+        assertThat(api.get(path, player.accessToken()).status()).isEqualTo(200);
+
+        assertThat(api.delete(path, player.accessToken()).status()).isEqualTo(204);
+        assertThat(api.delete(path, player.accessToken()).status()).isEqualTo(204);
+
+        assertThat(api.get(path, player.accessToken()).status()).isEqualTo(404);
+        assertThat(api.get("/api/v1/workouts", player.accessToken()).body().get("items"))
+                .isEmpty();
         assertThat(count("workout_set s join workout w on w.id = s.workout_id where w.user_id = ?::uuid"))
                 .isZero();
     }

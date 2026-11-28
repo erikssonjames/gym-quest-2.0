@@ -1,4 +1,4 @@
-package com.gymquest.training.catalog;
+package com.gymquest.training;
 
 /** What one set of an exercise records. */
 public enum ExerciseKind {
