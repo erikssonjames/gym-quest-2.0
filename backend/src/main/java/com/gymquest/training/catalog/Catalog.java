@@ -3,6 +3,7 @@ package com.gymquest.training.catalog;
 import com.gymquest.platform.ApiException;
 import com.gymquest.training.ExerciseKind;
 import com.gymquest.training.Skill;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -19,7 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class Catalog {
 
-    /** One exercise as the app sees it. */
+    /**
+     * One exercise as the app sees it.
+     *
+     * @param maxWeightKg the most one set can weigh; for bodyweight exercises and holds, the most that can be added
+     * @param maxReps the most reps one set can have, or null for a hold
+     * @param maxSeconds the longest one hold can last, or null for anything else
+     */
     public record Entry(
             UUID id,
             String slug,
@@ -28,6 +35,9 @@ public class Catalog {
             MuscleGroup muscleGroup,
             Skill skill,
             Equipment equipment,
+            BigDecimal maxWeightKg,
+            Integer maxReps,
+            Integer maxSeconds,
             boolean retired) {}
 
     private final ExerciseRepository exercises;
@@ -71,6 +81,9 @@ public class Catalog {
                 exercise.getMuscleGroup(),
                 exercise.getSkill(),
                 exercise.getEquipment(),
+                exercise.getMaxWeightKg(),
+                exercise.getMaxReps(),
+                exercise.getMaxSeconds(),
                 exercise.isRetired());
     }
 }

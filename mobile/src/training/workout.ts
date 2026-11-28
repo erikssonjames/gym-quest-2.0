@@ -1,5 +1,5 @@
 import type { components } from '@/api/schema';
-import { formatCount, formatDuration, formatWeight } from '@/lib/format';
+import { formatCount, formatDuration, formatNumber, formatWeight } from '@/lib/format';
 
 export type Exercise = components['schemas']['Exercise'];
 export type ExerciseKind = Exercise['kind'];
@@ -153,10 +153,14 @@ export function describeTarget(target: Target): string | undefined {
   return target.targetReps ? `${sets} × ${formatCount(target.targetReps, 'rep')}` : sets;
 }
 
-// The widest values the backend accepts for a set. What is believable is decided there, later.
+// The widest values the backend accepts for a set of any exercise. They only apply while a catalog
+// from before the exercises had bounds of their own is still on the phone.
 const MAX_REPS = 1000;
 const MAX_WEIGHT_KG = 1000;
 const MAX_SECONDS = 86_400;
+
+/** The most one set of an exercise can be. The backend refuses a set beyond them. */
+export type Bounds = Pick<Exercise, 'maxWeightKg' | 'maxReps' | 'maxSeconds'>;
 
 /** Reads a number typed with a point or a comma. Undefined when it is not a number. */
 export function parseNumber(text: string): number | undefined {
@@ -167,29 +171,41 @@ export function parseNumber(text: string): number | undefined {
   return Number(cleaned);
 }
 
-/** The message for a weight field, or undefined when it is fine. An optional one may be empty. */
-export function validateWeight(text: string, required: boolean): string | undefined {
+/**
+ * The message for a weight field, or undefined when it is fine. An optional one may be empty.
+ * `bounds` are those of the exercise the set is for.
+ */
+export function validateWeight(text: string, required: boolean, bounds?: Bounds): string | undefined {
   if (!text.trim()) {
     return required ? 'Enter a weight' : undefined;
   }
+  const max = bounds?.maxWeightKg ?? MAX_WEIGHT_KG;
   const value = parseNumber(text);
-  if (value === undefined || value > MAX_WEIGHT_KG) {
-    return `Enter a weight up to ${MAX_WEIGHT_KG} kg`;
+  if (value === undefined || value > max) {
+    return `Enter a weight up to ${formatWeight(max)}`;
   }
   return Math.round(value * 100) === value * 100 ? undefined : 'Use at most two decimals';
 }
 
-export function validateReps(text: string): string | undefined {
-  return isWholeBetween(text, 1, MAX_REPS) ? undefined : 'Enter the reps';
+export function validateReps(text: string, bounds?: Bounds): string | undefined {
+  const max = bounds?.maxReps ?? MAX_REPS;
+  if (!isWholeFrom1(text)) {
+    return 'Enter the reps';
+  }
+  return (parseNumber(text) ?? 0) > max ? `Enter up to ${formatNumber(max)} reps` : undefined;
 }
 
-export function validateSeconds(text: string): string | undefined {
-  return isWholeBetween(text, 1, MAX_SECONDS) ? undefined : 'Enter the seconds';
+export function validateSeconds(text: string, bounds?: Bounds): string | undefined {
+  const max = bounds?.maxSeconds ?? MAX_SECONDS;
+  if (!isWholeFrom1(text)) {
+    return 'Enter the seconds';
+  }
+  return (parseNumber(text) ?? 0) > max ? `Enter up to ${formatNumber(max)} seconds` : undefined;
 }
 
-function isWholeBetween(text: string, min: number, max: number): boolean {
+function isWholeFrom1(text: string): boolean {
   const value = parseNumber(text);
-  return value !== undefined && Number.isInteger(value) && value >= min && value <= max;
+  return value !== undefined && Number.isInteger(value) && value >= 1;
 }
 
 /** The values of a set from what was typed, for an exercise of this kind. Call after validating. */

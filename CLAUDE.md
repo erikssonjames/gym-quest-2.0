@@ -43,10 +43,16 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   through domain events. `ModularityTests` enforces this.
 - Data created on the phone gets its id on the phone (UUIDv7), and the write is idempotent.
 - XP is only ever changed by adding a row to the ledger (`progression.ledger.Ledger`). Never update
-  a total directly. Undoing XP is a reversal row, not a delete.
+  a total directly. Undoing XP is a reversal row, not a delete. Held XP is a `HOLD` row, and not
+  part of the totals until a `RELEASE` row pays it.
+- A workout is paid on integrity's word (`integrity.WorkoutAssessed`), never for being finished
+  (`docs/decisions/0019`). Anything new that pays for self-reported data listens to that event.
 - Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
   The progression rules are rows of `progression_rules`: new numbers are a new version in a new
-  migration, and the same JSON in `backend/src/test/resources/progression/rules.json`.
+  migration, and the same JSON in `backend/src/test/resources/progression/rules.json`. The
+  plausibility thresholds are rows of `integrity_rules` in the same way.
+- What a set can be at most (`max_weight_kg`, `max_reps`, `max_seconds`) is a fact of the exercise
+  catalog. The app checks it when a set is logged, the backend when the workout is stored.
 - A level is worked out by the backend from XP and the rules in force. It is not stored, and the
   app never computes one (`docs/decisions/0016`).
 - Schema changes are Flyway migrations and must work with app versions already installed on phones.
@@ -97,8 +103,14 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   `noRollbackFor = ApiException.class`, and must throw before it changes anything else.
 - Tests that need the code from an email read it from `RecordingMailer`; Google and Apple are played by
   `TestIdentityProvider`. Both are wired in by `@ApiIntegrationTest`.
-- XP is paid a moment after a workout is stored, by a listener on another thread. A test waits for
-  it (`await`), and the app asks again shortly after (`refreshProgressionSoon`); neither can read
-  the XP from the answer to the request that caused it.
+- XP is paid a moment after a workout is stored, by two listeners on other threads (integrity
+  assesses, progression pays). A test waits for it (`await`), and the app asks again shortly after
+  (`refreshProgressionSoon`); neither can read the XP from the answer to the request that caused it.
+- A workout in a test must have ended recently and have its sets minutes apart. Sets that share one
+  timestamp count as typed in afterwards and pay half; a fixed date in the past ends up too late
+  to pay at all. A test that compares workouts waits for each to be paid before sending the next.
+- The Browser pane can already be signed in to somebody's local account. Leave it: seed an account
+  of your own and open the app with the `mobile-web-local-backend-second-account` launch
+  configuration, which is another origin and so another sign-in.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
   older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.

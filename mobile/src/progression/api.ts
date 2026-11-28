@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import { unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
+import { CHECKS } from '@/integrity/api';
 
 /**
  * What the app asks the backend about XP, levels and ranks. Levels are worked out by the backend:
@@ -46,7 +47,7 @@ function workoutXpQuery(workoutIds: string[]) {
 
 /**
  * What finished workouts paid, by workout id. A workout that has not been paid yet, or that the
- * backend does not know, is not in the map. The ids are asked about in groups, so a list that grows
+ * backend does not know, is not in the map. One whose XP is held is, with `heldXp` in place of `xp`. The ids are asked about in groups, so a list that grows
  * a page at a time only asks about the new page.
  */
 export function useWorkoutXp(workoutIds: string[]): Map<string, WorkoutXp> {
@@ -67,13 +68,18 @@ const SETTLE_MS = [600, 3000];
 let settling: ReturnType<typeof setTimeout>[] = [];
 
 /**
- * Asks for the XP again once a change to it has had time to land. The backend pays a finished
- * workout, and takes back a deleted one, a moment after it answers the request that caused it, so
- * asking at once would get the old numbers. Asks twice, in case the first was still too early.
+ * Asks for the XP again once a change to it has had time to land. The backend looks a finished
+ * workout over and pays it, and takes back a deleted one, a moment after it answers the request
+ * that caused it, so asking at once would get the old numbers. Asks twice, in case the first was
+ * still too early. What the backend noted about a workout arrives with its XP, so that is asked
+ * for again too.
  */
 export function refreshProgressionSoon(): void {
   settling.forEach(clearTimeout);
   settling = SETTLE_MS.map((delay) =>
-    setTimeout(() => queryClient.invalidateQueries({ queryKey: PROGRESSION }), delay)
+    setTimeout(() => {
+      queryClient.invalidateQueries({ queryKey: PROGRESSION });
+      queryClient.invalidateQueries({ queryKey: CHECKS });
+    }, delay)
   );
 }

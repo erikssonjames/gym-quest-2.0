@@ -12,8 +12,9 @@ import { LevelCard } from '@/ui/game/level-card';
 import { LevelUpModal } from '@/ui/game/level-up';
 import { QuestCard, QuestRow, type QuestState } from '@/ui/game/quest-card';
 import { EARNED_MOMENT_MS, RewardEarned } from '@/ui/game/reward';
-import { BadgeRow, SessionRow, SkillRow, XpRow } from '@/ui/game/rows';
+import { BadgeRow, HeldXpRow, SessionRow, SkillRow, XpRow } from '@/ui/game/rows';
 import { ListRow, Stat } from '@/ui/list-row';
+import { NoteList } from '@/ui/note-list';
 import { ProgressBar } from '@/ui/progress-bar';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
@@ -146,6 +147,20 @@ export default function GalleryScreen() {
       <Section label="XP paid">
         <Card size="flush">
           <XpRow title="XP earned" detail="Push 1,200 · Core 450" xp={1650} />
+        </Card>
+      </Section>
+
+      <Section label="XP held">
+        <Card size="flush">
+          <HeldXpRow detail="Push 300" xp={300} />
+        </Card>
+        <Card>
+          <NoteList
+            notes={[
+              'The XP of this session is held until someone has reviewed it.',
+              'Bench Press: 150 kg × 8 works out at 190 kg for one rep. The best of the earlier sessions works out at 76 kg.',
+            ]}
+          />
         </Card>
       </Section>
 

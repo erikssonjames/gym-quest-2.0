@@ -179,4 +179,31 @@ function XpRow({ title, detail, xp }: XpRowProps) {
   );
 }
 
-export { BadgeRow, SessionRow, SkillRow, XpRow };
+type HeldXpRowProps = {
+  /** One line of detail, such as the split over skills: `Push 300 · Pull 150`. */
+  detail?: string;
+  /** What is set aside. */
+  xp: number;
+};
+
+/**
+ * XP that is held until someone has reviewed the session, as a line in a list card. It takes the
+ * place of the `XpRow`. Neutral like the held chip: held XP is not an error and not a reward yet,
+ * so the amount has no colour and no plus sign.
+ */
+function HeldXpRow({ detail, xp }: HeldXpRowProps) {
+  return (
+    <ListRow
+      leading={<IconTile name="held" />}
+      title="XP held"
+      subtitle={detail}
+      trailing={
+        <Text variant="strong" className="font-bold text-muted-foreground tabular-nums">
+          {formatXp(xp)}
+        </Text>
+      }
+    />
+  );
+}
+
+export { BadgeRow, HeldXpRow, SessionRow, SkillRow, XpRow };

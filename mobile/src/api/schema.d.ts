@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/v1/admin/integrity/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workouts whose XP waits for a review
+         * @description The one that has waited longest first, 100 at most.
+         */
+        get: operations["listHolds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/integrity/holds/{workoutId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pay held XP, or turn it down
+         * @description The decision is final and is stored with the reviewer. The XP follows a moment later. Sending the same decision again changes nothing; a hold that was decided otherwise, or whose workout the player deleted, answers `hold_closed`.
+         */
+        put: operations["decideHold"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{userId}/roles": {
         parameters: {
             query?: never;
@@ -209,6 +249,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrity/workouts/{workoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the plausibility rules made of a workout
+         * @description Says why a workout paid less than usual, or why its XP is held. A finished workout is assessed a moment after it was stored; until then this answers `check_not_found`.
+         */
+        get: operations["getWorkoutCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -331,7 +391,7 @@ export interface paths {
         };
         /**
          * What finished workouts paid
-         * @description One entry per workout that was paid. A workout that has not been paid yet is left out: ask again a moment later.
+         * @description One entry per workout that was paid, or whose XP is held. A workout that has not been paid yet is left out: ask again a moment later. So is one whose held XP was turned down.
          */
         get: operations["listWorkoutXp"];
         put?: never;
@@ -463,6 +523,18 @@ export interface components {
              * @enum {string}
              */
             kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /**
+             * Format: int32
+             * @description The most reps one set can have. Missing for holds.
+             */
+            maxReps?: number;
+            /**
+             * Format: int32
+             * @description The longest one hold can last, in seconds. Missing for everything but holds.
+             */
+            maxSeconds?: number;
+            /** @description The most one set can weigh, in kg; for bodyweight exercises and holds, the most that can be added. A set beyond a bound is refused. */
+            maxWeightKg: number;
             /** @enum {string} */
             muscleGroup: "CHEST" | "BACK" | "SHOULDERS" | "ARMS" | "LEGS" | "CORE" | "FULL_BODY";
             name: string;
@@ -475,6 +547,40 @@ export interface components {
             skill: "PUSH" | "PULL" | "LEGS" | "CORE";
             /** @description A stable name for the exercise, e.g. "bench-press". */
             slug: string;
+        };
+        /** @description A workout whose XP waits for a reviewer. */
+        Hold: {
+            /**
+             * Format: date-time
+             * @description Since when the XP has been held.
+             */
+            heldSince: string;
+            notes: components["schemas"]["WorkoutNote"][];
+            /**
+             * Format: date-time
+             * @description When the workout counts as done.
+             */
+            occurredAt: string;
+            /** Format: int32 */
+            setCount: number;
+            /**
+             * Format: int32
+             * @description The trust score of the player, from 0 to 100. Everyone starts at 50.
+             */
+            trust: number;
+            /** Format: uuid */
+            userId: string;
+            /** @description The name the player goes by. Missing while they have not picked one. */
+            username?: string;
+            volumeKg: number;
+            /** Format: uuid */
+            workoutId: string;
+        };
+        HoldDecision: {
+            /** @description True pays the held XP, false turns it down for good. */
+            approved: boolean;
+            /** @description Why, for whoever looks at the hold later. */
+            note?: string;
         };
         LoginRequest: {
             deviceName?: string;
@@ -671,6 +777,38 @@ export interface components {
             /** @description Weight times reps, added up over the sets that have both. */
             volumeKg: number;
         };
+        /** @description What the plausibility rules made of one finished workout. */
+        WorkoutCheck: {
+            /**
+             * @description LIVE pays in full, AFTERWARDS less, TOO_LATE nothing.
+             * @enum {string}
+             */
+            logging: "LIVE" | "AFTERWARDS" | "TOO_LATE";
+            /** @description Empty for a workout nothing was noted about. */
+            notes: components["schemas"]["WorkoutNote"][];
+            /**
+             * @description CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the XP waits for a review. APPROVED, REJECTED: what the review decided.
+             * @enum {string}
+             */
+            status: "CLEAR" | "FLAGGED" | "HELD" | "APPROVED" | "REJECTED" | "UNSEEN";
+            /** Format: uuid */
+            workoutId: string;
+        };
+        /** @description One thing the plausibility rules noted about a workout. */
+        WorkoutNote: {
+            /** @description A sentence to show as it is. */
+            message: string;
+            /**
+             * @description The rule that noted it, e.g. HURRIED or LOAD_JUMP.
+             * @enum {string}
+             */
+            rule: "HURRIED" | "LATE" | "TOO_LATE" | "CLOCK_AHEAD" | "LOAD_JUMP" | "VOLUME_SPIKE";
+            /**
+             * @description INFO says how the workout was counted. WARNING and SEVERE are about its numbers.
+             * @enum {string}
+             */
+            severity: "INFO" | "WARNING" | "SEVERE";
+        };
         WorkoutPage: {
             items: components["schemas"]["WorkoutSummary"][];
             /** @description Pass as `cursor` to get the next page. Missing on the last page. */
@@ -719,11 +857,24 @@ export interface components {
         };
         /** @description What one finished workout paid. */
         WorkoutXp: {
-            /** @description The same XP, split over the skills it was earned in. */
+            /**
+             * Format: int64
+             * @description What the limit on a day's workouts took off this one. Missing when the limit took nothing.
+             */
+            dailyLimitXp?: number;
+            /**
+             * Format: int64
+             * @description XP that is held until a reviewer has looked at the workout. It is not part of the player's levels yet. Missing when nothing is held.
+             */
+            heldXp?: number;
+            /** @description The split of `xp` over the skills it was earned in, or of `heldXp` while it is held. */
             skills: components["schemas"]["SkillXp"][];
             /** Format: uuid */
             workoutId: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description What the player got. 0 while the XP is held.
+             */
             xp: number;
         };
     };
@@ -735,6 +886,50 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listHolds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hold"][];
+                };
+            };
+        };
+    };
+    decideHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldDecision"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setUserRoles: {
         parameters: {
             query?: never;
@@ -983,6 +1178,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Exercise"][];
+                };
+            };
+        };
+    };
+    getWorkoutCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutCheck"];
                 };
             };
         };

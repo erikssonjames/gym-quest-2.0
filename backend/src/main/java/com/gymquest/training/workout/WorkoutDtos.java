@@ -21,8 +21,9 @@ final class WorkoutDtos {
     private WorkoutDtos() {}
 
     /**
-     * The widest values a set can have. They only keep nonsense out; what is believable for one
-     * exercise or one person is the integrity module's business.
+     * The widest values a set of any exercise can have. Each exercise has bounds of its own inside
+     * these, which {@link WorkoutService} checks; what is believable for one person is the integrity
+     * module's business.
      */
     static final int MAX_REPS = 1000;
 

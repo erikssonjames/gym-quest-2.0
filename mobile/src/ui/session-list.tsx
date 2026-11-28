@@ -17,6 +17,8 @@ type Session = {
   waiting: boolean;
   /** What the session paid. Left out while nothing has been paid for it. */
   xp?: number;
+  /** Its XP is held for a review. */
+  held?: boolean;
 };
 
 type SessionListProps = {
@@ -54,6 +56,7 @@ function SessionList({ sessions, loading, children }: SessionListProps) {
             volumeKg={session.volumeKg}
             waiting={session.waiting}
             xp={session.xp}
+            held={session.held}
           />
         </Fragment>
       ))}

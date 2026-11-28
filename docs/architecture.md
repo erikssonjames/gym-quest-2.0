@@ -37,9 +37,9 @@ in a test that modules only touch each other's public API.
 |---|---|
 | `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info |
 | `identity` | Users, credentials, social logins, auth sessions, roles |
-| `training` | Exercise catalog (with the skill each exercise trains), workout plans, workouts, sets |
-| `progression` | The rules of the game as data, XP ledger, levels, skills, ranks |
-| `integrity` | Input bounds, plausibility rules, flags, XP holds, trust score |
+| `training` | Exercise catalog (with the skill each exercise trains and the bounds of a set), workout plans, workouts, sets |
+| `progression` | The rules of the game as data, XP ledger, levels, skills, ranks, the day's limit |
+| `integrity` | Plausibility rules as data, the assessment of every workout, flags, XP holds, trust score |
 | `quests` | Quest definitions, progress, rewards, badges |
 | `media` | Upload presigning, asset lifecycle, processing |
 | `records` | Personal and global PRs, leaderboards |
@@ -59,22 +59,28 @@ WorkoutFinished → integrity scores it → progression awards XP → LevelReach
                 → social writes a feed item → notifications sends a push
 ```
 
-Today it is `WorkoutFinished → progression awards XP → LevelReached`, and `WorkoutDeleted →
-progression reverses the XP`.
+Today it is `WorkoutFinished → integrity assesses → WorkoutAssessed → progression awards or holds
+the XP → LevelReached`. `WorkoutReviewed` follows a hold when an admin has decided it, and
+`WorkoutDeleted` goes to both: integrity takes the workout out of the player's history, progression
+reverses the XP ([decision 19](decisions/0019-a-workout-is-assessed-before-it-is-paid.md)).
 
 ### Rules every module follows
 
 - **Ids for phone-created data come from the phone** (UUIDv7) and writes are idempotent. Offline
   logging and safe retries depend on it.
 - **XP is an append-only ledger.** Totals are kept next to `xp_event` and change in the same
-  transaction as the row that explains them. A hold or a reversal is a new row, never an update.
+  transaction as the row that explains them. A hold, a release or a reversal is a new row, never an
+  update. Held XP is not part of the totals until its release row.
+- **Self-reported data is paid on integrity's word.** A workout is assessed before it is paid.
+  What cannot be true is refused at input (the catalog's bounds); what is unlikely is flagged, and
+  held for a person when it is severe.
   A level is not stored: it is worked out from the XP with the rules in force
   ([decision 16](decisions/0016-skills-levels-and-the-first-numbers.md)), and only the backend does
   that.
 - **Game rules are versioned data**: exercise catalog, XP rules, the level curve, ranks, caps,
   plausibility thresholds, quest definitions. Changing a number must not need an app release. The
   progression rules are rows of `progression_rules`, and every ledger row names the version that set
-  its amount.
+  its amount. The plausibility thresholds are rows of `integrity_rules`, named by every assessment.
 - **Schema changes go through Flyway and follow expand/contract**, because old app versions stay
   installed on phones.
 - **Anything that changes XP or a moderation state writes an audit row.** For XP the ledger row is
@@ -95,7 +101,8 @@ it and issues its own tokens.
   minutes, because a phone with poor reception can lose the reply and has only the old token to retry
   with. An old token arriving later than that means it was copied, and ends the session.
 - **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
-  `/api/v1/admin/**` also needs the `ADMIN` role. The first admins are the accounts whose
+  `/api/v1/admin/**` also needs the `ADMIN` role. A module keeps its admin endpoints itself
+  (`/api/v1/admin/users`, `/api/v1/admin/integrity`). The first admins are the accounts whose
   address is in `ADMIN_EMAILS`; after that admins grant the role.
 - **An account is created only after its address is proven.** Signing up emails a six-digit code;
   the account exists once that code comes back with the password. Until then the sign-up is a row in
@@ -139,7 +146,9 @@ something is waiting. Lists show such a workout at once, marked `Not synced`.
 
 XP is the backend's. The app shows the levels it is sent (`src/progression`) and asks again a
 moment after it sent a finished workout or deleted one, because the payout follows the request
-through the outbox. The level-up screen is the phone's own business: it remembers the highest level
+through the outbox. What the backend noted about a workout comes the same way (`src/integrity`):
+the session's screen shows the sentences it is sent and decides nothing itself. The one check the
+phone does make is the catalog's bounds, when a set is logged. The level-up screen is the phone's own business: it remembers the highest level
 it has shown and comes up when the backend reports a higher one.
 
 The design system has three layers: tokens in `mobile/src/global.css`, base components from

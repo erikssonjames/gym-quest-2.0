@@ -62,6 +62,17 @@ function worthRetrying(error: unknown): boolean {
 }
 
 /**
+ * A set that the backend refuses for being beyond what its exercise allows was logged against a
+ * catalog older than that bound. The catalog is fetched again, so the next set is checked on the
+ * phone before it is logged.
+ */
+function refreshCatalogAfter(error: unknown): void {
+  if (error instanceof ApiError && error.code === 'out_of_bounds') {
+    queryClient.invalidateQueries({ queryKey: ['exercises'] });
+  }
+}
+
+/**
  * One pass over everything that is waiting. Returns true when something is left for a later try.
  * A refusal that will not change (4xx) is not retried: a finished workout then carries the problem
  * for its screen to show.
@@ -91,6 +102,7 @@ export async function pushPending(remote: Remote): Promise<boolean> {
         if (worthRetrying(error)) {
           throw error;
         }
+        refreshCatalogAfter(error);
         refuseFinished(workout.id, describeError(error));
       }
     }
@@ -104,6 +116,7 @@ export async function pushPending(remote: Remote): Promise<boolean> {
           throw error;
         }
         // Refused as it stands. The next change is sent again; finishing brings the reason up.
+        refreshCatalogAfter(error);
       }
       confirmActive(active);
     }

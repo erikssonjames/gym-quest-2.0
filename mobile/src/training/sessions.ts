@@ -6,9 +6,10 @@ import { summarise, type WorkoutSummary } from './workout';
 
 /**
  * A finished workout in a list. `waiting` ones are on this phone only, so far. `xp` is what the
- * workout paid, once the backend has paid it.
+ * workout paid, once the backend has paid it; while its XP is held for a review, `held` is set
+ * instead.
  */
-export type SessionLine = WorkoutSummary & { waiting: boolean; xp?: number };
+export type SessionLine = WorkoutSummary & { waiting: boolean; xp?: number; held?: boolean };
 
 /**
  * The finished workouts to list, newest first: the ones this phone has not got through to the
@@ -28,11 +29,14 @@ export function useSessions() {
     .flatMap((page) => page.items)
     .filter((session) => !onThePhone.has(session.id));
   const paid = useWorkoutXp(known.map((session) => session.id));
-  const stored: SessionLine[] = known.map((session) => ({
-    ...session,
-    waiting: false,
-    xp: paid.get(session.id)?.xp,
-  }));
+  const stored: SessionLine[] = known.map((session) => {
+    const xp = paid.get(session.id);
+    return {
+      ...session,
+      waiting: false,
+      ...(xp?.heldXp !== undefined ? { held: true } : { xp: xp?.xp }),
+    };
+  });
 
   return { sessions: [...waiting, ...stored], history };
 }

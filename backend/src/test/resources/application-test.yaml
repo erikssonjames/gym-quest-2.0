@@ -5,7 +5,7 @@ gymquest:
     retry-after: 0s
   identity:
     token-secret: integration-test-only-token-secret-0000
-    admin-emails: boss@example.com
+    admin-emails: boss@example.com,reviewer@example.com
     # Low enough for a test to reach the lock.
     max-failed-logins: 3
     google:

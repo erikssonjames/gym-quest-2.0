@@ -77,6 +77,7 @@ export default function AppLayout() {
           <Stack.Screen name="exercises" />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="plan/edit" />
+          <Stack.Screen name="admin/holds" />
         </Stack.Protected>
         <Stack.Protected guard={!hasUsername}>
           <Stack.Screen name="onboarding" />

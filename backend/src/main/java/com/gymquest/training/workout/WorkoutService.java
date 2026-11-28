@@ -103,7 +103,12 @@ public class WorkoutService {
 
         if (workout.isFinished()) {
             events.publishEvent(new WorkoutFinished(
-                    id, caller.userId(), workout.getFinishedAt(), describe(request.sets(), exercises)));
+                    id,
+                    caller.userId(),
+                    workout.getStartedAt(),
+                    workout.getFinishedAt(),
+                    now,
+                    describe(request.sets(), exercises)));
             log.atInfo()
                     .addKeyValue("workoutId", id)
                     .addKeyValue("sets", stored.size())
@@ -237,8 +242,35 @@ public class WorkoutService {
                         "invalid_set",
                         "A set of %s is logged with %s.".formatted(exercise.name(), missing));
             }
+            String beyond = beyondBounds(set, exercise);
+            if (beyond != null) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "out_of_bounds",
+                        "A set of %s cannot be more than %s.".formatted(exercise.name(), beyond));
+            }
         }
         return exercises;
+    }
+
+    /**
+     * The bound of its exercise that a set goes beyond, in words, or null when it is within all of
+     * them. The app checks the same bounds before a set is logged, so this only speaks up for a
+     * phone whose copy of the catalog is older than the bound.
+     */
+    private static String beyondBounds(SetBody set, Catalog.Entry exercise) {
+        if (set.weightKg() != null && set.weightKg().compareTo(exercise.maxWeightKg()) > 0) {
+            return exercise.maxWeightKg().stripTrailingZeros().toPlainString() + " kg";
+        }
+        if (set.reps() != null && exercise.maxReps() != null && set.reps() > exercise.maxReps()) {
+            return exercise.maxReps() + " reps";
+        }
+        if (set.durationSeconds() != null
+                && exercise.maxSeconds() != null
+                && set.durationSeconds() > exercise.maxSeconds()) {
+            return exercise.maxSeconds() + " seconds";
+        }
+        return null;
     }
 
     /** The sets as other modules get to see them: with the kind and the skill of their exercise. */
@@ -248,11 +280,13 @@ public class WorkoutService {
                     Catalog.Entry exercise = exercises.get(set.exerciseId());
                     return new LoggedSet(
                             set.exerciseId(),
+                            exercise.name(),
                             exercise.kind(),
                             exercise.skill(),
                             set.reps(),
                             set.weightKg(),
-                            set.durationSeconds());
+                            set.durationSeconds(),
+                            set.performedAt());
                 })
                 .toList();
     }

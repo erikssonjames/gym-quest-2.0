@@ -1,21 +1,25 @@
 package com.gymquest.progression.ledger;
 
+import com.gymquest.integrity.WorkoutAssessed;
 import com.gymquest.platform.IdLocks;
 import com.gymquest.platform.Ids;
 import com.gymquest.progression.LevelReached;
+import com.gymquest.progression.rules.DayLimit;
 import com.gymquest.progression.rules.LevelCurve;
 import com.gymquest.progression.rules.Rules;
 import com.gymquest.progression.rules.RulesInForce;
 import com.gymquest.progression.rules.WorkoutScoring;
 import com.gymquest.training.Skill;
-import com.gymquest.training.WorkoutFinished;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -27,14 +31,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The XP ledger and what it adds up to. XP changes in one way only: a row is added to
- * {@code xp_event}, and the player's totals follow in the same transaction. Paying and taking back
- * can both be asked for twice, because the events that ask can arrive twice; the second time finds
- * the rows of the first and does nothing.
+ * {@code xp_event}, and the player's totals follow in the same transaction. Paying, holding,
+ * releasing and taking back can all be asked for twice, because the events that ask can arrive
+ * twice; the second time finds the rows of the first and does nothing.
+ *
+ * <p>A workout is in one of four states, and its rows say which: paid ({@code AWARD}), held
+ * ({@code HOLD}), released ({@code HOLD} and {@code RELEASE}), or closed (a {@code REVERSAL},
+ * whatever came before it).
  */
 @Service
 public class Ledger {
 
     private static final Logger log = LoggerFactory.getLogger(Ledger.class);
+
+    /** The rows that say what a source earned, as opposed to what became of it later. */
+    private static final Set<XpEventKind> EARNING = Set.of(XpEventKind.AWARD, XpEventKind.HOLD);
 
     /** A player's overall standing, their rank, and their standing in every skill. */
     public record Progress(
@@ -47,8 +58,15 @@ public class Ledger {
 
     public record SkillStanding(Skill skill, long xp, LevelCurve.Standing standing) {}
 
-    /** What one workout paid, in all and per skill. */
-    public record WorkoutXp(UUID workoutId, long xp, Map<Skill, Long> bySkill) {}
+    /**
+     * What one workout paid, in all and per skill.
+     *
+     * @param xp what the player got; nothing while the XP is held
+     * @param heldXp what is held for a reviewer, or null when nothing is
+     * @param limitedXp what the day's limit took off
+     * @param bySkill the split of {@code xp}, or of {@code heldXp} while it is held
+     */
+    public record WorkoutXp(UUID workoutId, long xp, Long heldXp, long limitedXp, Map<Skill, Long> bySkill) {}
 
     private final XpEventRepository events;
     private final PlayerProgressRepository players;
@@ -75,9 +93,13 @@ public class Ledger {
         this.clock = clock;
     }
 
-    /** Pays a finished workout: one ledger row per skill it trained. */
+    /**
+     * Pays an assessed workout: one ledger row per skill it trained. What the sets earn is cut by
+     * the day's limit first. If integrity wants the XP held, the rows are holds, and the player's
+     * totals stay as they are until a reviewer has decided.
+     */
     @Transactional
-    public void payWorkout(WorkoutFinished workout) {
+    public void payWorkout(WorkoutAssessed workout) {
         // One change to a player's XP at a time, so the totals never miss a row.
         locks.lock(workout.userId());
         if (!events.findBySourceTypeAndSourceId(XpSource.WORKOUT, workout.workoutId()).isEmpty()) {
@@ -86,31 +108,121 @@ public class Ledger {
         }
 
         RulesInForce.Current current = rules.get();
-        Map<Skill, Long> earned = WorkoutScoring.score(current.rules().workout(), workout.sets());
         Instant now = clock.instant();
-        earned.forEach((skill, xp) -> events.save(new XpEvent(
-                Ids.newId(),
-                workout.userId(),
-                XpEventKind.AWARD,
-                XpSource.WORKOUT,
-                workout.workoutId(),
-                skill,
-                xp,
-                current.version(),
-                workout.finishedAt(),
-                now)));
-        apply(workout.userId(), earned, current, now);
+        Map<Skill, Long> earned =
+                WorkoutScoring.score(current.rules().workout(), workout.logging(), workout.sets());
+        long earnedInAll = sum(earned);
+        long payable = DayLimit.payable(
+                current.rules().day(), earnedOnTheDayOf(workout.userId(), workout.occurredAt()), earnedInAll);
+
+        XpEventKind kind = workout.held() ? XpEventKind.HOLD : XpEventKind.AWARD;
+        Map<Skill, Long> paid = new EnumMap<>(Skill.class);
+        earned.forEach((skill, xp) -> {
+            // Every skill gives up the same share to the day's limit.
+            long amount = payable >= earnedInAll ? xp : Math.round((double) xp * payable / earnedInAll);
+            events.save(new XpEvent(
+                    Ids.newId(),
+                    workout.userId(),
+                    kind,
+                    XpSource.WORKOUT,
+                    workout.workoutId(),
+                    skill,
+                    amount,
+                    xp - amount,
+                    current.version(),
+                    workout.occurredAt(),
+                    now));
+            paid.put(skill, amount);
+        });
+        if (earned.isEmpty()) {
+            // A workout that earns nothing still gets its row, so that it counts as settled.
+            events.save(new XpEvent(
+                    Ids.newId(),
+                    workout.userId(),
+                    XpEventKind.AWARD,
+                    XpSource.WORKOUT,
+                    workout.workoutId(),
+                    null,
+                    0,
+                    0,
+                    current.version(),
+                    workout.occurredAt(),
+                    now));
+        }
+        if (!workout.held()) {
+            apply(workout.userId(), paid, current, now);
+        }
         log.atInfo()
                 .addKeyValue("workoutId", workout.workoutId())
-                .addKeyValue("xp", sum(earned))
+                .addKeyValue("xp", sum(paid))
+                .addKeyValue("limitedXp", earnedInAll - sum(paid))
+                .addKeyValue("held", workout.held())
+                .addKeyValue("logging", workout.logging())
                 .addKeyValue("rulesVersion", current.version())
-                .log("workout paid");
+                .log(workout.held() ? "workout XP held" : "workout paid");
     }
 
     /**
-     * Takes back what a workout paid, because the player deleted it: one reversal row per award.
-     * If the workout was not paid yet, a reversal of nothing is written instead, so that the payout
-     * still on its way finds the workout closed.
+     * Pays what was held for a workout, because a reviewer let it through: one release row per
+     * hold, with the amount the hold set aside.
+     */
+    @Transactional
+    public void releaseWorkout(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        List<XpEvent> rows = events.findBySourceTypeAndSourceId(XpSource.WORKOUT, workoutId);
+        if (rows.isEmpty()) {
+            // The decision overtook the hold it is about. Failing has the event handed in again.
+            throw new IllegalStateException("Workout %s has no hold to release yet.".formatted(workoutId));
+        }
+        if (rows.stream().anyMatch(row -> row.getKind() != XpEventKind.HOLD)) {
+            // Released already, closed, or never held.
+            return;
+        }
+
+        RulesInForce.Current current = rules.get();
+        Instant now = clock.instant();
+        Map<Skill, Long> released = new EnumMap<>(Skill.class);
+        for (XpEvent hold : rows) {
+            events.save(new XpEvent(
+                    Ids.newId(),
+                    userId,
+                    XpEventKind.RELEASE,
+                    XpSource.WORKOUT,
+                    workoutId,
+                    hold.getSkill(),
+                    hold.getAmount(),
+                    0,
+                    hold.getRulesVersion(),
+                    hold.getOccurredAt(),
+                    now));
+            released.put(hold.getSkill(), hold.getAmount());
+        }
+        apply(userId, released, current, now);
+        log.atInfo()
+                .addKeyValue("workoutId", workoutId)
+                .addKeyValue("xp", sum(released))
+                .log("held XP released");
+    }
+
+    /** Closes a workout whose held XP a reviewer turned down. Nothing was paid, so nothing is taken back. */
+    @Transactional
+    public void rejectWorkout(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        List<XpEvent> rows = events.findBySourceTypeAndSourceId(XpSource.WORKOUT, workoutId);
+        if (rows.stream().anyMatch(row -> row.getKind() != XpEventKind.HOLD)) {
+            // Closed already, or not held.
+            return;
+        }
+        // Also when the hold has not been written yet: it then finds the workout closed.
+        close(userId, workoutId, clock.instant());
+        log.atInfo().addKeyValue("workoutId", workoutId).log("held XP turned down");
+    }
+
+    /**
+     * Takes back what a workout paid, because the player deleted it: one reversal row per row that
+     * paid. If nothing was paid, because the workout is held or was not paid yet, a reversal of
+     * nothing is written instead, so that a payout or a release still on its way finds the workout
+     * closed.
      */
     @Transactional
     public void reverseWorkout(UUID userId, UUID workoutId) {
@@ -122,25 +234,28 @@ public class Ledger {
 
         RulesInForce.Current current = rules.get();
         Instant now = clock.instant();
-        if (rows.isEmpty()) {
-            events.save(new XpEvent(
-                    Ids.newId(), userId, XpEventKind.REVERSAL, XpSource.WORKOUT, workoutId, null, 0, current.version(), now, now));
+        List<XpEvent> paid = rows.stream().filter(Ledger::pays).toList();
+        if (paid.isEmpty()) {
+            close(userId, workoutId, now);
             return;
         }
         Map<Skill, Long> taken = new EnumMap<>(Skill.class);
-        for (XpEvent award : rows) {
+        for (XpEvent row : paid) {
             events.save(new XpEvent(
                     Ids.newId(),
                     userId,
                     XpEventKind.REVERSAL,
                     XpSource.WORKOUT,
                     workoutId,
-                    award.getSkill(),
-                    -award.getAmount(),
-                    award.getRulesVersion(),
-                    award.getOccurredAt(),
+                    row.getSkill(),
+                    -row.getAmount(),
+                    0,
+                    row.getRulesVersion(),
+                    row.getOccurredAt(),
                     now));
-            taken.merge(award.getSkill(), -award.getAmount(), Long::sum);
+            if (row.getSkill() != null) {
+                taken.put(row.getSkill(), -row.getAmount());
+            }
         }
         apply(userId, taken, current, now);
         log.atInfo()
@@ -183,8 +298,8 @@ public class Ledger {
     }
 
     /**
-     * What each of these workouts paid the player. A workout that has not been paid yet, or whose
-     * XP was taken back, is left out.
+     * What each of these workouts paid the player, or holds for them. A workout that has not been
+     * paid yet, or that is closed (deleted, or its held XP turned down), is left out.
      */
     @Transactional(readOnly = true)
     public List<WorkoutXp> workoutXp(UUID userId, Collection<UUID> workoutIds) {
@@ -194,16 +309,62 @@ public class Ledger {
         return bySource.entrySet().stream()
                 .filter(source -> source.getValue().stream().noneMatch(row -> row.getKind() == XpEventKind.REVERSAL))
                 .map(source -> {
+                    List<XpEvent> rows = source.getValue();
+                    List<XpEvent> paid = rows.stream().filter(Ledger::pays).toList();
+                    List<XpEvent> holds = rows.stream()
+                            .filter(row -> row.getKind() == XpEventKind.HOLD)
+                            .toList();
+                    boolean held = !holds.isEmpty() && paid.isEmpty();
                     Map<Skill, Long> bySkill = new EnumMap<>(Skill.class);
-                    source.getValue().forEach(row -> bySkill.merge(row.getSkill(), row.getAmount(), Long::sum));
-                    return new WorkoutXp(source.getKey(), sum(bySkill), bySkill);
+                    (held ? holds : paid)
+                            .stream()
+                                    .filter(row -> row.getSkill() != null)
+                                    .forEach(row -> bySkill.merge(row.getSkill(), row.getAmount(), Long::sum));
+                    return new WorkoutXp(
+                            source.getKey(),
+                            held ? 0 : sum(bySkill),
+                            held ? (Long) sum(bySkill) : null,
+                            rows.stream().mapToLong(XpEvent::getLimitedBy).sum(),
+                            bySkill);
                 })
                 .toList();
     }
 
+    /** A row that put XP into the player's totals. */
+    private static boolean pays(XpEvent row) {
+        return row.getKind() == XpEventKind.AWARD || row.getKind() == XpEventKind.RELEASE;
+    }
+
+    /** Marks a workout that was never paid as closed: a reversal of nothing. */
+    private void close(UUID userId, UUID workoutId, Instant now) {
+        events.save(new XpEvent(
+                Ids.newId(),
+                userId,
+                XpEventKind.REVERSAL,
+                XpSource.WORKOUT,
+                workoutId,
+                null,
+                0,
+                0,
+                rules.get().version(),
+                now,
+                now));
+    }
+
+    /**
+     * What the player's workouts of one day have earned so far, before the day's limit. Held XP
+     * counts, or a hold would be a way around the limit. The day is the UTC day: the backend does
+     * not know the player's own.
+     */
+    private long earnedOnTheDayOf(UUID userId, Instant moment) {
+        Instant from = moment.atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.DAYS).toInstant();
+        return events.earnedBetween(
+                userId, XpSource.WORKOUT, EARNING, XpEventKind.REVERSAL, from, from.plus(1, ChronoUnit.DAYS));
+    }
+
     /** Brings the player's totals in line with ledger rows that were just written. */
     private void apply(UUID userId, Map<Skill, Long> amounts, RulesInForce.Current current, Instant now) {
-        if (amounts.isEmpty()) {
+        if (amounts.values().stream().allMatch(amount -> amount == 0)) {
             return;
         }
         PlayerProgress player = players.findById(userId).orElseGet(() -> new PlayerProgress(userId, now));
@@ -214,6 +375,9 @@ public class Ledger {
         Map<Skill, SkillProgress> known =
                 skills.findByUserId(userId).stream().collect(Collectors.toMap(SkillProgress::getSkill, Function.identity()));
         amounts.forEach((skill, amount) -> {
+            if (amount == 0) {
+                return;
+            }
             SkillProgress progress = known.computeIfAbsent(skill, missing -> new SkillProgress(Ids.newId(), userId, missing));
             progress.add(amount);
             skills.save(progress);

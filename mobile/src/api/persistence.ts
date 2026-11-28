@@ -8,8 +8,9 @@ import { CACHE_LIFETIME_MS } from './query-client';
 
 /**
  * What the app can show without a connection: the account, the exercise catalog, the planned
- * workouts, the history, and the player's levels and XP. These answers are also kept on the phone and are back in the cache
- * before the first screen is drawn. Everything else is only asked for when a screen needs it.
+ * workouts, the history, the player's levels and XP, and what was noted about their workouts. These
+ * answers are also kept on the phone and are back in the cache before the first screen is drawn.
+ * Everything else is only asked for when a screen needs it.
  */
 const KEPT_ON_THE_PHONE = new Set([
   'me',
@@ -18,6 +19,7 @@ const KEPT_ON_THE_PHONE = new Set([
   'workout-plans',
   'workouts',
   'progression',
+  'integrity',
 ]);
 
 function isKept(query: Query): boolean {

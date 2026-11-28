@@ -17,6 +17,15 @@
       "port": 8082
     },
     {
+      "name": "mobile-web-local-backend-second-account",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set EXPO_PUBLIC_API_URL=http://localhost:8080&& pnpm -C mobile exec expo start --web --port 8083"
+      ],
+      "port": 8083
+    },
+    {
       "name": "backend",
       "runtimeExecutable": "backend/gradlew.bat",
       "runtimeArgs": ["-p", "backend", "bootRun"],
