@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as Device from 'expo-device';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { api } from '@/api/client';
 import { ApiError, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
+import { QUESTS } from '@/quests/keys';
 
 import { endSession, getSession, startSession, useSession } from './session';
 
@@ -155,10 +157,50 @@ export function useMe() {
 
 export function useUpdateProfile() {
   return useMutation({
-    mutationFn: async (input: { username?: string; displayName?: string }) =>
+    mutationFn: async (input: { username?: string; displayName?: string; timeZone?: string }) =>
       unwrap(await api.PATCH('/api/v1/me', { body: input })),
     onSuccess: (me) => queryClient.setQueryData(ME, me),
   });
+}
+
+/** The time zone this phone is set to, as an IANA name, or undefined where it cannot be told. */
+export function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// What the backend was already told in this run, as `user:zone`. A zone it does not know is
+// refused, and must not be sent again on every render.
+const zonesTold = new Set<string>();
+
+/**
+ * Tells the backend the phone's time zone when it is not the one on the account. Quests and the
+ * streak count in the player's own days and weeks, and the backend has no other way to know when
+ * their midnight is. A phone that travels says so the next time the app opens.
+ */
+export function useTimeZoneSync(me: Me | undefined): void {
+  const zone = deviceTimeZone();
+  const userId = me?.id;
+  const known = me?.timeZone;
+  useEffect(() => {
+    if (!userId || !zone || zone === known || zonesTold.has(`${userId}:${zone}`)) {
+      return;
+    }
+    zonesTold.add(`${userId}:${zone}`);
+    api
+      .PATCH('/api/v1/me', { body: { timeZone: zone } })
+      .then(unwrap)
+      .then((updated) => {
+        queryClient.setQueryData(ME, updated);
+        // Today may be another day now.
+        return queryClient.invalidateQueries({ queryKey: QUESTS });
+      })
+      // Not worth interrupting anyone for: the next launch tries again.
+      .catch(() => undefined);
+  }, [userId, zone, known]);
 }
 
 export function useChangePassword() {

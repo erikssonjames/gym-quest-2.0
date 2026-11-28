@@ -1,4 +1,5 @@
 import { formatDayInSentence } from '@/lib/format';
+import type { IconName } from '@/ui/app-icon';
 
 import type { AssessedWorkout, Review, Sanction, SanctionKind } from './api';
 
@@ -49,26 +50,56 @@ export function canAppeal(sanction: Sanction): boolean {
   return !sanction.liftedAt && !sanction.appeal;
 }
 
-/** The words on the two buttons of a review, and what turning it down means. */
-export function reviewActions(kind: Review['kind']): {
+/** How a review reads on the reviewer's screen: what it is called, and the words of deciding it. */
+export type ReviewWords = {
+  /** What kind of thing it is, in a word or two. */
+  name: string;
+  icon: IconName;
   approve: string;
   refuse: string;
+  /** The question asked before turning it down. */
+  refuseTitle: string;
+  /** What turning it down means. */
   refusing: string;
   noteLabel: string;
-} {
+  /** The player gets to read what the reviewer writes. */
+  playerReadsNote: boolean;
+};
+
+export function reviewActions(kind: Review['kind']): ReviewWords {
   if (kind === 'APPEAL') {
     return {
+      name: 'Appeal',
+      icon: 'appeal',
       approve: 'Grant',
       refuse: 'Refuse',
+      refuseTitle: 'Refuse this appeal?',
       refusing: 'The sanction stays, and the player cannot appeal against it again.',
       noteLabel: 'Answer to the player',
+      playerReadsNote: true,
+    };
+  }
+  if (kind === 'QUEST_VIDEO') {
+    return {
+      name: 'Skill quest',
+      icon: 'video',
+      approve: 'Accept',
+      refuse: 'Turn down',
+      refuseTitle: 'Turn this video down?',
+      refusing: 'The quest stays open, and the player can hand in another video.',
+      noteLabel: 'Answer to the player',
+      playerReadsNote: true,
     };
   }
   return {
+    name: 'Held XP',
+    icon: 'held',
     approve: 'Pay the XP',
     refuse: 'Turn down',
+    refuseTitle: 'Turn this session down?',
     refusing: 'Its XP is never paid, and the player is trusted less from now on.',
     noteLabel: 'Note for other reviewers',
+    playerReadsNote: false,
   };
 }
 

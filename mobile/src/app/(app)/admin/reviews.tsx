@@ -20,8 +20,8 @@ import { Text } from '@/ui/text';
 
 /**
  * For admins: everything that waits for a person to decide, the one that has waited longest
- * first. Held XP and appeals are in one queue, each described in the backend's own sentences, with
- * its video when it has one. A decision is final. The backend refuses everyone who is not an
+ * first. Held XP, appeals and videos for skill quests are in one queue, each described in the
+ * backend's own sentences, with its video when it has one. A decision is final. The backend refuses everyone who is not an
  * admin, whatever this screen shows.
  */
 export default function ReviewsScreen() {
@@ -55,7 +55,7 @@ export default function ReviewsScreen() {
           <EmptyState
             icon="review"
             title="Nothing to review"
-            line="Held XP and appeals show up here."
+            line="Held XP, appeals and videos for skill quests show up here."
           />
         </Card>
       )}
@@ -68,16 +68,13 @@ export default function ReviewsScreen() {
             <Link href={{ pathname: '/admin/player/[id]', params: { id: review.userId } }} asChild>
               <Pressable accessibilityRole="link" className="active:opacity-80">
                 <View className="flex-row items-center gap-3">
-                  <IconTile name={appeal ? 'appeal' : 'held'} />
+                  <IconTile name={actions.icon} />
                   <View className="min-w-0 flex-1 gap-0.5">
                     <Text variant="strong" numberOfLines={1}>
                       {review.username ? `@${review.username}` : 'A player without a username'}
                     </Text>
                     <Text variant="muted">
-                      {joinMeta(
-                        appeal ? 'Appeal' : 'Held XP',
-                        formatDay(review.occurredAt ?? review.openedAt)
-                      )}
+                      {joinMeta(actions.name, formatDay(review.occurredAt ?? review.openedAt))}
                     </Text>
                   </View>
                 </View>
@@ -101,7 +98,7 @@ export default function ReviewsScreen() {
                 submitting={sending?.reviewId === review.id && sending.approved}
                 isDisabled={decide.isPending}
                 onPress={() =>
-                  // An appeal is answered in words. Held XP is paid without ceremony.
+                  // An appeal is answered in words. Held XP is paid, and a video accepted, without ceremony.
                   appeal
                     ? setDeciding({ review, approved: true })
                     : decide.mutate({ reviewId: review.id, approved: true })
@@ -127,11 +124,7 @@ export default function ReviewsScreen() {
       <ReasonDialog
         isOpen={deciding !== null}
         title={
-          deciding?.approved
-            ? 'Grant this appeal?'
-            : deciding?.review.kind === 'APPEAL'
-              ? 'Refuse this appeal?'
-              : 'Turn this session down?'
+          deciding?.approved ? 'Grant this appeal?' : (asked?.refuseTitle ?? '')
         }
         body={
           deciding?.approved
@@ -139,7 +132,7 @@ export default function ReviewsScreen() {
             : `${asked?.refusing ?? ''} This cannot be undone.`
         }
         fieldLabel={asked?.noteLabel ?? ''}
-        hint={deciding?.review.kind === 'APPEAL' ? 'The player reads this.' : undefined}
+        hint={asked?.playerReadsNote ? 'The player reads this.' : undefined}
         confirmLabel={deciding?.approved ? (asked?.approve ?? '') : (asked?.refuse ?? '')}
         destructive={deciding !== null && !deciding.approved}
         onClose={() => setDeciding(null)}

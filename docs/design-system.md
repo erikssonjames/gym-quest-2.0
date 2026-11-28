@@ -100,6 +100,19 @@ Added for training, not (yet) in the design system artifact:
 set), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
 (`stepper.tsx`, a small number set by stepping) and `SearchField` (`search-field.tsx`).
 
+Added for quests, not (yet) in the design system artifact: the icons `countReps`, `countHold`,
+`countDays` and `countSkills` for what a quest counts. The connected pieces are outside `ui`, in
+`mobile/src/quests`: `TodaysQuests` (the list card on Train) and `useQuestBoard`, which holds the
+board still while a claimed card celebrates. `labels.ts` there turns a quest or a badge from the
+API into the plain values `QuestCard`, `QuestRow` and `BadgeRow` take.
+
+Where the code differs from the artifact: the `StreakChip` takes `weeks`, and the stat reads
+`Week streak`. The streak counts weeks, not days
+([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). No quest or
+badge counts kilograms, so `countVolume` is only used by the gallery
+([decision 24](decisions/0024-quests-count-workouts-and-are-claimed.md)). A skill quest is a
+`QuestRow` that opens its own screen, where the `QuestCard` sits above the video.
+
 - A game component takes plain values (`level`, `xp`, `progress` from 0 to 1) and formats them
   itself. It does not fetch and does not know the API's types.
 - A `QuestCard` plays its earned moment by itself when its `state` turns to `claimed` while it is

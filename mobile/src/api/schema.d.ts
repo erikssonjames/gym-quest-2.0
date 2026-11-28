@@ -346,6 +346,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every badge, with the tier the player holds and how far the next one is
+         * @description In a fixed order, also the badges the player has no tier of yet. A tier is awarded and paid a moment after the workout that reached it was stored.
+         */
+        get: operations["listBadges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises": {
         parameters: {
             query?: never;
@@ -404,7 +424,7 @@ export interface paths {
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
-        /** Change username or display name */
+        /** Change username, display name or time zone */
         patch: operations["updateMe"];
         trace?: never;
     };
@@ -560,6 +580,66 @@ export interface paths {
          */
         get: operations["listWorkoutXp"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's quests and streak
+         * @description A finished workout counts a moment after it was stored, so its progress can be missing from an answer given right after the workout was sent. A day and a week begin at midnight in the time zone on the player's account.
+         */
+        get: operations["getQuests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quests/{questId}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Claim the reward of a quest that is done
+         * @description The XP is paid a moment later. Claiming again changes nothing. `quest_not_done` while it is not done, `claim_expired` when its day or week ended too long ago, `quest_locked` when the quest before it has not been claimed.
+         */
+        put: operations["claimQuest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quests/{questId}/submissions/{submissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hand in a video as proof of a skill quest
+         * @description The phone names the submission (UUIDv7), so sending it again changes nothing. The video must be the player's own and have passed its check: `video_not_ready`. One video per quest waits at a time: `already_submitted`. A reviewer decides; accepted, the quest can be claimed, turned down, another video can be handed in.
+         */
+        put: operations["submitQuestVideo"];
         post?: never;
         delete?: never;
         options?: never;
@@ -745,6 +825,44 @@ export interface components {
             refreshToken: string;
             user: components["schemas"]["Me"];
         };
+        /** @description Something that is counted for as long as the player plays, with tiers along the way. A tier pays by itself when it is reached. */
+        Badge: {
+            /** @description What it counts, in a sentence. */
+            detail: string;
+            /** @description A name, such as `frequent-lifter`. */
+            id: string;
+            /**
+             * @description What it counts, for the app to pick an icon and a unit by.
+             * @enum {string}
+             */
+            metric: "WORKOUTS" | "SETS" | "REPS" | "HOLD_SECONDS" | "TRAINING_DAYS" | "SKILLS_TRAINED" | "STREAK_WEEKS";
+            name: string;
+            /**
+             * Format: int64
+             * @description What it counts, as it stands now.
+             */
+            progress: number;
+            /**
+             * Format: int64
+             * @description What the next tier takes. Missing when the player holds the last one.
+             */
+            target?: number;
+            /**
+             * Format: int32
+             * @description The highest tier the player holds. 0 before the first.
+             */
+            tier: number;
+            /**
+             * Format: int32
+             * @description How many tiers it has.
+             */
+            tiers: number;
+            /**
+             * Format: int64
+             * @description What the next tier pays. Missing when the player holds the last one.
+             */
+            xp?: number;
+        };
         ChangePasswordRequest: {
             /** @description Required when the account already has a password. */
             currentPassword?: string;
@@ -834,6 +952,8 @@ export interface components {
             id: string;
             providers: ("GOOGLE" | "APPLE")[];
             roles: "ADMIN"[];
+            /** @description The time zone the user's days are counted in, as an IANA name such as `Europe/Stockholm`. Missing until a phone has named one; UTC until then. */
+            timeZone?: string;
             /** @description Missing until the user has picked one. */
             username?: string;
         };
@@ -922,6 +1042,118 @@ export interface components {
              */
             xpIntoLevel: number;
         };
+        /** @description One quest as the player stands in it. */
+        Quest: {
+            /** @description A sentence more. For a SKILL quest: what the video has to show. */
+            detail?: string;
+            /** @description A name, such as `daily-train`. */
+            id: string;
+            /**
+             * @description DAILY and WEEKLY quests are drawn for a day or a week. JOURNEY and SKILL quests are done once; a SKILL quest is proven with a video.
+             * @enum {string}
+             */
+            kind: "DAILY" | "WEEKLY" | "JOURNEY" | "SKILL";
+            /**
+             * @description What it counts, for the app to pick an icon and a unit by. Missing for a SKILL quest.
+             * @enum {string}
+             */
+            metric?: "WORKOUTS" | "SETS" | "REPS" | "HOLD_SECONDS" | "TRAINING_DAYS" | "SKILLS_TRAINED" | "STREAK_WEEKS";
+            /**
+             * Format: date
+             * @description The day or the Monday it was drawn for. Missing for a quest that is done once.
+             */
+            period?: string;
+            /**
+             * Format: int64
+             * @description How much of `target` is done, never more than it.
+             */
+            progress: number;
+            /**
+             * @description The skill the XP is paid in. Missing for XP that only counts towards the overall level.
+             * @enum {string}
+             */
+            rewardSkill?: "PUSH" | "PULL" | "LEGS" | "CORE";
+            /**
+             * @description OPEN: still to do, or waiting for a reviewer. CLAIMABLE: done, the reward waits. CLAIMED: the reward was paid.
+             * @enum {string}
+             */
+            state: "OPEN" | "CLAIMABLE" | "CLAIMED";
+            /** @description For a SKILL quest: the last video the player handed in. Missing before the first. */
+            submission?: components["schemas"]["QuestSubmission"];
+            /**
+             * Format: int64
+             * @description 1 for a SKILL quest: the one accepted video.
+             */
+            target: number;
+            title: string;
+            /**
+             * Format: int64
+             * @description What claiming it pays.
+             */
+            xp: number;
+        };
+        /** @description The player's quests as they stand. Progress is counted by the backend from the workouts that count; the app shows it and never counts itself. */
+        QuestBoard: {
+            /** @description Quests of days and weeks that are over, which are done and whose reward can still be claimed. Usually empty. */
+            earlier: components["schemas"]["Quest"][];
+            journey: components["schemas"]["QuestJourney"];
+            /** @description Skill quests: the ones the player can go for, and the ones they have done. Each is proven with a video. */
+            skill: components["schemas"]["Quest"][];
+            /**
+             * Format: int32
+             * @description How many weeks in a row the player has trained, up to this one. A week that is still running does not break it.
+             */
+            streakWeeks: number;
+            /** @description Today's quests, by the player's own calendar. */
+            today: components["schemas"]["QuestPeriod"];
+            /** @description This week's quests. A week runs from Monday to Sunday. */
+            week: components["schemas"]["QuestPeriod"];
+        };
+        /** @description The quest line every player walks, one step at a time. */
+        QuestJourney: {
+            /**
+             * Format: int32
+             * @description How many of its quests the player has claimed.
+             */
+            done: number;
+            /** @description The step the player is on. Empty when the journey is done. */
+            quests: components["schemas"]["Quest"][];
+            /** Format: int32 */
+            total: number;
+        };
+        /** @description The quests of one day or one week. */
+        QuestPeriod: {
+            /**
+             * Format: date-time
+             * @description When it is over: the player's next midnight, or the one after Sunday.
+             */
+            endsAt: string;
+            /**
+             * Format: date
+             * @description The day, or the Monday of the week. Send it back when claiming one of its quests.
+             */
+            period: string;
+            quests: components["schemas"]["Quest"][];
+        };
+        /** @description A video handed in to prove a skill quest. */
+        QuestSubmission: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @description What the reviewer wrote down, a sentence to show as it is. Missing without one. */
+            note?: string;
+            /**
+             * @description PENDING: it waits for a reviewer. APPROVED: accepted, the quest can be claimed. REJECTED: turned down; another video can be handed in.
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /**
+             * Format: uuid
+             * @description The video, to ask the media endpoints for.
+             */
+            videoId: string;
+        };
         /** @description A named stretch of overall levels. */
         Rank: {
             /** @description A stable name, e.g. "bronze", for the app to pick the artwork by. */
@@ -941,10 +1173,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction.
+             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest.
              * @enum {string}
              */
-            kind: "HELD_XP" | "APPEAL";
+            kind: "HELD_XP" | "APPEAL" | "QUEST_VIDEO";
             /** @description What is known about it, each a sentence to show as it is. */
             notes: string[];
             /**
@@ -959,7 +1191,7 @@ export interface components {
             openedAt: string;
             /**
              * Format: uuid
-             * @description The workout, or the sanction, depending on `kind`.
+             * @description The workout, the sanction or the quest submission, depending on `kind`.
              */
             subjectId: string;
             /** @description What it is, in a sentence to show as it is. */
@@ -1096,9 +1328,18 @@ export interface components {
             /** @enum {string} */
             source: "CAMERA" | "LIBRARY";
         };
+        SubmitQuestVideoRequest: {
+            /**
+             * Format: uuid
+             * @description A video of the player's own that was uploaded and has passed its check.
+             */
+            videoId: string;
+        };
         /** @description Fields left out stay as they are. */
         UpdateProfileRequest: {
             displayName?: string;
+            /** @description The time zone of the phone, as an IANA name such as `Europe/Stockholm`. The app sends it when it differs from the one on the account. */
+            timeZone?: string;
             username?: string;
         };
         /** @description A video a player uploaded, and where it stands. */
@@ -1712,6 +1953,26 @@ export interface operations {
             };
         };
     };
+    listBadges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Badge"][];
+                };
+            };
+        };
+    };
     listExercises: {
         parameters: {
             query?: never;
@@ -2027,6 +2288,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutXp"][];
+                };
+            };
+        };
+    };
+    getQuests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestBoard"];
+                };
+            };
+        };
+    };
+    claimQuest: {
+        parameters: {
+            query?: {
+                /** @description The `period` of a daily or weekly quest, as the board gave it. Left out for a quest that is done once. */
+                period?: string;
+            };
+            header?: never;
+            path: {
+                questId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quest"];
+                };
+            };
+        };
+    };
+    submitQuestVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                questId: string;
+                submissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitQuestVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quest"];
                 };
             };
         };

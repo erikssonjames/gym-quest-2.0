@@ -5,6 +5,7 @@ import { unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
 import { CHECKS } from '@/integrity/api';
+import { BADGES, QUESTS } from '@/quests/keys';
 
 /**
  * What the app asks the backend about XP, levels and ranks. Levels are worked out by the backend:
@@ -72,7 +73,7 @@ let settling: ReturnType<typeof setTimeout>[] = [];
  * workout over and pays it, and takes back a deleted one, a moment after it answers the request
  * that caused it, so asking at once would get the old numbers. Asks twice, in case the first was
  * still too early. What the backend noted about a workout arrives with its XP, so that is asked
- * for again too.
+ * for again too, and so are the quests and badges, which count the same workouts.
  */
 export function refreshProgressionSoon(): void {
   settling.forEach(clearTimeout);
@@ -80,6 +81,8 @@ export function refreshProgressionSoon(): void {
     setTimeout(() => {
       queryClient.invalidateQueries({ queryKey: PROGRESSION });
       queryClient.invalidateQueries({ queryKey: CHECKS });
+      queryClient.invalidateQueries({ queryKey: QUESTS });
+      queryClient.invalidateQueries({ queryKey: BADGES });
     }, delay)
   );
 }

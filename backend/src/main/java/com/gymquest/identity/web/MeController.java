@@ -43,9 +43,9 @@ class MeController {
     }
 
     @PatchMapping
-    @Operation(operationId = "updateMe", summary = "Change username or display name")
+    @Operation(operationId = "updateMe", summary = "Change username, display name or time zone")
     MeResponse update(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody UpdateProfileRequest request) {
-        return profile.updateProfile(caller, request.username(), request.displayName());
+        return profile.updateProfile(caller, request.username(), request.displayName(), request.timeZone());
     }
 
     @DeleteMapping

@@ -4,10 +4,11 @@ import { View } from 'react-native';
 
 import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
-import { signOut, useMe } from '@/auth/api';
+import { signOut, useMe, useTimeZoneSync } from '@/auth/api';
 import { isAppSupported } from '@/lib/version';
 import { BannedScreen } from '@/moderation/banned-screen';
 import { LevelUpWatcher } from '@/progression/level-up';
+import { startVideoDrafts } from '@/quests/video-drafts';
 import { startTrainingSync } from '@/training/sync';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
@@ -29,6 +30,10 @@ export default function AppLayout() {
   // long as they are signed in.
   const userId = me.data?.id;
   useEffect(() => (userId ? startTrainingSync(userId) : undefined), [userId]);
+  // So are the videos they picked for a skill quest and have not handed in yet.
+  useEffect(() => (userId ? startVideoDrafts(userId) : undefined), [userId]);
+  // Quests count in the player's own days, so the backend is told where the phone is.
+  useTimeZoneSync(me.data);
 
   if (meta.data && !isAppSupported(appVersion, meta.data.minAppVersion)) {
     return (
@@ -83,6 +88,8 @@ export default function AppLayout() {
           <Stack.Screen name="exercises" />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="plan/edit" />
+          <Stack.Screen name="quests" />
+          <Stack.Screen name="quests/[id]" />
           <Stack.Screen name="standing" />
           <Stack.Screen name="admin/reviews" />
           <Stack.Screen name="admin/players" />

@@ -39,6 +39,9 @@ import org.springframework.transaction.annotation.Transactional;
  * ({@code HOLD}), released ({@code HOLD} and {@code RELEASE}), or closed (a {@code REVERSAL},
  * whatever came before it). A closed workout stays closed. When a reviewer took the XP back and
  * the sanction is lifted, the XP comes back under a source of its own, {@code RESTORATION}.
+ *
+ * <p>The reward of a quest or of a badge's tier is simpler: paid ({@code AWARD}) or taken back (a
+ * {@code REVERSAL}), under the id quests gave the payout. A reward earned again is a new id.
 
  */
 @Service
@@ -302,6 +305,49 @@ public class Ledger {
     }
 
     /**
+     * Pays the reward of a quest or of a badge's tier: one award, with the amount the quest or the
+     * tier names. A reward is outside the day's limit, which is about workouts only, and it is not
+     * always earned in a skill: without one it only counts towards the overall level.
+     *
+     * @param source {@code QUEST} or {@code BADGE}
+     * @param rewardId names the payout; paying the same one again does nothing
+     * @param skill the skill the XP is paid in, or null
+     */
+    @Transactional
+    public void payReward(XpSource source, UUID rewardId, UUID userId, Skill skill, long xp, Instant occurredAt) {
+        locks.lock(userId);
+        if (!events.findBySourceTypeAndSourceId(source, rewardId).isEmpty()) {
+            // Paid already, or withdrawn before it could be paid.
+            return;
+        }
+        RulesInForce.Current current = rules.get();
+        Instant now = clock.instant();
+        events.save(new XpEvent(
+                Ids.newId(), userId, XpEventKind.AWARD, source, rewardId, skill, xp, 0, current.version(), occurredAt, now));
+        Map<Skill, Long> inSkill = new EnumMap<>(Skill.class);
+        if (skill != null) {
+            inSkill.put(skill, xp);
+        }
+        apply(userId, xp, inSkill, current, now);
+        log.atInfo()
+                .addKeyValue("sourceId", rewardId)
+                .addKeyValue("xpSource", source)
+                .addKeyValue("xp", xp)
+                .log("reward paid");
+    }
+
+    /**
+     * Takes back the reward of a quest or of a badge's tier, because what earned it no longer
+     * counts. If it was not paid yet, a reversal of nothing is written, so that the payout still on
+     * its way finds the reward closed.
+     */
+    @Transactional
+    public void withdrawReward(XpSource source, UUID rewardId, UUID userId) {
+        locks.lock(userId);
+        reverse(userId, source, rewardId);
+    }
+
+    /**
      * Writes the reversals of one source: one per row that paid, or a reversal of nothing when
      * nothing was paid. A source that has a reversal already is left as it is.
      */
@@ -319,6 +365,7 @@ public class Ledger {
             return;
         }
         Map<Skill, Long> taken = new EnumMap<>(Skill.class);
+        long takenInAll = 0;
         for (XpEvent row : paid) {
             events.save(new XpEvent(
                     Ids.newId(),
@@ -332,16 +379,17 @@ public class Ledger {
                     row.getRulesVersion(),
                     row.getOccurredAt(),
                     now));
+            takenInAll -= row.getAmount();
             if (row.getSkill() != null) {
                 taken.put(row.getSkill(), -row.getAmount());
             }
         }
-        apply(userId, taken, current, now);
+        apply(userId, takenInAll, taken, current, now);
         log.atInfo()
-                .addKeyValue("workoutId", sourceId)
+                .addKeyValue("sourceId", sourceId)
                 .addKeyValue("xpSource", source)
-                .addKeyValue("xp", sum(taken))
-                .log("workout XP reversed");
+                .addKeyValue("xp", takenInAll)
+                .log("XP reversed");
     }
 
     /** Removes everything progression holds for a user, when their account is erased. */
@@ -451,14 +499,24 @@ public class Ledger {
                 userId, XpSource.WORKOUT, EARNING, XpEventKind.REVERSAL, from, from.plus(1, ChronoUnit.DAYS));
     }
 
-    /** Brings the player's totals in line with ledger rows that were just written. */
+    /** Brings the player's totals in line with ledger rows that were just written, all of them in a skill. */
     private void apply(UUID userId, Map<Skill, Long> amounts, RulesInForce.Current current, Instant now) {
-        if (amounts.values().stream().allMatch(amount -> amount == 0)) {
+        apply(userId, sum(amounts), amounts, current, now);
+    }
+
+    /**
+     * Brings the player's totals in line with ledger rows that were just written.
+     *
+     * @param total everything the rows add up to, which is what the overall level counts
+     * @param amounts the part of it that belongs to a skill, per skill
+     */
+    private void apply(UUID userId, long total, Map<Skill, Long> amounts, RulesInForce.Current current, Instant now) {
+        if (total == 0 && amounts.values().stream().allMatch(amount -> amount == 0)) {
             return;
         }
         PlayerProgress player = players.findById(userId).orElseGet(() -> new PlayerProgress(userId, now));
         int levelBefore = current.overallCurve().levelAt(player.getTotalXp());
-        player.add(sum(amounts), now);
+        player.add(total, now);
         players.save(player);
 
         Map<Skill, SkillProgress> known =

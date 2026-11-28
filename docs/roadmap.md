@@ -16,7 +16,7 @@ Status values: `not started`, `in progress`, `done`.
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, skills, rank tiers, level-up moments, balancing simulator | 3 | done, except a run on a real phone (see below) |
 | 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | done, except a run on a real phone (see below) |
 | 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | done, except the real bucket and a run on a real phone (see below) |
-| 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | not started |
+| 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | done, except a run on a real phone (see below) |
 | 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | not started |
 | 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | not started |
 | 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | not started |
@@ -266,6 +266,54 @@ Left, or left out on purpose:
 - **A banned player can delete the account and sign up again.** See decision 22.
 - **No history of decided reviews in the app.** The rows are kept (`review`, `sanction`).
 
+## Section 7: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **Quests are data, and progress is counted** ([decision 24](decisions/0024-quests-count-workouts-and-are-claimed.md)).
+  A quest is a row: a metric, which sets count, a target, a reward. Where a player stands is
+  counted from the workouts integrity assessed, every time it is asked; only what was paid is
+  stored. 17 daily, 13 weekly, 8 journey and 9 skill quests, and 8 badges, to begin with.
+- **Today's and this week's quests.** Three each, one per slot from easy to long, the same for
+  every player, drawn from the date when the period is first asked about.
+- **The journey.** One quest line of eight steps; a step shows up when the one before was claimed.
+- **Claiming.** A finished quest waits for the player to claim it, also for a week after its day
+  or week ended. The reward is paid through the ledger, outside the day's limit, into a skill when
+  the quest names one.
+- **Badges.** Eight of them, each counting one thing for as long as the player plays, with four to
+  seven tiers. A tier pays by itself when a workout reaches it.
+- **What a workout earned goes when the workout goes.** Deleting a workout, or a reviewer taking
+  its XP back, withdraws the claims and tiers that no longer hold without it.
+- **Skill quests, proven with a video.** Pull-ups, push-ups, a handstand, a pistol squat, a plank,
+  an L-sit, in three short lines. The player picks or records a video, looks at it and hands it in;
+  it waits in the review queue with the standard it has to meet; accepted, the quest is claimed,
+  turned down, the player reads why and can try again. This is the first place a player uploads a
+  video.
+- **The streak, in weeks, and the player's own day**
+  ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). The account
+  has a time zone, which the app keeps up to date. A day of quests begins at the player's midnight.
+- **In the app.** The streak chip and today's quests on Train, the quests screen (`/quests`) with
+  the claim and its earned moment, a screen per skill quest with the video (`/quests/[id]`), the
+  streak and the badges on Progress, and videos for skill quests in the review queue.
+
+Left, or left out on purpose:
+
+- **A run on a real phone**, shared with the sections before. New here: recording and picking a
+  video for a quest, and an upload going on after the app was closed (the phone keeps the file; a
+  browser loses it on reload).
+- **The real bucket**, shared with section 6. Until production has one, handing in a video there
+  ends in an error.
+- **The simulator does not play quests.** What quests add was worked out by hand: about a fifth
+  more XP for somebody who trains three or four times a week.
+- **Workouts from before this section count for nothing** in quests and badges.
+- **No quest counts kilograms**, and no skill quest is a lift. Records are section 8's.
+- **An accepted video cannot be taken back.** A reviewer who finds out later has the sanctions.
+- **A badge tier comes without a moment.** The XP arrives and the level card moves; nothing says
+  "tier reached". Section 9's feed and push are where that is announced.
+- **Nothing listens to `RewardEarned` but progression.** The feed will (section 9).
+- **No admin screen for quests.** Quests and badges change by migration.
+- **Ranks and badges have names, no art.** Section 10 finds a badge by its `id`.
+
 ## Notes that shape specific sections
 
 **4 — Levels.** RuneScape's curve, with the three constants taken from the rules:
@@ -288,13 +336,13 @@ check, which it does not have yet. Remember the id and the file on the phone unt
 done, as `training/store.ts` does for workouts. Section 8's leaderboards leave out players with a
 `LEADERBOARD_EXCLUSION` in place; moderation needs a public query for that too.
 
-**7 — What section 5 leaves it.** Anything that pays for self-reported data should be paid on
-`WorkoutAssessed`, not on `WorkoutFinished`: it carries how the logging counts and whether the XP
-is held. Quest payouts are a new `XpSource` and are outside the day's limit, which only adds up
-`WORKOUT` rows. The limit's day is the UTC day; streaks need the player's own.
-
-**7 — Quests.** Definitions are data. An objective is a declarative criterion (metric, exercise filter,
-threshold, time window) evaluated against training events. Prerequisites make quest lines possible.
+**8 and 9 — What section 7 leaves them.** A record that needs a video goes the way a skill quest
+does: `quests.play.Quests.submit` is the pattern (check `media.VideoEvidence`, keep the video's id,
+publish `ReviewRequested` with a new `ReviewKind`), and `mobile/src/quests/video-drafts.ts`
+remembers the picked file until it is handed in. The player's own day is
+`identity.UserDirectory.timeZoneOf`. The feed can listen to `quests.RewardEarned`: it names the
+quest or the badge tier in words. A quest that counts something new (a record set, a friend
+followed) needs that thing as a row quests can count, the way `quest_activity` holds workouts.
 
 **9 — Feed.** Read-time fan-out (query by followed ids, cursor paging) is enough at this scale. The
 event model allows write-time fan-out later.
@@ -327,6 +375,12 @@ event model allows write-time fan-out later.
   ([decision 21](decisions/0021-one-review-queue-that-other-modules-ask.md)). The sanctions above
   a hold are an XP reversal, leaderboard exclusion and a ban, each with one appeal
   ([decision 22](decisions/0022-sanctions-and-the-one-appeal.md)).
+- **7** — Settled, though the roadmap had listed no question. A quest is claimed and a badge pays by
+  itself, progress is counted from assessed workouts and not stored, a reward goes when the workout
+  that earned it goes, and skill quests are feats with the body's own weight, proven with a video
+  ([decision 24](decisions/0024-quests-count-workouts-and-are-claimed.md)). The streak counts
+  weeks, and a day is the player's own, by a time zone kept on the account
+  ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)).
 - **8** — Global leaderboard categories (bodyweight class, sex, age) and per-exercise form standards.
 - **9** — Asymmetric follow with optional private accounts, or mutual friends only. Which events post
   automatically and which ask first.

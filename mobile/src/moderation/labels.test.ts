@@ -65,6 +65,14 @@ describe('reviewActions', () => {
     expect(reviewActions('HELD_XP').refuse).toBe('Turn down');
     expect(reviewActions('APPEAL').approve).toBe('Grant');
     expect(reviewActions('APPEAL').noteLabel).toBe('Answer to the player');
+    expect(reviewActions('QUEST_VIDEO').approve).toBe('Accept');
+    expect(reviewActions('QUEST_VIDEO').refuseTitle).toBe('Turn this video down?');
+  });
+
+  it('says whose eyes the note is for', () => {
+    expect(reviewActions('HELD_XP').playerReadsNote).toBe(false);
+    expect(reviewActions('APPEAL').playerReadsNote).toBe(true);
+    expect(reviewActions('QUEST_VIDEO').playerReadsNote).toBe(true);
   });
 });
 

@@ -92,6 +92,10 @@ final class AuthDtos {
                                     + "answer; everything else is refused with `account_banned`.",
                             requiredMode = RequiredMode.REQUIRED)
                     boolean banned,
+            @Schema(
+                            description = "The time zone the user's days are counted in, as an IANA name such as "
+                                    + "`Europe/Stockholm`. Missing until a phone has named one; UTC until then.")
+                    String timeZone,
             @NotNull Instant createdAt) {}
 
     @Schema(name = "Player", description = "An account as a reviewer sees it. It never carries an email address.")
@@ -106,7 +110,12 @@ final class AuthDtos {
     record UpdateProfileRequest(
             @Pattern(regexp = "[A-Za-z0-9_]{3,20}", message = "must be 3 to 20 letters, digits or underscores")
                     String username,
-            @Size(min = 1, max = 40) String displayName) {}
+            @Size(min = 1, max = 40) String displayName,
+            @Schema(
+                            description = "The time zone of the phone, as an IANA name such as `Europe/Stockholm`. "
+                                    + "The app sends it when it differs from the one on the account.")
+                    @Size(min = 1, max = 64)
+                    String timeZone) {}
 
     @Schema(name = "ChangePasswordRequest")
     record ChangePasswordRequest(

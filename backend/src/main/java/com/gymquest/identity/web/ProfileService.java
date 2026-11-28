@@ -18,7 +18,9 @@ import com.gymquest.platform.EmailContent;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.platform.Mailer;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -83,9 +85,12 @@ class ProfileService {
     }
 
     @Transactional
-    MeResponse updateProfile(CurrentUser caller, String username, String displayName) {
+    MeResponse updateProfile(CurrentUser caller, String username, String displayName, String timeZone) {
         UserAccount user = load(caller);
         Instant now = clock.instant();
+        if (timeZone != null && !timeZone.equals(user.getTimeZone())) {
+            user.setTimeZone(knownZone(timeZone), now);
+        }
         if (displayName != null) {
             user.setDisplayName(cleanDisplayName(displayName), now);
         }
@@ -203,6 +208,15 @@ class ProfileService {
     private static PlayerResponse toPlayer(UserAccount user) {
         return new PlayerResponse(
                 user.getId(), user.getUsername(), user.getDisplayName(), user.isBanned(), user.getCreatedAt());
+    }
+
+    /** The zone under the name the JVM knows it by, so that what is stored can always be read back. */
+    private static String knownZone(String name) {
+        try {
+            return ZoneId.of(name.strip()).getId();
+        } catch (DateTimeException unknown) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "unknown_time_zone", "That is not a time zone we know.");
+        }
     }
 
     static String cleanDisplayName(String name) {

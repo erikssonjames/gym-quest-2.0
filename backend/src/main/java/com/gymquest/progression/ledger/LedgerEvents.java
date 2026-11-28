@@ -7,6 +7,9 @@ import com.gymquest.integrity.WorkoutReinstated;
 import com.gymquest.integrity.WorkoutReviewed;
 import com.gymquest.integrity.WorkoutRevoked;
 import com.gymquest.platform.LogKeys;
+import com.gymquest.quests.RewardEarned;
+import com.gymquest.quests.RewardKind;
+import com.gymquest.quests.RewardWithdrawn;
 import com.gymquest.training.WorkoutDeleted;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -18,7 +21,7 @@ import org.springframework.stereotype.Component;
 /**
  * What happens to the ledger when other modules report something: an assessed workout is paid or
  * its XP held, a reviewed hold is released or turned down, a deleted workout is taken back, and so
- * is one a reviewer revoked, until it is reinstated; a purged account is erased. A workout is paid on integrity's word, never for being finished. Each of these
+ * is one a reviewer revoked, until it is reinstated; the reward of a quest or a badge is paid, and taken back if what earned it stops counting; a purged account is erased. A workout is paid on integrity's word, never for being finished. Each of these
  * can be heard twice and gives the same result the second time. They can also be heard out of order
  * (a workout deleted before it was paid), which {@link Ledger} copes with.
  */
@@ -70,11 +73,36 @@ class LedgerEvents {
     }
 
     @ApplicationModuleListener
+    void on(RewardEarned event) {
+        as(
+                event.userId(),
+                () -> ledger.payReward(
+                        sourceOf(event.kind()),
+                        event.rewardId(),
+                        event.userId(),
+                        event.skill(),
+                        event.xp(),
+                        event.occurredAt()));
+    }
+
+    @ApplicationModuleListener
+    void on(RewardWithdrawn event) {
+        as(event.userId(), () -> ledger.withdrawReward(sourceOf(event.kind()), event.rewardId(), event.userId()));
+    }
+
+    @ApplicationModuleListener
     void on(AccountPurged event) {
         as(event.userId(), () -> {
             ledger.eraseAllOf(event.userId());
             log.info("progression data erased");
         });
+    }
+
+    private static XpSource sourceOf(RewardKind kind) {
+        return switch (kind) {
+            case QUEST -> XpSource.QUEST;
+            case BADGE -> XpSource.BADGE;
+        };
     }
 
     /** Runs the handling of an event with the user it is about in the log keys. */

@@ -552,6 +552,32 @@
         "tags" : [ "auth" ]
       }
     },
+    "/api/v1/badges" : {
+      "get" : {
+        "description" : "In a fixed order, also the badges the player has no tier of yet. A tier is awarded and paid a moment after the workout that reached it was stored.",
+        "operationId" : "listBadges",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Badge"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Every badge, with the tier the player holds and how far the next one is",
+        "tags" : [ "quests" ]
+      }
+    },
     "/api/v1/exercises" : {
       "get" : {
         "description" : "Every exercise, by name. The app keeps a copy so a workout can be logged offline.",
@@ -672,7 +698,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Change username or display name",
+        "summary" : "Change username, display name or time zone",
         "tags" : [ "me" ]
       }
     },
@@ -957,6 +983,118 @@
         } ],
         "summary" : "What finished workouts paid",
         "tags" : [ "progression" ]
+      }
+    },
+    "/api/v1/quests" : {
+      "get" : {
+        "description" : "A finished workout counts a moment after it was stored, so its progress can be missing from an answer given right after the workout was sent. A day and a week begin at midnight in the time zone on the player's account.",
+        "operationId" : "getQuests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuestBoard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The player's quests and streak",
+        "tags" : [ "quests" ]
+      }
+    },
+    "/api/v1/quests/{questId}/claim" : {
+      "put" : {
+        "description" : "The XP is paid a moment later. Claiming again changes nothing. `quest_not_done` while it is not done, `claim_expired` when its day or week ended too long ago, `quest_locked` when the quest before it has not been claimed.",
+        "operationId" : "claimQuest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The `period` of a daily or weekly quest, as the board gave it. Left out for a quest that is done once.",
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quest"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Claim the reward of a quest that is done",
+        "tags" : [ "quests" ]
+      }
+    },
+    "/api/v1/quests/{questId}/submissions/{submissionId}" : {
+      "put" : {
+        "description" : "The phone names the submission (UUIDv7), so sending it again changes nothing. The video must be the player's own and have passed its check: `video_not_ready`. One video per quest waits at a time: `already_submitted`. A reviewer decides; accepted, the quest can be claimed, turned down, another video can be handed in.",
+        "operationId" : "submitQuestVideo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitQuestVideoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Quest"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Hand in a video as proof of a skill quest",
+        "tags" : [ "quests" ]
       }
     },
     "/api/v1/sanctions" : {
@@ -1357,6 +1495,54 @@
         },
         "required" : [ "accessToken", "accessTokenExpiresAt", "accountRestored", "refreshToken", "user" ]
       },
+      "Badge" : {
+        "type" : "object",
+        "description" : "Something that is counted for as long as the player plays, with tiers along the way. A tier pays by itself when it is reached.",
+        "properties" : {
+          "detail" : {
+            "type" : "string",
+            "description" : "What it counts, in a sentence."
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "A name, such as `frequent-lifter`."
+          },
+          "metric" : {
+            "type" : "string",
+            "description" : "What it counts, for the app to pick an icon and a unit by.",
+            "enum" : [ "WORKOUTS", "SETS", "REPS", "HOLD_SECONDS", "TRAINING_DAYS", "SKILLS_TRAINED", "STREAK_WEEKS" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "progress" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What it counts, as it stands now."
+          },
+          "target" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What the next tier takes. Missing when the player holds the last one."
+          },
+          "tier" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The highest tier the player holds. 0 before the first."
+          },
+          "tiers" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many tiers it has."
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What the next tier pays. Missing when the player holds the last one."
+          }
+        },
+        "required" : [ "detail", "id", "metric", "name", "progress", "tier", "tiers" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -1562,6 +1748,10 @@
               "enum" : [ "ADMIN" ]
             }
           },
+          "timeZone" : {
+            "type" : "string",
+            "description" : "The time zone the user's days are counted in, as an IANA name such as `Europe/Stockholm`. Missing until a phone has named one; UTC until then."
+          },
           "username" : {
             "type" : "string",
             "description" : "Missing until the user has picked one."
@@ -1738,6 +1928,180 @@
         },
         "required" : [ "level", "rank", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
       },
+      "Quest" : {
+        "type" : "object",
+        "description" : "One quest as the player stands in it.",
+        "properties" : {
+          "detail" : {
+            "type" : "string",
+            "description" : "A sentence more. For a SKILL quest: what the video has to show."
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "A name, such as `daily-train`."
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "DAILY and WEEKLY quests are drawn for a day or a week. JOURNEY and SKILL quests are done once; a SKILL quest is proven with a video.",
+            "enum" : [ "DAILY", "WEEKLY", "JOURNEY", "SKILL" ]
+          },
+          "metric" : {
+            "type" : "string",
+            "description" : "What it counts, for the app to pick an icon and a unit by. Missing for a SKILL quest.",
+            "enum" : [ "WORKOUTS", "SETS", "REPS", "HOLD_SECONDS", "TRAINING_DAYS", "SKILLS_TRAINED", "STREAK_WEEKS" ]
+          },
+          "period" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day or the Monday it was drawn for. Missing for a quest that is done once."
+          },
+          "progress" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How much of `target` is done, never more than it."
+          },
+          "rewardSkill" : {
+            "type" : "string",
+            "description" : "The skill the XP is paid in. Missing for XP that only counts towards the overall level.",
+            "enum" : [ "PUSH", "PULL", "LEGS", "CORE" ]
+          },
+          "state" : {
+            "type" : "string",
+            "description" : "OPEN: still to do, or waiting for a reviewer. CLAIMABLE: done, the reward waits. CLAIMED: the reward was paid.",
+            "enum" : [ "OPEN", "CLAIMABLE", "CLAIMED" ]
+          },
+          "submission" : {
+            "$ref" : "#/components/schemas/QuestSubmission",
+            "description" : "For a SKILL quest: the last video the player handed in. Missing before the first."
+          },
+          "target" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "1 for a SKILL quest: the one accepted video."
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What claiming it pays."
+          }
+        },
+        "required" : [ "id", "kind", "progress", "state", "target", "title", "xp" ]
+      },
+      "QuestBoard" : {
+        "type" : "object",
+        "description" : "The player's quests as they stand. Progress is counted by the backend from the workouts that count; the app shows it and never counts itself.",
+        "properties" : {
+          "earlier" : {
+            "type" : "array",
+            "description" : "Quests of days and weeks that are over, which are done and whose reward can still be claimed. Usually empty.",
+            "items" : {
+              "$ref" : "#/components/schemas/Quest"
+            }
+          },
+          "journey" : {
+            "$ref" : "#/components/schemas/QuestJourney"
+          },
+          "skill" : {
+            "type" : "array",
+            "description" : "Skill quests: the ones the player can go for, and the ones they have done. Each is proven with a video.",
+            "items" : {
+              "$ref" : "#/components/schemas/Quest"
+            }
+          },
+          "streakWeeks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many weeks in a row the player has trained, up to this one. A week that is still running does not break it."
+          },
+          "today" : {
+            "$ref" : "#/components/schemas/QuestPeriod",
+            "description" : "Today's quests, by the player's own calendar."
+          },
+          "week" : {
+            "$ref" : "#/components/schemas/QuestPeriod",
+            "description" : "This week's quests. A week runs from Monday to Sunday."
+          }
+        },
+        "required" : [ "earlier", "journey", "skill", "streakWeeks", "today", "week" ]
+      },
+      "QuestJourney" : {
+        "type" : "object",
+        "description" : "The quest line every player walks, one step at a time.",
+        "properties" : {
+          "done" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many of its quests the player has claimed."
+          },
+          "quests" : {
+            "type" : "array",
+            "description" : "The step the player is on. Empty when the journey is done.",
+            "items" : {
+              "$ref" : "#/components/schemas/Quest"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "done", "quests", "total" ]
+      },
+      "QuestPeriod" : {
+        "type" : "object",
+        "description" : "The quests of one day or one week.",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it is over: the player's next midnight, or the one after Sunday."
+          },
+          "period" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day, or the Monday of the week. Send it back when claiming one of its quests."
+          },
+          "quests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Quest"
+            }
+          }
+        },
+        "required" : [ "endsAt", "period", "quests" ]
+      },
+      "QuestSubmission" : {
+        "type" : "object",
+        "description" : "A video handed in to prove a skill quest.",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "What the reviewer wrote down, a sentence to show as it is. Missing without one."
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "PENDING: it waits for a reviewer. APPROVED: accepted, the quest can be claimed. REJECTED: turned down; another video can be handed in.",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          },
+          "videoId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The video, to ask the media endpoints for."
+          }
+        },
+        "required" : [ "createdAt", "id", "status", "videoId" ]
+      },
       "Rank" : {
         "type" : "object",
         "description" : "A named stretch of overall levels.",
@@ -1777,8 +2141,8 @@
           },
           "kind" : {
             "type" : "string",
-            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction.",
-            "enum" : [ "HELD_XP", "APPEAL" ]
+            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest.",
+            "enum" : [ "HELD_XP", "APPEAL", "QUEST_VIDEO" ]
           },
           "notes" : {
             "type" : "array",
@@ -1800,7 +2164,7 @@
           "subjectId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "The workout, or the sanction, depending on `kind`."
+            "description" : "The workout, the sanction or the quest submission, depending on `kind`."
           },
           "summary" : {
             "type" : "string",
@@ -2085,6 +2449,17 @@
         },
         "required" : [ "contentType", "sizeBytes", "source" ]
       },
+      "SubmitQuestVideoRequest" : {
+        "type" : "object",
+        "properties" : {
+          "videoId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A video of the player's own that was uploaded and has passed its check."
+          }
+        },
+        "required" : [ "videoId" ]
+      },
       "UpdateProfileRequest" : {
         "type" : "object",
         "description" : "Fields left out stay as they are.",
@@ -2092,6 +2467,12 @@
           "displayName" : {
             "type" : "string",
             "maxLength" : 40,
+            "minLength" : 1
+          },
+          "timeZone" : {
+            "type" : "string",
+            "description" : "The time zone of the phone, as an IANA name such as `Europe/Stockholm`. The app sends it when it differs from the one on the account.",
+            "maxLength" : 64,
             "minLength" : 1
           },
           "username" : {
