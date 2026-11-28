@@ -15,7 +15,7 @@ Status values: `not started`, `in progress`, `done`.
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | done, except a run on a real phone (see below) |
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, skills, rank tiers, level-up moments, balancing simulator | 3 | done, except a run on a real phone (see below) |
 | 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | done, except a run on a real phone (see below) |
-| 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | not started |
+| 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | done, except the real bucket and a run on a real phone (see below) |
 | 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | not started |
 | 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | not started |
 | 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | not started |
@@ -189,7 +189,7 @@ Done, tested on the backend and checked in the browser in both themes:
   rows of `integrity_rules`.
 - **Held XP.** A severe flag, or a warning for a player with little trust, holds the workout's XP:
   `HOLD` rows in the ledger that are not part of the totals until a reviewer releases them. Admins
-  decide holds under `/api/v1/admin/integrity/holds`; who decided is kept.
+  decide holds, since section 6 in the review queue; who decided is kept.
 - **The trust score**, 0 to 100, worked out from how a player's workouts fared. So far it does one
   thing: below 30, a warning is enough to hold XP.
 - **The XP economy, version 2 of the rules**
@@ -200,8 +200,8 @@ Done, tested on the backend and checked in the browser in both themes:
 - **In the app.** The set fields refuse a set beyond the bounds. A held session shows the
   `XP held` chip in the lists and a held row on its screen, with no earned moment. The session's
   screen says how it was counted whenever there is something to say: what was noted, where a
-  review stands, what the day's limit took. Admins get `Held XP` on Profile: the open holds, each
-  with what was noted and the player's trust, to pay or to turn down.
+  review stands, what the day's limit took. Admins decide held XP from Profile, since section 6
+  in the review queue: each hold with what was noted and the player's trust, to pay or to turn down.
 
 Left, or left out on purpose:
 
@@ -211,15 +211,60 @@ Left, or left out on purpose:
   player's first weights are only checked against the hard bounds.
 - **The day is the UTC day**, not the player's own. Streaks (section 7) need the player's time
   zone and can bring it.
-- **No appeal, and no sanction above a hold.** A hold is paid or turned down, and that is final.
-  Leaderboard exclusion and bans come with section 6.
-- **The hold screen is the smallest that works.** It shows what was noted, not the workout's sets,
-  and has no history of decisions. Section 6 builds the review queue and should take it in.
+- **A turned-down hold is final.** Section 6 brought the sanctions above a hold and an appeal
+  against those, and took the hold screen into its review queue.
 - **No held total on Progress.** Held XP is shown per session.
 - **A phone can have a catalog older than a bound.** It then logs the set, the backend refuses the
   workout, and the app fetches the catalog again. The session's screen shows the refusal; the
   finished workout can be deleted, not corrected.
 - **Workouts from before this section** have no assessment, and count for no baseline.
+
+## Section 6: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **One review queue** (`moderation`, [decision 21](decisions/0021-one-review-queue-that-other-modules-ask.md)).
+  A module that needs a person to decide something asks with an event and hears the decision the
+  same way. Held XP moved into it, and section 5's hold endpoints and screen are gone. The app has
+  `Review queue` on Profile for admins: every item in the backend's own sentences, with its video
+  when it has one.
+- **Sanctions** ([decision 22](decisions/0022-sanctions-and-the-one-appeal.md)). A reviewer takes
+  back the XP of a paid workout, leaves a player out of leaderboards, or bans an account, each with
+  a reason the player reads, and lifts any of it again. XP that comes back is a ledger source of
+  its own (`RESTORATION`). A banned account can sign in, read why, appeal, and nothing else.
+- **The appeal.** One per sanction, as text. It waits in the same queue; granting it lifts the
+  sanction.
+- **A player's page for reviewers** (`Players` on Profile, or a tap on a name in the queue): trust
+  score, sanctions, and the latest sessions with what was noted, each with `Take back XP`.
+- **In the app for the player.** `Account standing` on Profile, only for somebody who has an
+  entry. A session whose XP was taken back says so. A banned account gets one screen.
+- **The video pipeline** ([decision 23](decisions/0023-videos-go-to-the-object-store-in-parts.md)).
+  Upload in parts straight to the object store, resumed from the last part that arrived; a check
+  with ffprobe and a poster frame; playback from a signed address; and a rule for how long each
+  video is kept. S3Mock stands in for R2 in docker compose and in tests.
+
+Left, or left out on purpose:
+
+- **No player uploads a video yet.** A video is evidence for a global record or a verified quest or
+  badge, and those are sections 7 and 8. Until then the upload is reachable from `/video-trial`, a
+  development-only screen linked from Profile.
+- **The real bucket.** Production has no R2 bucket yet. It needs the bucket, an API token
+  (`MEDIA_S3_ENDPOINT`, `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY` in
+  `apps/gymquest2`), and CORS on the bucket allowing `PUT`, `GET` and `HEAD` from the web app's
+  origin with the `Content-Type` header. S3Mock does not check signatures, so the first upload
+  against R2 is the test of them.
+- **A run on a real phone**, shared with the sections before. New here and unseen outside the
+  browser: the system picker and camera, reading a file in parts with `expo-file-system`, and
+  `expo-video`.
+- **ffmpeg on a developer machine.** The container image has it. `bootRun` on a machine without
+  `ffprobe` and `ffmpeg` on the path gives every video up after three failed checks.
+- **A video is not transcoded.** An iPhone's HEVC may not play in every browser.
+- **An interrupted upload is only resumed while the app stays open.** The feature that asks for a
+  video has to remember the id and the file across a restart.
+- **A turned-down hold has no appeal.** Appeals are against sanctions.
+- **No email or push about a sanction or an answered appeal.** Push is section 9's.
+- **A banned player can delete the account and sign up again.** See decision 22.
+- **No history of decided reviews in the app.** The rows are kept (`review`, `sanction`).
 
 ## Notes that shape specific sections
 
@@ -233,10 +278,15 @@ RuneScape itself uses 300, 7 and 4. The game runs on 1400, 14 and 4 for the over
 with a doubling every 7 levels the first week of training already reaches level 45. The formula
 continues past 99, which gives "no cap" for free.
 
-**6 — What section 5 leaves it.** Held XP already has a list, a decision with reviewer and note,
-and a screen (`/admin/holds`). The review queue for videos should be one queue with it. A sanction
-that takes XP back is a `REVERSAL` in the ledger; one that excludes a player needs a state integrity
-does not have yet.
+**7 and 8 — What section 6 leaves them.** To have something verified, upload the video with
+`mobile/src/media` (`pickVideo` or `recordVideo`, then `uploadVideo`), keep the video's id with
+the claim, and publish `moderation.ReviewRequested` with that `videoId` and a new `ReviewKind`.
+The queue shows it with the video, media keeps the file until the decision, and
+`ReviewDecided` comes back with the same ids. Check that the video is the player's and `READY`
+before asking: media ignores a request that names any other, and needs a public query for that
+check, which it does not have yet. Remember the id and the file on the phone until the upload is
+done, as `training/store.ts` does for workouts. Section 8's leaderboards leave out players with a
+`LEADERBOARD_EXCLUSION` in place; moderation needs a public query for that too.
 
 **7 — What section 5 leaves it.** Anything that pays for self-reported data should be paid on
 `WorkoutAssessed`, not on `WorkoutFinished`: it carries how the logging counts and whether the XP
@@ -270,8 +320,13 @@ event model allows write-time fan-out later.
   ([decision 20](decisions/0020-what-a-day-pays-and-what-effort-is.md)). A workout is assessed
   before it is paid, hard bounds belong to the catalog, and unlikely numbers hold the XP for a
   reviewer ([decision 19](decisions/0019-a-workout-is-assessed-before-it-is-paid.md)).
-- **6** — How long rejected videos are kept. In-app recording only, or gallery uploads too. Which
-  S3-compatible server stands in for R2 in local development.
+- **6** — Settled. A rejected video is kept 30 days, a video can be recorded or picked from the
+  phone, and only where it is evidence for something; S3Mock stands in for R2
+  ([decision 23](decisions/0023-videos-go-to-the-object-store-in-parts.md)). Reviews wait in one
+  queue that other modules ask with an event
+  ([decision 21](decisions/0021-one-review-queue-that-other-modules-ask.md)). The sanctions above
+  a hold are an XP reversal, leaderboard exclusion and a ban, each with one appeal
+  ([decision 22](decisions/0022-sanctions-and-the-one-appeal.md)).
 - **8** — Global leaderboard categories (bodyweight class, sex, age) and per-exercise form standards.
 - **9** — Asymmetric follow with optional private accounts, or mutual friends only. Which events post
   automatically and which ask first.

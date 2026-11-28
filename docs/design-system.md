@@ -87,7 +87,16 @@ Added for integrity: `HeldXpRow` (`game/rows.tsx`, XP that waits for a review, i
 small icon). Both are neutral like the `HeldChip`: held XP is not an error and not yet a reward, so
 it is never `danger`, never `xp`-coloured, and gets no earned moment.
 
-Added for training, not (yet) in the design system artifact: `SetRow` (`set-row.tsx`, one logged
+Added for moderation and video, not (yet) in the design system artifact: `VideoPlayer`
+(`video-player.tsx`, one video with the phone's own controls, in a frame that keeps its shape) and
+a `multiline` `TextField` (a box of a few lines, for a paragraph of the person's own words). The
+connected pieces are outside `ui`: `SanctionCard`, `ReasonDialog` and `BannedScreen` in
+`mobile/src/moderation`, and `VideoPanel` in `mobile/src/media`. A sanction is shown like held XP:
+neutral, never `danger`. It states what happened and why, and the only coloured thing on the card
+is `Lifted`.
+
+Added for training, not (yet) in the design system artifact:
+ `SetRow` (`set-row.tsx`, one logged
 set), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
 (`stepper.tsx`, a small number set by stepping) and `SearchField` (`search-field.tsx`).
 

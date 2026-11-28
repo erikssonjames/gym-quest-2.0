@@ -87,6 +87,19 @@ final class AuthDtos {
             @NotNull List<Role> roles,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean hasPassword,
             @NotNull List<SocialProvider> providers,
+            @Schema(
+                            description = "The account is banned. Only the account's own endpoints and its sanctions "
+                                    + "answer; everything else is refused with `account_banned`.",
+                            requiredMode = RequiredMode.REQUIRED)
+                    boolean banned,
+            @NotNull Instant createdAt) {}
+
+    @Schema(name = "Player", description = "An account as a reviewer sees it. It never carries an email address.")
+    record PlayerResponse(
+            @NotNull UUID id,
+            @Schema(description = "Missing until the user has picked one.") String username,
+            String displayName,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean banned,
             @NotNull Instant createdAt) {}
 
     @Schema(name = "UpdateProfileRequest", description = "Fields left out stay as they are.")

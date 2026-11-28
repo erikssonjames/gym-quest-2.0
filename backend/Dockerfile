@@ -12,6 +12,9 @@ ARG VERSION=
 RUN GIT_COMMIT=$GIT_COMMIT ./gradlew --no-daemon bootJar ${VERSION:+-Pversion=$VERSION}
 
 FROM eclipse-temurin:25-jre
+# ffprobe and ffmpeg check uploaded videos and take their poster frame. Static builds: two files,
+# no packages to install.
+COPY --from=mwader/static-ffmpeg:8.0 /ffprobe /ffmpeg /usr/local/bin/
 RUN useradd --system --uid 10001 --no-create-home gymquest
 WORKDIR /app
 COPY --from=build /src/build/libs/*.jar app.jar

@@ -8,7 +8,6 @@ import com.gymquest.integrity.assessment.Severity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -37,29 +36,32 @@ final class IntegrityDtos {
             @NotNull UUID workoutId,
             @Schema(
                             description = "CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the "
-                                    + "XP waits for a review. APPROVED, REJECTED: what the review decided.")
+                                    + "XP waits for a review. APPROVED, REJECTED: what the review decided. REVOKED: "
+                                    + "the workout was paid and a reviewer took the XP back; the player's sanctions "
+                                    + "say why.")
                     @NotNull
                     AssessmentStatus status,
             @Schema(description = "LIVE pays in full, AFTERWARDS less, TOO_LATE nothing.") @NotNull Logging logging,
             @Schema(description = "Empty for a workout nothing was noted about.") @NotNull List<NoteResponse> notes) {}
 
-    @Schema(name = "Hold", description = "A workout whose XP waits for a reviewer.")
-    record HoldResponse(
-            @NotNull UUID workoutId,
-            @NotNull UUID userId,
-            @Schema(description = "The name the player goes by. Missing while they have not picked one.") String username,
-            @Schema(description = "When the workout counts as done.") @NotNull Instant occurredAt,
-            @Schema(description = "Since when the XP has been held.") @NotNull Instant heldSince,
-            @Schema(requiredMode = RequiredMode.REQUIRED) int setCount,
-            @NotNull BigDecimal volumeKg,
+    @Schema(name = "PlayerRecord", description = "How a player has fared with the plausibility rules.")
+    record PlayerRecordResponse(
             @Schema(
                             description = "The trust score of the player, from 0 to 100. Everyone starts at 50.",
                             requiredMode = RequiredMode.REQUIRED)
                     int trust,
-            @NotNull List<NoteResponse> notes) {}
+            @Schema(description = "Their latest workouts that still stand, the latest first.") @NotNull
+                    List<AssessedWorkoutResponse> workouts) {}
 
-    @Schema(name = "HoldDecision")
-    record DecisionRequest(
-            @Schema(description = "True pays the held XP, false turns it down for good.") @NotNull Boolean approved,
-            @Schema(description = "Why, for whoever looks at the hold later.") @Size(max = 500) String note) {}
+    @Schema(name = "AssessedWorkout", description = "One workout of a player, as a reviewer reads it.")
+    record AssessedWorkoutResponse(
+            @NotNull UUID workoutId,
+            @Schema(description = "When the workout counts as done.") @NotNull Instant occurredAt,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int setCount,
+            @NotNull BigDecimal volumeKg,
+            @Schema(description = "Only a workout that is CLEAR, FLAGGED or APPROVED was paid, and can have its XP taken back.")
+                    @NotNull
+                    AssessmentStatus status,
+            @NotNull Logging logging,
+            @NotNull List<NoteResponse> notes) {}
 }

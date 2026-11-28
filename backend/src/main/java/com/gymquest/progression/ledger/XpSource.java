@@ -3,5 +3,11 @@ package com.gymquest.progression.ledger;
 /** What XP was paid for. With the id of the thing itself it names the source of a ledger row. */
 public enum XpSource {
     /** A finished workout. */
-    WORKOUT
+    WORKOUT,
+    /**
+     * XP given back to a workout: a reviewer had taken it back as a sanction, and the sanction was
+     * lifted. The id is the workout's. The workout's own rows stay as they were, awards and
+     * reversals both.
+     */
+    RESTORATION
 }

@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/admin/integrity/holds": {
+    "/api/v1/admin/integrity/players/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,10 +12,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Workouts whose XP waits for a review
-         * @description The one that has waited longest first, 100 at most.
+         * A player's trust score and their latest workouts
+         * @description The workouts that still stand, the latest first, 30 at most, each with what was noted about it. This is where a reviewer finds the workout whose XP to take back. A player nothing is known about has the trust score everyone starts with and no workouts.
          */
-        get: operations["listHolds"];
+        get: operations["getPlayerRecord"];
         put?: never;
         post?: never;
         delete?: never;
@@ -24,7 +24,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/integrity/holds/{workoutId}/decision": {
+    "/api/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything that waits for a reviewer
+         * @description Held XP and appeals in one list, the one that has waited longest first, 100 at most. A thing joins the list a moment after it happened.
+         */
+        get: operations["listReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}/decision": {
         parameters: {
             query?: never;
             header?: never;
@@ -33,10 +53,107 @@ export interface paths {
         };
         get?: never;
         /**
-         * Pay held XP, or turn it down
-         * @description The decision is final and is stored with the reviewer. The XP follows a moment later. Sending the same decision again changes nothing; a hold that was decided otherwise, or whose workout the player deleted, answers `hold_closed`.
+         * Let it through, or turn it down
+         * @description The decision is final and is stored with the reviewer. What follows from it (XP paid, a sanction lifted) happens a moment later. Sending the same decision again changes nothing; a review that was decided otherwise, or whose subject went away, answers `review_closed`.
          */
-        put: operations["decideHold"];
+        put: operations["decideReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sanctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything that was ever done about one player
+         * @description The latest first, lifted ones included.
+         */
+        get: operations["listSanctionsOfUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sanctions/{sanctionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sanction a player
+         * @description The app chooses the id (UUIDv7), so sending this twice imposes one sanction. What the sanction means follows a moment later: the XP of the workout is taken back, or the player's next access token says that they are banned. `already_sanctioned` when the player is already excluded or banned, or the workout's XP was taken back before.
+         */
+        put: operations["imposeSanction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sanctions/{sanctionId}/lifting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Lift a sanction
+         * @description What it took is given back a moment later. An appeal that is waiting counts as granted. Lifting twice changes nothing.
+         */
+        put: operations["liftSanction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find players by the start of their username
+         * @description In the order of their names, 20 at most. An account without a username is not found this way; a review names its player by id.
+         */
+        get: operations["findPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One account, as a reviewer sees it */
+        get: operations["getPlayer"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -345,6 +462,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/videos/{videoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A video, with where to play it from
+         * @description For its owner, and for admins, who review it. The addresses in the answer work for a few minutes; ask again for new ones.
+         */
+        get: operations["getVideo"];
+        /**
+         * Start uploading a video, or pick the upload up again
+         * @description The app chooses the id (UUIDv7). The answer lists the parts that are still missing, so after a lost connection the same request says where to go on. `unsupported_video` and `video_too_large` refuse the file, `too_many_videos` the day's count, and `video_mismatch` an id that was started with another file.
+         */
+        put: operations["startVideoUpload"];
+        post?: never;
+        /**
+         * Remove a video, or give up its upload
+         * @description `video_in_use` when a reviewer is looking at it or has accepted it: it then stays with what it is evidence for.
+         */
+        delete: operations["deleteVideo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/videos/{videoId}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that every part was sent
+         * @description The video is then checked, which takes a moment: ask for it again until it is READY or FAILED. `upload_incomplete` when a part is missing; start the upload again to learn which. Saying it twice changes nothing.
+         */
+        post: operations["finishVideoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meta": {
         parameters: {
             query?: never;
@@ -395,6 +560,46 @@ export interface paths {
          */
         get: operations["listWorkoutXp"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sanctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was done about the player, and why
+         * @description The latest first, lifted ones included. Empty for nearly everyone.
+         */
+        get: operations["listSanctions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sanctions/{sanctionId}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Appeal against a sanction
+         * @description Once per sanction, and only while it is in place: `already_appealed`, `sanction_lifted`. A reviewer answers it; the answer shows up on the sanction.
+         */
+        put: operations["appealSanction"];
         post?: never;
         delete?: never;
         options?: never;
@@ -489,6 +694,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A player's one appeal against a sanction. */
+        Appeal: {
+            /** @description What the reviewer answered, if they wrote anything. */
+            answer?: string;
+            /**
+             * Format: date-time
+             * @description Missing while the appeal is open.
+             */
+            decidedAt?: string;
+            /** @enum {string} */
+            status: "OPEN" | "GRANTED" | "REFUSED";
+            /** Format: date-time */
+            submittedAt: string;
+            text: string;
+        };
+        AppealRequest: {
+            /** @description What the player has to say. There is one appeal per sanction. */
+            text: string;
+        };
+        /** @description One workout of a player, as a reviewer reads it. */
+        AssessedWorkout: {
+            /** @enum {string} */
+            logging: "LIVE" | "AFTERWARDS" | "TOO_LATE";
+            notes: components["schemas"]["WorkoutNote"][];
+            /**
+             * Format: date-time
+             * @description When the workout counts as done.
+             */
+            occurredAt: string;
+            /** Format: int32 */
+            setCount: number;
+            /**
+             * @description Only a workout that is CLEAR, FLAGGED or APPROVED was paid, and can have its XP taken back.
+             * @enum {string}
+             */
+            status: "CLEAR" | "FLAGGED" | "HELD" | "APPROVED" | "REJECTED" | "REVOKED" | "UNSEEN";
+            volumeKg: number;
+            /** Format: uuid */
+            workoutId: string;
+        };
         AuthResponse: {
             /** @description Sent as a bearer token on every request. */
             accessToken: string;
@@ -548,38 +793,24 @@ export interface components {
             /** @description A stable name for the exercise, e.g. "bench-press". */
             slug: string;
         };
-        /** @description A workout whose XP waits for a reviewer. */
-        Hold: {
+        ImposeSanctionRequest: {
+            /** @enum {string} */
+            kind: "XP_REVERSAL" | "LEADERBOARD_EXCLUSION" | "BAN";
+            /** @description Why. The player reads this. */
+            reason: string;
             /**
-             * Format: date-time
-             * @description Since when the XP has been held.
+             * Format: uuid
+             * @description The player to sanction.
              */
-            heldSince: string;
-            notes: components["schemas"]["WorkoutNote"][];
-            /**
-             * Format: date-time
-             * @description When the workout counts as done.
-             */
-            occurredAt: string;
-            /** Format: int32 */
-            setCount: number;
-            /**
-             * Format: int32
-             * @description The trust score of the player, from 0 to 100. Everyone starts at 50.
-             */
-            trust: number;
-            /** Format: uuid */
             userId: string;
-            /** @description The name the player goes by. Missing while they have not picked one. */
-            username?: string;
-            volumeKg: number;
-            /** Format: uuid */
-            workoutId: string;
+            /**
+             * Format: uuid
+             * @description The workout whose XP is taken back. Needed for XP_REVERSAL, and only for that.
+             */
+            workoutId?: string;
         };
-        HoldDecision: {
-            /** @description True pays the held XP, false turns it down for good. */
-            approved: boolean;
-            /** @description Why, for whoever looks at the hold later. */
+        LiftSanctionRequest: {
+            /** @description Why. If an appeal is waiting, this is the answer the player reads. */
             note?: string;
         };
         LoginRequest: {
@@ -591,6 +822,8 @@ export interface components {
             refreshToken: string;
         };
         Me: {
+            /** @description The account is banned. Only the account's own endpoints and its sanctions answer; everything else is refused with `account_banned`. */
+            banned: boolean;
             /** Format: date-time */
             createdAt: string;
             displayName?: string;
@@ -634,6 +867,27 @@ export interface components {
             targetSeconds?: number;
             /** Format: int32 */
             targetSets: number;
+        };
+        /** @description An account as a reviewer sees it. It never carries an email address. */
+        Player: {
+            banned: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            displayName?: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Missing until the user has picked one. */
+            username?: string;
+        };
+        /** @description How a player has fared with the plausibility rules. */
+        PlayerRecord: {
+            /**
+             * Format: int32
+             * @description The trust score of the player, from 0 to 100. Everyone starts at 50.
+             */
+            trust: number;
+            /** @description Their latest workouts that still stand, the latest first. */
+            workouts: components["schemas"]["AssessedWorkout"][];
         };
         /** @description Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one. */
         Progression: {
@@ -681,6 +935,81 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken: string;
+        };
+        /** @description One thing that waits for a reviewer to decide. */
+        Review: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction.
+             * @enum {string}
+             */
+            kind: "HELD_XP" | "APPEAL";
+            /** @description What is known about it, each a sentence to show as it is. */
+            notes: string[];
+            /**
+             * Format: date-time
+             * @description When the thing happened. Missing when it has no one moment.
+             */
+            occurredAt?: string;
+            /**
+             * Format: date-time
+             * @description Since when it has been waiting.
+             */
+            openedAt: string;
+            /**
+             * Format: uuid
+             * @description The workout, or the sanction, depending on `kind`.
+             */
+            subjectId: string;
+            /** @description What it is, in a sentence to show as it is. */
+            summary: string;
+            /**
+             * Format: uuid
+             * @description The player it is about.
+             */
+            userId: string;
+            /** @description The name the player goes by. Missing while they have not picked one. */
+            username?: string;
+            /**
+             * Format: uuid
+             * @description The video that goes with it, to ask the media endpoints for. Missing without one.
+             */
+            videoId?: string;
+        };
+        ReviewDecision: {
+            /** @description True lets it through, false turns it down. Either way it is final. */
+            approved: boolean;
+            /** @description Why. For an appeal this is the answer the player reads; otherwise it is for whoever looks at the review later. */
+            note?: string;
+        };
+        /** @description Something a reviewer did about a player, and what became of it. */
+        Sanction: {
+            /** @description The player's appeal. Missing while they have not appealed. */
+            appeal?: components["schemas"]["Appeal"];
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            imposedAt: string;
+            /**
+             * @description XP_REVERSAL: the XP of `workoutId` was taken back. LEADERBOARD_EXCLUSION: the player is left out of leaderboards. BAN: the account can only read its sanctions and appeal.
+             * @enum {string}
+             */
+            kind: "XP_REVERSAL" | "LEADERBOARD_EXCLUSION" | "BAN";
+            /**
+             * Format: date-time
+             * @description Since when it no longer applies. Missing while it is in place.
+             */
+            liftedAt?: string;
+            /** @description Why, in the reviewer's words. */
+            reason: string;
+            /** Format: uuid */
+            userId: string;
+            /**
+             * Format: uuid
+             * @description The workout whose XP was taken back. Only with XP_REVERSAL.
+             */
+            workoutId?: string;
         };
         SaveWorkoutPlanRequest: {
             exercises: components["schemas"]["PlanExercise"][];
@@ -756,10 +1085,91 @@ export interface components {
             /** @description The nonce the app gave the provider, if it used one. */
             nonce?: string;
         };
+        StartVideoUploadRequest: {
+            /** @description The media type of the file, e.g. video/mp4. */
+            contentType: string;
+            /**
+             * Format: int64
+             * @description The size of the whole file.
+             */
+            sizeBytes: number;
+            /** @enum {string} */
+            source: "CAMERA" | "LIBRARY";
+        };
         /** @description Fields left out stay as they are. */
         UpdateProfileRequest: {
             displayName?: string;
             username?: string;
+        };
+        /** @description A video a player uploaded, and where it stands. */
+        Video: {
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int32
+             * @description Known once it is checked.
+             */
+            durationMs?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uri
+             * @description Where to play it from, for a few minutes. Missing while there is nothing to play.
+             */
+            playbackUrl?: string;
+            /**
+             * Format: uri
+             * @description One frame of it as a picture, for a few minutes. Missing when there is none.
+             */
+            posterUrl?: string;
+            /** @description Why the check refused it, as a sentence to show. Only with FAILED. */
+            problem?: string;
+            /**
+             * Format: date-time
+             * @description When the file says it was recorded. Missing when it does not say.
+             */
+            recordedAt?: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            /**
+             * @description Whether the phone recorded it for this upload or picked it from its videos.
+             * @enum {string}
+             */
+            source: "CAMERA" | "LIBRARY";
+            /**
+             * @description UPLOADING: parts are still missing. UPLOADED, CHECKING: it is whole and being checked; ask again shortly. READY: it can be played. FAILED: the check refused it, `problem` says why. APPROVED, REJECTED: what a reviewer decided about it.
+             * @enum {string}
+             */
+            status: "UPLOADING" | "UPLOADED" | "CHECKING" | "READY" | "FAILED" | "APPROVED" | "REJECTED";
+            /** @description A reviewer is looking at it. It cannot be deleted meanwhile. */
+            underReview: boolean;
+            /**
+             * Format: int32
+             * @description As it is shown. Known once it is checked.
+             */
+            width?: number;
+        };
+        VideoPart: {
+            /**
+             * Format: int32
+             * @description Counted from 1: part n is the bytes from (n-1) x partSize.
+             */
+            number: number;
+            /**
+             * Format: uri
+             * @description Where to PUT it. The address works for a couple of hours.
+             */
+            url: string;
+        };
+        /** @description How to send the file: cut it into parts of `partSize` bytes (the last one is what is left) and PUT each missing part, as it is and without credentials, to its address. */
+        VideoUpload: {
+            /** Format: int64 */
+            partSize: number;
+            /** @description The parts the store does not have yet. Empty when all are there. */
+            parts: components["schemas"]["VideoPart"][];
+            video: components["schemas"]["Video"];
         };
         Workout: {
             /** Format: date-time */
@@ -787,10 +1197,10 @@ export interface components {
             /** @description Empty for a workout nothing was noted about. */
             notes: components["schemas"]["WorkoutNote"][];
             /**
-             * @description CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the XP waits for a review. APPROVED, REJECTED: what the review decided.
+             * @description CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the XP waits for a review. APPROVED, REJECTED: what the review decided. REVOKED: the workout was paid and a reviewer took the XP back; the player's sanctions say why.
              * @enum {string}
              */
-            status: "CLEAR" | "FLAGGED" | "HELD" | "APPROVED" | "REJECTED" | "UNSEEN";
+            status: "CLEAR" | "FLAGGED" | "HELD" | "APPROVED" | "REJECTED" | "REVOKED" | "UNSEEN";
             /** Format: uuid */
             workoutId: string;
         };
@@ -886,7 +1296,29 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listHolds: {
+    getPlayerRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerRecord"];
+                };
+            };
+        };
+    };
+    listReviews: {
         parameters: {
             query?: never;
             header?: never;
@@ -901,23 +1333,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Hold"][];
+                    "application/json": components["schemas"]["Review"][];
                 };
             };
         };
     };
-    decideHold: {
+    decideReview: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                workoutId: string;
+                reviewId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HoldDecision"];
+                "application/json": components["schemas"]["ReviewDecision"];
             };
         };
         responses: {
@@ -927,6 +1359,124 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listSanctionsOfUser: {
+        parameters: {
+            query: {
+                /** @description The player. */
+                userId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sanction"][];
+                };
+            };
+        };
+    };
+    imposeSanction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sanctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImposeSanctionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sanction"];
+                };
+            };
+        };
+    };
+    liftSanction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sanctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiftSanctionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    findPlayers: {
+        parameters: {
+            query: {
+                /** @description How the username starts: 1 to 20 letters, digits or underscores. */
+                username: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Player"][];
+                };
+            };
+        };
+    };
+    getPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Player"];
+                };
             };
         };
     };
@@ -1328,6 +1878,96 @@ export interface operations {
             };
         };
     };
+    getVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Video"];
+                };
+            };
+        };
+    };
+    startVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartVideoUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoUpload"];
+                };
+            };
+        };
+    };
+    deleteVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    finishVideoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                videoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Video"];
+                };
+            };
+        };
+    };
     getMeta: {
         parameters: {
             query?: never;
@@ -1387,6 +2027,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutXp"][];
+                };
+            };
+        };
+    };
+    listSanctions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sanction"][];
+                };
+            };
+        };
+    };
+    appealSanction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sanctionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sanction"];
                 };
             };
         };

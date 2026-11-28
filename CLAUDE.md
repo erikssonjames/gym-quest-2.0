@@ -11,12 +11,13 @@ describes the system; `docs/decisions/` holds the reasoning.
 - `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
 - `mobile/` — Expo app (TypeScript, Expo Router, gluestack-ui on Uniwind, TanStack Query and Form).
 - `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
-- `docker-compose.yml` — local PostgreSQL on port 5433, and Mailpit, which catches the emails the
-  backend sends in development (inbox on http://localhost:8025).
+- `docker-compose.yml` — local PostgreSQL on port 5433, Mailpit, which catches the emails the
+  backend sends in development (inbox on http://localhost:8025), and S3Mock on port 9090, which
+  stands in for the R2 bucket videos are kept in.
 
 ## Commands
 
-Backend, from `backend/` (Docker must be running; tests start their own PostgreSQL):
+Backend, from `backend/` (Docker must be running; tests start their own PostgreSQL and S3Mock):
 
 ```
 ./gradlew check                    # tests, module-boundary check, API contract check
@@ -47,6 +48,13 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   part of the totals until a `RELEASE` row pays it.
 - A workout is paid on integrity's word (`integrity.WorkoutAssessed`), never for being finished
   (`docs/decisions/0019`). Anything new that pays for self-reported data listens to that event.
+- Whatever needs a person to decide it goes into the one review queue: publish
+  `moderation.ReviewRequested`, describe the thing in sentences, and act on
+  `moderation.ReviewDecided` (`docs/decisions/0021`). `moderation` depends on `identity` only;
+  never make it depend on the module that asks.
+- A video is asked for where it is evidence (a global record, a verified quest or badge), never
+  as a routine part of logging. It goes to the object store in parts through `media`, and is kept
+  only while it is evidence (`docs/decisions/0023`).
 - Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
   The progression rules are rows of `progression_rules`: new numbers are a new version in a new
   migration, and the same JSON in `backend/src/test/resources/progression/rules.json`. The
@@ -103,6 +111,16 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   `noRollbackFor = ApiException.class`, and must throw before it changes anything else.
 - Tests that need the code from an email read it from `RecordingMailer`; Google and Apple are played by
   `TestIdentityProvider`. Both are wired in by `@ApiIntegrationTest`.
+- A test video is a file whose first line says what the check is to find
+  (`ScriptedVideoInspector.header`), so tests need no ffmpeg. `bootRun` does: without `ffprobe`
+  and `ffmpeg` on the path every uploaded video fails its check. The container image has both.
+- S3Mock does not check the signature of a signed address, so an upload that works locally can
+  still be refused by R2.
+- A Spring bean is named after its class, across all modules. Two classes called `AccountErasure`
+  in different packages stop the service from starting; a `@Bean` method named like a component
+  does the same in tests.
+- Moderation's events reach the other modules a moment later, like XP does. A test waits for the
+  review to appear in the queue, and for what a decision or a sanction causes.
 - XP is paid a moment after a workout is stored, by two listeners on other threads (integrity
   assesses, progression pays). A test waits for it (`await`), and the app asks again shortly after
   (`refreshProgressionSoon`); neither can read the XP from the answer to the request that caused it.

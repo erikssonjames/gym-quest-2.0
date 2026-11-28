@@ -91,6 +91,12 @@ export function formatDay(value: Date | string, now: Date = new Date()): string 
   return formatDate(then);
 }
 
+/** The same day in the middle of a sentence: `today`, `yesterday`, `24 Nov`. */
+export function formatDayInSentence(value: Date | string, now: Date = new Date()): string {
+  const day = formatDay(value, now);
+  return day === 'Today' || day === 'Yesterday' ? day.toLowerCase() : day;
+}
+
 /** Metadata on one line, joined by middle dots: `Today · 6 sets · 2,880 kg`. */
 export function joinMeta(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' · ');

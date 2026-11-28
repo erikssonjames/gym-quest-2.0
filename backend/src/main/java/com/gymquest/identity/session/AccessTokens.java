@@ -27,9 +27,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Issues and reads access tokens: short-lived JWTs signed with a secret only this service knows.
- * A token names the user, the auth session and the roles, so a request is authorised without a
- * database lookup. It cannot be revoked; it simply runs out, and the session decides whether a new
- * one is issued.
+ * A token names the user, the auth session and the roles, and says whether the account is banned,
+ * so a request is authorised without a database lookup. It cannot be revoked; it simply runs out,
+ * and the session decides whether a new one is issued.
  */
 @Component
 public class AccessTokens {
@@ -37,6 +37,7 @@ public class AccessTokens {
     private static final String ISSUER = "gymquest";
     private static final String SESSION_CLAIM = "sid";
     private static final String ROLES_CLAIM = "roles";
+    private static final String BANNED_CLAIM = "banned";
 
     public record AccessToken(String value, Instant expiresAt) {}
 
@@ -61,24 +62,33 @@ public class AccessTokens {
         this.clock = clock;
     }
 
-    public AccessToken issue(UUID userId, UUID sessionId, Set<Role> roles) {
+    /** @param banned the account is banned: the token then opens the account's own pages and its sanctions only */
+    public AccessToken issue(UUID userId, UUID sessionId, Set<Role> roles, boolean banned) {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(properties.accessTokenTtl());
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .subject(userId.toString())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .claim(SESSION_CLAIM, sessionId.toString())
-                .claim(ROLES_CLAIM, roles.stream().map(Role::name).sorted().toList())
-                .build();
+                .claim(ROLES_CLAIM, roles.stream().map(Role::name).sorted().toList());
+        if (banned) {
+            claims.claim(BANNED_CLAIM, true);
+        }
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
-        String value = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        String value =
+                encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
         return new AccessToken(value, expiresAt);
     }
 
     JwtDecoder decoder() {
         return decoder;
+    }
+
+    /** Whether a verified token belongs to a banned account. */
+    static boolean isBanned(Jwt jwt) {
+        return Boolean.TRUE.equals(jwt.getClaimAsBoolean(BANNED_CLAIM));
     }
 
     /** Who a verified token speaks for. A role this build does not know is ignored. */

@@ -124,6 +124,53 @@ describe('authorizedFetch', () => {
     expect(calls.filter((call) => call.path.endsWith('/refresh'))).toHaveLength(1);
   });
 
+  it('tries once more with a new token when the old one says the account is banned', async () => {
+    signIn('access-1', inAnHour());
+    const banned = () => Response.json({ code: 'account_banned' }, { status: 403 });
+    // The ban was lifted since the token was issued: the next token is let in.
+    const calls = backend((call) => {
+      if (call.path.endsWith('/refresh')) {
+        return newTokens(2);
+      }
+      return call.authorization === 'Bearer access-2' ? Response.json({ ok: true }) : banned();
+    });
+
+    const response = await authorizedFetch(new Request('http://api.test/api/v1/progression'));
+
+    expect(response.status).toBe(200);
+    expect(calls.map((call) => call.path)).toEqual([
+      '/api/v1/progression',
+      '/api/v1/auth/refresh',
+      '/api/v1/progression',
+    ]);
+  });
+
+  it('hands on the refusal when the account is still banned, and when it is another refusal', async () => {
+    signIn('access-1', inAnHour());
+    const calls = backend((call) => {
+      if (call.path.endsWith('/refresh')) {
+        return newTokens(2);
+      }
+      return call.path.endsWith('/admin/reviews')
+        ? Response.json({ code: 'forbidden' }, { status: 403 })
+        : Response.json({ code: 'account_banned' }, { status: 403 });
+    });
+
+    const stillBanned = await authorizedFetch(new Request('http://api.test/api/v1/progression'));
+    const notAllowed = await authorizedFetch(new Request('http://api.test/api/v1/admin/reviews'));
+
+    expect(stillBanned.status).toBe(403);
+    expect(await stillBanned.json()).toEqual({ code: 'account_banned' });
+    expect(notAllowed.status).toBe(403);
+    // One renewal and one more try for the ban; a plain "not allowed" is taken as it is.
+    expect(calls.map((call) => call.path)).toEqual([
+      '/api/v1/progression',
+      '/api/v1/auth/refresh',
+      '/api/v1/progression',
+      '/api/v1/admin/reviews',
+    ]);
+  });
+
   it('signs the device out when the session cannot be renewed', async () => {
     signIn('access-1', inAnHour());
     backend(() => new Response(null, { status: 401 }));

@@ -33,7 +33,7 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Integrity from the outside: a finished workout is assessed before it is paid, what was noted
- * about it can be read, and XP that is held waits for an admin to decide.
+ * about it can be read, and XP that is held waits in the review queue for an admin to decide.
  */
 @ApiIntegrationTest
 class IntegrityApiTests {
@@ -155,43 +155,47 @@ class IntegrityApiTests {
         assertThat(check.get("notes")).hasSize(1);
         assertThat(check.get("notes").get(0).get("rule").asString()).isEqualTo("LOAD_JUMP");
         assertThat(check.get("notes").get(0).get("severity").asString()).isEqualTo("SEVERE");
-        assertThat(check.get("notes").get(0).get("message").asString())
-                .isEqualTo("Bench Press: 150 kg × 8 works out at 190 kg for one rep. "
-                        + "The best of the earlier sessions works out at 76 kg.");
+        String jump = "Bench Press: 150 kg × 8 works out at 190 kg for one rep. "
+                + "The best of the earlier sessions works out at 76 kg.";
+        assertThat(check.get("notes").get(0).get("message").asString()).isEqualTo(jump);
 
-        // A reviewer finds it waiting, with whose it is, what was noted and how far the player is trusted.
+        // It joins the review queue, described in sentences: what it is, what was noted, and how
+        // far the player is trusted.
         SignedIn reviewer = reviewer();
-        assertThat(hold(reviewer, id).has("username")).isFalse();
+        await(() -> review(reviewer, id) != null);
+        JsonNode review = review(reviewer, id);
+        assertThat(review.get("kind").asString()).isEqualTo("HELD_XP");
+        assertThat(review.get("userId").asString()).isEqualTo(player.userId());
+        assertThat(review.has("username")).isFalse();
+        assertThat(review.get("summary").asString()).isEqualTo("A session of 3 sets, 3,600 kg in all. Its XP is held.");
+        assertThat(review.get("notes"))
+                .extracting(JsonNode::asString)
+                .containsExactly(jump, "Trust score of the player: %d of 100.".formatted(50 + 2 - 15));
+        assertThat(review.has("occurredAt")).isTrue();
+        assertThat(review.has("openedAt")).isTrue();
+        assertThat(review.has("videoId")).isFalse();
         String username = "lifter_" + player.userId().substring(24);
         assertThat(api.patch("/api/v1/me", Map.of("username", username), player.accessToken()).status())
                 .isEqualTo(200);
-        JsonNode hold = hold(reviewer, id);
-        assertThat(hold.get("username").asString()).isEqualTo(username);
-        assertThat(hold.get("userId").asString()).isEqualTo(player.userId());
-        assertThat(hold.get("setCount").asInt()).isEqualTo(3);
-        assertThat(hold.get("volumeKg").decimalValue()).isEqualByComparingTo("3600");
-        assertThat(hold.get("trust").asInt()).isEqualTo(50 + 2 - 15);
-        assertThat(hold.get("notes").get(0).get("rule").asString()).isEqualTo("LOAD_JUMP");
-        assertThat(hold.has("occurredAt")).isTrue();
-        assertThat(hold.has("heldSince")).isTrue();
+        assertThat(review(reviewer, id).get("username").asString()).isEqualTo(username);
 
-        String decision = "/api/v1/admin/integrity/holds/" + id + "/decision";
+        String decision = "/api/v1/admin/reviews/" + review.get("id").asString() + "/decision";
         assertThat(api.put(decision, Map.of("approved", true), reviewer.accessToken()).status())
                 .isEqualTo(204);
 
-        // The XP follows through the outbox.
+        // The XP follows through the outbox: the queue tells integrity, integrity tells progression.
         await(() -> totalXp() == 900);
         assertThat(paid(id).get("xp").asLong()).isEqualTo(300);
         assertThat(paid(id).has("heldXp")).isFalse();
         assertThat(check(id).body().get("status").asString()).isEqualTo("APPROVED");
-        assertThat(hold(reviewer, id)).isNull();
+        assertThat(review(reviewer, id)).isNull();
 
         // The same decision again is fine. The other one comes too late.
         assertThat(api.put(decision, Map.of("approved", true), reviewer.accessToken()).status())
                 .isEqualTo(204);
         Reply changedMind = api.put(decision, Map.of("approved", false), reviewer.accessToken());
         assertThat(changedMind.status()).isEqualTo(409);
-        assertThat(changedMind.code()).isEqualTo("hold_closed");
+        assertThat(changedMind.code()).isEqualTo("review_closed");
         assertThat(totalXp()).isEqualTo(900);
     }
 
@@ -201,22 +205,29 @@ class IntegrityApiTests {
         finishAndAwait(anHourAgo(), bench(60, 8), bench(60, 8), bench(60, 8));
         String id = finishAndAwait(anHourAgo(), bench(150, 8), bench(150, 8), bench(150, 8));
         SignedIn reviewer = reviewer();
+        await(() -> review(reviewer, id) != null);
 
         Reply refused = api.put(
-                "/api/v1/admin/integrity/holds/" + id + "/decision",
+                "/api/v1/admin/reviews/" + review(reviewer, id).get("id").asString() + "/decision",
                 Map.of("approved", false, "note", "Two and a half times last week's bench."),
                 reviewer.accessToken());
         assertThat(refused.status()).isEqualTo(204);
 
-        await(() -> paid(id) == null);
+        await(() -> check(id).body().get("status").asString().equals("REJECTED") && paid(id) == null);
         assertThat(totalXp()).isEqualTo(600);
-        assertThat(check(id).body().get("status").asString()).isEqualTo("REJECTED");
-        // Who decided, and why, is kept.
+        // Who decided, and why, is kept with the workout's assessment and with the review.
+        String decided = reviewer.userId() + " Two and a half times last week's bench.";
         assertThat(jdbc.queryForObject(
                         "select reviewed_by::text || ' ' || review_note from workout_assessment where id = ?::uuid",
                         String.class,
                         id))
-                .isEqualTo(reviewer.userId() + " Two and a half times last week's bench.");
+                .isEqualTo(decided);
+        assertThat(jdbc.queryForObject(
+                        "select decided_by::text || ' ' || decision_note from review "
+                                + "where subject_id = ?::uuid and status = 'REJECTED'",
+                        String.class,
+                        id))
+                .isEqualTo(decided);
 
         // The refused numbers did not become the baseline, and the player's trust is down to 27.
         // 85 kg is a jump that would only have been noted before; now it is held.
@@ -225,24 +236,27 @@ class IntegrityApiTests {
         JsonNode check = check(next).body();
         assertThat(check.get("status").asString()).isEqualTo("HELD");
         assertThat(check.get("notes").get(0).get("severity").asString()).isEqualTo("WARNING");
-        assertThat(hold(reviewer, next).get("trust").asInt()).isEqualTo(50 + 2 - 25 - 15);
+        await(() -> review(reviewer, next) != null);
+        assertThat(review(reviewer, next).get("notes").get(1).asString())
+                .isEqualTo("Trust score of the player: %d of 100.".formatted(50 + 2 - 25 - 15));
     }
 
     @Test
-    void deletingAHeldWorkoutClosesTheHoldAndKeepsTheFlag() {
+    void deletingAHeldWorkoutTakesItOutOfTheQueueAndKeepsTheFlag() {
         finishAndAwait(anHourAgo(), bench(60, 8), bench(60, 8), bench(60, 8));
         finishAndAwait(anHourAgo(), bench(60, 8), bench(60, 8), bench(60, 8));
         String id = finishAndAwait(anHourAgo(), bench(150, 8), bench(150, 8), bench(150, 8));
         SignedIn reviewer = reviewer();
-        assertThat(hold(reviewer, id)).isNotNull();
+        await(() -> review(reviewer, id) != null);
+        String reviewId = review(reviewer, id).get("id").asString();
 
         assertThat(api.delete("/api/v1/workouts/" + id, player.accessToken()).status()).isEqualTo(204);
 
-        await(() -> hold(reviewer, id) == null);
+        await(() -> review(reviewer, id) == null);
         Reply decided = api.put(
-                "/api/v1/admin/integrity/holds/" + id + "/decision", Map.of("approved", true), reviewer.accessToken());
+                "/api/v1/admin/reviews/" + reviewId + "/decision", Map.of("approved", true), reviewer.accessToken());
         assertThat(decided.status()).isEqualTo(409);
-        assertThat(decided.code()).isEqualTo("hold_closed");
+        assertThat(decided.code()).isEqualTo("review_closed");
         await(() -> paid(id) == null);
         assertThat(totalXp()).isEqualTo(600);
 
@@ -257,29 +271,50 @@ class IntegrityApiTests {
     }
 
     @Test
-    void holdsAreForAdminsOnly() {
+    void aReviewersDecisionAboutAWorkoutThatIsNoLongerHeldChangesNothing() {
+        UUID playerId = UUID.fromString(player.userId());
         String clear = finishAndAwait(anHourAgo(), bench(60, 8), bench(60, 8));
-        Map<String, Object> approve = Map.of("approved", true);
 
-        assertThat(api.get("/api/v1/admin/integrity/holds", player.accessToken()).status())
-                .isEqualTo(403);
-        assertThat(api.put("/api/v1/admin/integrity/holds/" + clear + "/decision", approve, player.accessToken())
-                        .status())
-                .isEqualTo(403);
-        assertThat(api.get("/api/v1/admin/integrity/holds", null).status()).isEqualTo(401);
+        // A decision can reach integrity twice, or after the player deleted the workout. Neither
+        // makes anything of a workout that is not waiting for one.
+        assessments.review(playerId, UUID.fromString(clear), false, Ids.newId(), null);
+        assessments.review(playerId, Ids.newId(), true, Ids.newId(), null);
 
-        // Only held XP can be decided about.
+        assertThat(check(clear).body().get("status").asString()).isEqualTo("CLEAR");
+        assertThat(totalXp()).isEqualTo(200);
+        assertThat(count("event_publication where serialized_event like '%WorkoutReviewed%' and serialized_event like '%' || ? || '%'", clear))
+                .isZero();
+    }
+
+    @Test
+    void aReviewerReadsHowAPlayerHasFaredAndPlayersDoNot() {
+        String clear = finishAndAwait(anHourAgo(), bench(60, 8), bench(60, 8));
+        String hurried = finish(anHourAgo(), 1, bench(60, 8), bench(60, 8), bench(60, 8), bench(60, 8), bench(60, 8));
+        await(() -> paid(hurried) != null);
+        String record = "/api/v1/admin/integrity/players/" + player.userId();
+
+        assertThat(api.get(record, player.accessToken()).status()).isEqualTo(403);
+        assertThat(api.get(record, null).status()).isEqualTo(401);
+
         SignedIn reviewer = reviewer();
-        Reply notHeld = api.put("/api/v1/admin/integrity/holds/" + clear + "/decision", approve, reviewer.accessToken());
-        assertThat(notHeld.status()).isEqualTo(404);
-        assertThat(notHeld.code()).isEqualTo("hold_not_found");
-        assertThat(api.put("/api/v1/admin/integrity/holds/" + Ids.newId() + "/decision", approve, reviewer.accessToken())
-                        .code())
-                .isEqualTo("hold_not_found");
-        Reply undecided =
-                api.put("/api/v1/admin/integrity/holds/" + clear + "/decision", Map.of(), reviewer.accessToken());
-        assertThat(undecided.status()).isEqualTo(400);
-        assertThat(undecided.code()).isEqualTo("validation_failed");
+        JsonNode read = api.get(record, reviewer.accessToken()).body();
+        assertThat(read.get("trust").asInt()).isEqualTo(52);
+        assertThat(read.get("workouts")).hasSize(2);
+        JsonNode second = byWorkout(read.get("workouts"), hurried);
+        assertThat(second.get("status").asString()).isEqualTo("FLAGGED");
+        assertThat(second.get("logging").asString()).isEqualTo("AFTERWARDS");
+        assertThat(second.get("setCount").asInt()).isEqualTo(5);
+        assertThat(second.get("volumeKg").decimalValue()).isEqualByComparingTo("2400");
+        assertThat(second.get("notes").get(0).get("rule").asString()).isEqualTo("HURRIED");
+        assertThat(byWorkout(read.get("workouts"), clear).get("notes")).isEmpty();
+
+        // A deleted workout is no longer listed. Nothing is known about a player who never trained.
+        assertThat(api.delete("/api/v1/workouts/" + clear, player.accessToken()).status()).isEqualTo(204);
+        await(() -> api.get(record, reviewer.accessToken()).body().get("workouts").size() == 1);
+        JsonNode stranger = api.get("/api/v1/admin/integrity/players/" + Ids.newId(), reviewer.accessToken())
+                .body();
+        assertThat(stranger.get("trust").asInt()).isEqualTo(50);
+        assertThat(stranger.get("workouts")).isEmpty();
     }
 
     @Test
@@ -422,16 +457,25 @@ class IntegrityApiTests {
         }
     }
 
-    /** The open hold on this workout as a reviewer sees it, or null when there is none. */
-    private JsonNode hold(SignedIn reviewer, String workoutId) {
-        Reply holds = api.get("/api/v1/admin/integrity/holds", reviewer.accessToken());
-        assertThat(holds.status()).isEqualTo(200);
-        for (JsonNode hold : holds.body()) {
-            if (hold.get("workoutId").asString().equals(workoutId)) {
-                return hold;
+    /** The open review of this workout as a reviewer sees it, or null when there is none. */
+    private JsonNode review(SignedIn reviewer, String workoutId) {
+        Reply reviews = api.get("/api/v1/admin/reviews", reviewer.accessToken());
+        assertThat(reviews.status()).isEqualTo(200);
+        for (JsonNode review : reviews.body()) {
+            if (review.get("subjectId").asString().equals(workoutId)) {
+                return review;
             }
         }
         return null;
+    }
+
+    private static JsonNode byWorkout(JsonNode workouts, String workoutId) {
+        for (JsonNode workout : workouts) {
+            if (workout.get("workoutId").asString().equals(workoutId)) {
+                return workout;
+            }
+        }
+        throw new AssertionError("no workout " + workoutId + " in " + workouts);
     }
 
     private int count(String tableAndWhere, String id) {

@@ -10,6 +10,7 @@ import com.gymquest.identity.config.IdentityProperties;
 import com.gymquest.identity.session.AuthSession;
 import com.gymquest.identity.session.SessionService;
 import com.gymquest.identity.web.AuthDtos.MeResponse;
+import com.gymquest.identity.web.AuthDtos.PlayerResponse;
 import com.gymquest.identity.web.AuthDtos.SessionResponse;
 import com.gymquest.platform.AfterCommit;
 import com.gymquest.platform.ApiException;
@@ -28,6 +29,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +43,9 @@ class ProfileService {
     // Handles that would let someone pose as the app or its staff.
     private static final Set<String> RESERVED_USERNAMES =
             Set.of("admin", "administrator", "gymquest", "moderator", "official", "staff", "support", "system");
+
+    /** As many accounts as a search for players lists. */
+    static final int MAX_PLAYERS = 20;
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
 
@@ -171,6 +176,33 @@ class ProfileService {
                 .addKeyValue("targetUserId", userId)
                 .addKeyValue("roles", roles.stream().sorted().toList())
                 .log("roles changed");
+    }
+
+    /** For reviewers: the accounts whose username starts like this, 20 at most. */
+    @Transactional(readOnly = true)
+    List<PlayerResponse> players(String usernamePrefix) {
+        if (!usernamePrefix.matches("[A-Za-z0-9_]{1,20}")) {
+            // No username looks like that.
+            return List.of();
+        }
+        return users
+                .findByUsernameStartingWithOrderByUsername(usernamePrefix.toLowerCase(Locale.ROOT), Limit.of(MAX_PLAYERS))
+                .stream()
+                .map(ProfileService::toPlayer)
+                .toList();
+    }
+
+    /** For reviewers: one account. */
+    @Transactional(readOnly = true)
+    PlayerResponse player(UUID userId) {
+        return users.findById(userId)
+                .map(ProfileService::toPlayer)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user."));
+    }
+
+    private static PlayerResponse toPlayer(UserAccount user) {
+        return new PlayerResponse(
+                user.getId(), user.getUsername(), user.getDisplayName(), user.isBanned(), user.getCreatedAt());
     }
 
     static String cleanDisplayName(String name) {

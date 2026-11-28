@@ -39,8 +39,18 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "GymQuest lets you pick a video of a lift to have it verified.",
+          "cameraPermission": "GymQuest uses the camera to record a lift you want verified.",
+          "microphonePermission": "GymQuest records sound with a video of a lift."
+        }
+      ]
     ],
+
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

@@ -1,8 +1,11 @@
 package com.gymquest.progression.ledger;
 
 import com.gymquest.identity.AccountPurged;
+import com.gymquest.integrity.ReinstatementWithdrawn;
 import com.gymquest.integrity.WorkoutAssessed;
+import com.gymquest.integrity.WorkoutReinstated;
 import com.gymquest.integrity.WorkoutReviewed;
+import com.gymquest.integrity.WorkoutRevoked;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.training.WorkoutDeleted;
 import java.util.UUID;
@@ -14,8 +17,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * What happens to the ledger when other modules report something: an assessed workout is paid or
- * its XP held, a reviewed hold is released or turned down, a deleted workout is taken back, a purged
- * account is erased. A workout is paid on integrity's word, never for being finished. Each of these
+ * its XP held, a reviewed hold is released or turned down, a deleted workout is taken back, and so
+ * is one a reviewer revoked, until it is reinstated; a purged account is erased. A workout is paid on integrity's word, never for being finished. Each of these
  * can be heard twice and gives the same result the second time. They can also be heard out of order
  * (a workout deleted before it was paid), which {@link Ledger} copes with.
  */
@@ -49,6 +52,21 @@ class LedgerEvents {
     @ApplicationModuleListener
     void on(WorkoutDeleted event) {
         as(event.userId(), () -> ledger.reverseWorkout(event.userId(), event.workoutId()));
+    }
+
+    @ApplicationModuleListener
+    void on(ReinstatementWithdrawn event) {
+        as(event.userId(), () -> ledger.reverseRestoration(event.userId(), event.workoutId()));
+    }
+
+    @ApplicationModuleListener
+    void on(WorkoutRevoked event) {
+        as(event.userId(), () -> ledger.revokeWorkout(event.userId(), event.workoutId()));
+    }
+
+    @ApplicationModuleListener
+    void on(WorkoutReinstated event) {
+        as(event.userId(), () -> ledger.reinstateWorkout(event.userId(), event.workoutId()));
     }
 
     @ApplicationModuleListener

@@ -8,10 +8,42 @@
     "url" : "/"
   } ],
   "paths" : {
-    "/api/v1/admin/integrity/holds" : {
+    "/api/v1/admin/integrity/players/{userId}" : {
       "get" : {
-        "description" : "The one that has waited longest first, 100 at most.",
-        "operationId" : "listHolds",
+        "description" : "The workouts that still stand, the latest first, 30 at most, each with what was noted about it. This is where a reviewer finds the workout whose XP to take back. A player nothing is known about has the trust score everyone starts with and no workouts.",
+        "operationId" : "getPlayerRecord",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlayerRecord"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "A player's trust score and their latest workouts",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/reviews" : {
+      "get" : {
+        "description" : "Held XP and appeals in one list, the one that has waited longest first, 100 at most. A thing joins the list a moment after it happened.",
+        "operationId" : "listReviews",
         "responses" : {
           "200" : {
             "content" : {
@@ -19,7 +51,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/Hold"
+                    "$ref" : "#/components/schemas/Review"
                   }
                 }
               }
@@ -30,17 +62,17 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Workouts whose XP waits for a review",
+        "summary" : "Everything that waits for a reviewer",
         "tags" : [ "admin" ]
       }
     },
-    "/api/v1/admin/integrity/holds/{workoutId}/decision" : {
+    "/api/v1/admin/reviews/{reviewId}/decision" : {
       "put" : {
-        "description" : "The decision is final and is stored with the reviewer. The XP follows a moment later. Sending the same decision again changes nothing; a hold that was decided otherwise, or whose workout the player deleted, answers `hold_closed`.",
-        "operationId" : "decideHold",
+        "description" : "The decision is final and is stored with the reviewer. What follows from it (XP paid, a sanction lifted) happens a moment later. Sending the same decision again changes nothing; a review that was decided otherwise, or whose subject went away, answers `review_closed`.",
+        "operationId" : "decideReview",
         "parameters" : [ {
           "in" : "path",
-          "name" : "workoutId",
+          "name" : "reviewId",
           "required" : true,
           "schema" : {
             "type" : "string",
@@ -51,7 +83,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/HoldDecision"
+                "$ref" : "#/components/schemas/ReviewDecision"
               }
             }
           },
@@ -65,7 +97,186 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Pay held XP, or turn it down",
+        "summary" : "Let it through, or turn it down",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/sanctions" : {
+      "get" : {
+        "description" : "The latest first, lifted ones included.",
+        "operationId" : "listSanctionsOfUser",
+        "parameters" : [ {
+          "description" : "The player.",
+          "in" : "query",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Sanction"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Everything that was ever done about one player",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/sanctions/{sanctionId}" : {
+      "put" : {
+        "description" : "The app chooses the id (UUIDv7), so sending this twice imposes one sanction. What the sanction means follows a moment later: the XP of the workout is taken back, or the player's next access token says that they are banned. `already_sanctioned` when the player is already excluded or banned, or the workout's XP was taken back before.",
+        "operationId" : "imposeSanction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sanctionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImposeSanctionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Sanction"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Sanction a player",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/sanctions/{sanctionId}/lifting" : {
+      "put" : {
+        "description" : "What it took is given back a moment later. An appeal that is waiting counts as granted. Lifting twice changes nothing.",
+        "operationId" : "liftSanction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sanctionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LiftSanctionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Lift a sanction",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/users" : {
+      "get" : {
+        "description" : "In the order of their names, 20 at most. An account without a username is not found this way; a review names its player by id.",
+        "operationId" : "findPlayers",
+        "parameters" : [ {
+          "description" : "How the username starts: 1 to 20 letters, digits or underscores.",
+          "in" : "query",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Player"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Find players by the start of their username",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/users/{userId}" : {
+      "get" : {
+        "operationId" : "getPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Player"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "One account, as a reviewer sees it",
         "tags" : [ "admin" ]
       }
     },
@@ -540,6 +751,133 @@
         "tags" : [ "me" ]
       }
     },
+    "/api/v1/media/videos/{videoId}" : {
+      "delete" : {
+        "description" : "`video_in_use` when a reviewer is looking at it or has accepted it: it then stays with what it is evidence for.",
+        "operationId" : "deleteVideo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "videoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Remove a video, or give up its upload",
+        "tags" : [ "media" ]
+      },
+      "get" : {
+        "description" : "For its owner, and for admins, who review it. The addresses in the answer work for a few minutes; ask again for new ones.",
+        "operationId" : "getVideo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "videoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Video"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "A video, with where to play it from",
+        "tags" : [ "media" ]
+      },
+      "put" : {
+        "description" : "The app chooses the id (UUIDv7). The answer lists the parts that are still missing, so after a lost connection the same request says where to go on. `unsupported_video` and `video_too_large` refuse the file, `too_many_videos` the day's count, and `video_mismatch` an id that was started with another file.",
+        "operationId" : "startVideoUpload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "videoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartVideoUploadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VideoUpload"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Start uploading a video, or pick the upload up again",
+        "tags" : [ "media" ]
+      }
+    },
+    "/api/v1/media/videos/{videoId}/completion" : {
+      "post" : {
+        "description" : "The video is then checked, which takes a moment: ask for it again until it is READY or FAILED. `upload_incomplete` when a part is missing; start the upload again to learn which. Saying it twice changes nothing.",
+        "operationId" : "finishVideoUpload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "videoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Video"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Say that every part was sent",
+        "tags" : [ "media" ]
+      }
+    },
     "/api/v1/meta" : {
       "get" : {
         "operationId" : "getMeta",
@@ -619,6 +957,74 @@
         } ],
         "summary" : "What finished workouts paid",
         "tags" : [ "progression" ]
+      }
+    },
+    "/api/v1/sanctions" : {
+      "get" : {
+        "description" : "The latest first, lifted ones included. Empty for nearly everyone.",
+        "operationId" : "listSanctions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Sanction"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "What was done about the player, and why",
+        "tags" : [ "sanctions" ]
+      }
+    },
+    "/api/v1/sanctions/{sanctionId}/appeal" : {
+      "put" : {
+        "description" : "Once per sanction, and only while it is in place: `already_appealed`, `sanction_lifted`. A reviewer answers it; the answer shows up on the sanction.",
+        "operationId" : "appealSanction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "sanctionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppealRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Sanction"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Appeal against a sanction",
+        "tags" : [ "sanctions" ]
       }
     },
     "/api/v1/workout-plans" : {
@@ -849,6 +1255,83 @@
   },
   "components" : {
     "schemas" : {
+      "Appeal" : {
+        "type" : "object",
+        "description" : "A player's one appeal against a sanction.",
+        "properties" : {
+          "answer" : {
+            "type" : "string",
+            "description" : "What the reviewer answered, if they wrote anything."
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Missing while the appeal is open."
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "GRANTED", "REFUSED" ]
+          },
+          "submittedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status", "submittedAt", "text" ]
+      },
+      "AppealRequest" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "description" : "What the player has to say. There is one appeal per sanction.",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "AssessedWorkout" : {
+        "type" : "object",
+        "description" : "One workout of a player, as a reviewer reads it.",
+        "properties" : {
+          "logging" : {
+            "type" : "string",
+            "enum" : [ "LIVE", "AFTERWARDS", "TOO_LATE" ]
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutNote"
+            }
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout counts as done."
+          },
+          "setCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "Only a workout that is CLEAR, FLAGGED or APPROVED was paid, and can have its XP taken back.",
+            "enum" : [ "CLEAR", "FLAGGED", "HELD", "APPROVED", "REJECTED", "REVOKED", "UNSEEN" ]
+          },
+          "volumeKg" : {
+            "type" : "number"
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "logging", "notes", "occurredAt", "setCount", "status", "volumeKg", "workoutId" ]
+      },
       "AuthResponse" : {
         "type" : "object",
         "properties" : {
@@ -972,68 +1455,42 @@
         },
         "required" : [ "equipment", "id", "kind", "maxWeightKg", "muscleGroup", "name", "retired", "skill", "slug" ]
       },
-      "Hold" : {
+      "ImposeSanctionRequest" : {
         "type" : "object",
-        "description" : "A workout whose XP waits for a reviewer.",
         "properties" : {
-          "heldSince" : {
+          "kind" : {
             "type" : "string",
-            "format" : "date-time",
-            "description" : "Since when the XP has been held."
+            "enum" : [ "XP_REVERSAL", "LEADERBOARD_EXCLUSION", "BAN" ]
           },
-          "notes" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/WorkoutNote"
-            }
-          },
-          "occurredAt" : {
+          "reason" : {
             "type" : "string",
-            "format" : "date-time",
-            "description" : "When the workout counts as done."
-          },
-          "setCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "trust" : {
-            "type" : "integer",
-            "format" : "int32",
-            "description" : "The trust score of the player, from 0 to 100. Everyone starts at 50."
+            "description" : "Why. The player reads this.",
+            "maxLength" : 500,
+            "minLength" : 0
           },
           "userId" : {
             "type" : "string",
-            "format" : "uuid"
-          },
-          "username" : {
-            "type" : "string",
-            "description" : "The name the player goes by. Missing while they have not picked one."
-          },
-          "volumeKg" : {
-            "type" : "number"
+            "format" : "uuid",
+            "description" : "The player to sanction."
           },
           "workoutId" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "description" : "The workout whose XP is taken back. Needed for XP_REVERSAL, and only for that."
           }
         },
-        "required" : [ "heldSince", "notes", "occurredAt", "setCount", "trust", "userId", "volumeKg", "workoutId" ]
+        "required" : [ "kind", "reason", "userId" ]
       },
-      "HoldDecision" : {
+      "LiftSanctionRequest" : {
         "type" : "object",
         "properties" : {
-          "approved" : {
-            "type" : "boolean",
-            "description" : "True pays the held XP, false turns it down for good."
-          },
           "note" : {
             "type" : "string",
-            "description" : "Why, for whoever looks at the hold later.",
+            "description" : "Why. If an appeal is waiting, this is the answer the player reads.",
             "maxLength" : 500,
             "minLength" : 0
           }
-        },
-        "required" : [ "approved" ]
+        }
       },
       "LoginRequest" : {
         "type" : "object",
@@ -1069,6 +1526,10 @@
       "Me" : {
         "type" : "object",
         "properties" : {
+          "banned" : {
+            "type" : "boolean",
+            "description" : "The account is banned. Only the account's own endpoints and its sanctions answer; everything else is refused with `account_banned`."
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -1106,7 +1567,7 @@
             "description" : "Missing until the user has picked one."
           }
         },
-        "required" : [ "createdAt", "hasPassword", "id", "providers", "roles" ]
+        "required" : [ "banned", "createdAt", "hasPassword", "id", "providers", "roles" ]
       },
       "MetaResponse" : {
         "type" : "object",
@@ -1187,6 +1648,50 @@
         },
         "required" : [ "exerciseId", "targetSets" ]
       },
+      "Player" : {
+        "type" : "object",
+        "description" : "An account as a reviewer sees it. It never carries an email address.",
+        "properties" : {
+          "banned" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "Missing until the user has picked one."
+          }
+        },
+        "required" : [ "banned", "createdAt", "id" ]
+      },
+      "PlayerRecord" : {
+        "type" : "object",
+        "description" : "How a player has fared with the plausibility rules.",
+        "properties" : {
+          "trust" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The trust score of the player, from 0 to 100. Everyone starts at 50."
+          },
+          "workouts" : {
+            "type" : "array",
+            "description" : "Their latest workouts that still stand, the latest first.",
+            "items" : {
+              "$ref" : "#/components/schemas/AssessedWorkout"
+            }
+          }
+        },
+        "required" : [ "trust", "workouts" ]
+      },
       "Progression" : {
         "type" : "object",
         "description" : "Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one.",
@@ -1261,6 +1766,120 @@
           }
         },
         "required" : [ "refreshToken" ]
+      },
+      "Review" : {
+        "type" : "object",
+        "description" : "One thing that waits for a reviewer to decide.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction.",
+            "enum" : [ "HELD_XP", "APPEAL" ]
+          },
+          "notes" : {
+            "type" : "array",
+            "description" : "What is known about it, each a sentence to show as it is.",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the thing happened. Missing when it has no one moment."
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Since when it has been waiting."
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workout, or the sanction, depending on `kind`."
+          },
+          "summary" : {
+            "type" : "string",
+            "description" : "What it is, in a sentence to show as it is."
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The player it is about."
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "The name the player goes by. Missing while they have not picked one."
+          },
+          "videoId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The video that goes with it, to ask the media endpoints for. Missing without one."
+          }
+        },
+        "required" : [ "id", "kind", "notes", "openedAt", "subjectId", "summary", "userId" ]
+      },
+      "ReviewDecision" : {
+        "type" : "object",
+        "properties" : {
+          "approved" : {
+            "type" : "boolean",
+            "description" : "True lets it through, false turns it down. Either way it is final."
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "Why. For an appeal this is the answer the player reads; otherwise it is for whoever looks at the review later.",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "approved" ]
+      },
+      "Sanction" : {
+        "type" : "object",
+        "description" : "Something a reviewer did about a player, and what became of it.",
+        "properties" : {
+          "appeal" : {
+            "$ref" : "#/components/schemas/Appeal",
+            "description" : "The player's appeal. Missing while they have not appealed."
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "imposedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "XP_REVERSAL: the XP of `workoutId` was taken back. LEADERBOARD_EXCLUSION: the player is left out of leaderboards. BAN: the account can only read its sanctions and appeal.",
+            "enum" : [ "XP_REVERSAL", "LEADERBOARD_EXCLUSION", "BAN" ]
+          },
+          "liftedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Since when it no longer applies. Missing while it is in place."
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "Why, in the reviewer's words."
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workout whose XP was taken back. Only with XP_REVERSAL."
+          }
+        },
+        "required" : [ "id", "imposedAt", "kind", "reason", "userId" ]
       },
       "SaveWorkoutPlanRequest" : {
         "type" : "object",
@@ -1444,6 +2063,28 @@
         },
         "required" : [ "idToken" ]
       },
+      "StartVideoUploadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string",
+            "description" : "The media type of the file, e.g. video/mp4.",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "The size of the whole file.",
+            "minimum" : 1
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "CAMERA", "LIBRARY" ]
+          }
+        },
+        "required" : [ "contentType", "sizeBytes", "source" ]
+      },
       "UpdateProfileRequest" : {
         "type" : "object",
         "description" : "Fields left out stay as they are.",
@@ -1458,6 +2099,109 @@
             "pattern" : "[A-Za-z0-9_]{3,20}"
           }
         }
+      },
+      "Video" : {
+        "type" : "object",
+        "description" : "A video a player uploaded, and where it stands.",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Known once it is checked."
+          },
+          "height" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "playbackUrl" : {
+            "type" : "string",
+            "format" : "uri",
+            "description" : "Where to play it from, for a few minutes. Missing while there is nothing to play."
+          },
+          "posterUrl" : {
+            "type" : "string",
+            "format" : "uri",
+            "description" : "One frame of it as a picture, for a few minutes. Missing when there is none."
+          },
+          "problem" : {
+            "type" : "string",
+            "description" : "Why the check refused it, as a sentence to show. Only with FAILED."
+          },
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the file says it was recorded. Missing when it does not say."
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "source" : {
+            "type" : "string",
+            "description" : "Whether the phone recorded it for this upload or picked it from its videos.",
+            "enum" : [ "CAMERA", "LIBRARY" ]
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "UPLOADING: parts are still missing. UPLOADED, CHECKING: it is whole and being checked; ask again shortly. READY: it can be played. FAILED: the check refused it, `problem` says why. APPROVED, REJECTED: what a reviewer decided about it.",
+            "enum" : [ "UPLOADING", "UPLOADED", "CHECKING", "READY", "FAILED", "APPROVED", "REJECTED" ]
+          },
+          "underReview" : {
+            "type" : "boolean",
+            "description" : "A reviewer is looking at it. It cannot be deleted meanwhile."
+          },
+          "width" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "As it is shown. Known once it is checked."
+          }
+        },
+        "required" : [ "createdAt", "id", "sizeBytes", "source", "status", "underReview" ]
+      },
+      "VideoPart" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Counted from 1: part n is the bytes from (n-1) x partSize."
+          },
+          "url" : {
+            "type" : "string",
+            "format" : "uri",
+            "description" : "Where to PUT it. The address works for a couple of hours."
+          }
+        },
+        "required" : [ "number", "url" ]
+      },
+      "VideoUpload" : {
+        "type" : "object",
+        "description" : "How to send the file: cut it into parts of `partSize` bytes (the last one is what is left) and PUT each missing part, as it is and without credentials, to its address.",
+        "properties" : {
+          "partSize" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "parts" : {
+            "type" : "array",
+            "description" : "The parts the store does not have yet. Empty when all are there.",
+            "items" : {
+              "$ref" : "#/components/schemas/VideoPart"
+            }
+          },
+          "video" : {
+            "$ref" : "#/components/schemas/Video"
+          }
+        },
+        "required" : [ "partSize", "parts", "video" ]
       },
       "Workout" : {
         "type" : "object",
@@ -1516,8 +2260,8 @@
           },
           "status" : {
             "type" : "string",
-            "description" : "CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the XP waits for a review. APPROVED, REJECTED: what the review decided.",
-            "enum" : [ "CLEAR", "FLAGGED", "HELD", "APPROVED", "REJECTED", "UNSEEN" ]
+            "description" : "CLEAR: nothing noted. FLAGGED: something noted, paid all the same. HELD: the XP waits for a review. APPROVED, REJECTED: what the review decided. REVOKED: the workout was paid and a reviewer took the XP back; the player's sanctions say why.",
+            "enum" : [ "CLEAR", "FLAGGED", "HELD", "APPROVED", "REJECTED", "REVOKED", "UNSEEN" ]
           },
           "workoutId" : {
             "type" : "string",

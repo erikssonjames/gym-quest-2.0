@@ -91,6 +91,45 @@ gymquest:
     retry-after: 1m
     # After this long it is no longer retried. It stays in event_publication for someone to look at.
     give-up-after: 1d
+  media:
+    # Where videos are kept: an S3-compatible store. Cloudflare R2 in production, where the endpoint
+    # is https://<account id>.r2.cloudflarestorage.com and the keys are an R2 API token; S3Mock from
+    # docker compose on a developer machine, which takes any keys.
+    storage:
+      endpoint: ${MEDIA_S3_ENDPOINT:http://localhost:9090}
+      # Where phones and browsers reach the same store. Upload and playback addresses are signed
+      # for it. It only differs from the endpoint in development, when a phone on the local
+      # network cannot use "localhost".
+      public-endpoint: ${MEDIA_S3_PUBLIC_ENDPOINT:${MEDIA_S3_ENDPOINT:http://localhost:9090}}
+      bucket: ${MEDIA_S3_BUCKET:gymquest-media}
+      access-key: ${MEDIA_S3_ACCESS_KEY:local}
+      secret-key: ${MEDIA_S3_SECRET_KEY:local}
+    # What a phone may upload as a video. The check looks into the file itself afterwards.
+    video-content-types: video/mp4,video/quicktime,video/webm
+    max-video-size: 400MB
+    max-video-duration: 3m
+    # A video is uploaded in parts of this size, so a lost connection costs one part. R2 wants at
+    # least 5 MiB, and every part but the last the same size.
+    part-size: 8MB
+    # How many videos one player can start uploading within a day.
+    daily-videos: 10
+    # How long an address for uploading one part works, and one for playing a video.
+    upload-url-ttl: 2h
+    playback-url-ttl: 15m
+    # An upload that is not finished after this long is given up and its parts removed.
+    upload-window: 24h
+    # A video that was checked and then not handed in for anything is removed after this long.
+    unused-retention: 24h
+    # A video a reviewer turned down is kept this long, for a second look or an appeal.
+    rejected-retention: 30d
+    # A check that fails for a reason of its own is tried this often before the video is given up.
+    max-check-attempts: 3
+    # How long ffprobe or ffmpeg may take over one file.
+    check-timeout: 2m
+    # The programs the check runs. The container image has them; a developer machine needs ffmpeg
+    # installed, or these pointing at it.
+    ffprobe: ${FFPROBE:ffprobe}
+    ffmpeg: ${FFMPEG:ffmpeg}
   training:
     # A workout that was started but never finished, and not heard from for this long, is removed.
     # The phone still has its own copy and sends it again if the player picks it back up.

@@ -227,7 +227,8 @@ class AuthService {
                 && user.grant(Role.ADMIN, clock.instant())) {
             log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("admin role granted from configuration");
         }
-        AccessToken access = accessTokens.issue(user.getId(), issued.session().getId(), user.getRoles());
+        AccessToken access =
+                accessTokens.issue(user.getId(), issued.session().getId(), user.getRoles(), user.isBanned());
         return new AuthResponse(
                 access.value(), access.expiresAt(), issued.refreshToken(), me(user), restored);
     }
@@ -246,6 +247,7 @@ class AuthService {
                 user.getRoles().stream().sorted().toList(),
                 user.hasPassword(),
                 providers,
+                user.isBanned(),
                 user.getCreatedAt());
     }
 

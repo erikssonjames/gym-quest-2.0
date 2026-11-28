@@ -39,6 +39,11 @@ public class WorkoutAssessment extends AssignedIdEntity {
     private Instant reviewedAt;
     private String reviewNote;
 
+    @Enumerated(EnumType.STRING)
+    private AssessmentStatus revokedFrom;
+
+    private Instant revocationLiftedAt;
+
     protected WorkoutAssessment() {}
 
     /**
@@ -91,7 +96,45 @@ public class WorkoutAssessment extends AssignedIdEntity {
         this.reviewNote = note;
     }
 
+    /**
+     * A reviewer took the XP of this workout back. Only a workout that was paid and still stands
+     * can be revoked, and only if the sanction was not lifted before it got here. Returns whether
+     * it was.
+     */
+    public boolean revoke() {
+        if (deletedAt != null || revocationLiftedAt != null || !AssessmentStatus.COUNTED.contains(status)) {
+            return false;
+        }
+        revokedFrom = status;
+        status = AssessmentStatus.REVOKED;
+        return true;
+    }
+
+    /**
+     * The sanction that took the XP back was lifted: the workout is what it was before. From now
+     * on it cannot be revoked, also not by the sanction itself arriving late. Returns whether the
+     * XP is to be given back, which it is not for a workout the player deleted in the meantime.
+     */
+    public boolean reinstate(Instant now) {
+        boolean revoked = status == AssessmentStatus.REVOKED;
+        if (revocationLiftedAt == null) {
+            revocationLiftedAt = now;
+        }
+        if (!revoked) {
+            return false;
+        }
+        status = revokedFrom;
+        revokedFrom = null;
+        return deletedAt == null;
+    }
+
+    /** A sanction took this workout's XP back and was lifted again. */
+    public boolean wasReinstated() {
+        return revocationLiftedAt != null;
+    }
+
     /** Held, and still there for a reviewer to decide. */
+
     public boolean isOpenHold() {
         return status == AssessmentStatus.HELD && deletedAt == null;
     }

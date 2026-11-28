@@ -1,26 +1,33 @@
 package com.gymquest.integrity.assessment;
 
-import com.gymquest.identity.UserDirectory;
 import com.gymquest.integrity.Logging;
+import com.gymquest.integrity.ReinstatementWithdrawn;
 import com.gymquest.integrity.WorkoutAssessed;
+import com.gymquest.integrity.WorkoutReinstated;
 import com.gymquest.integrity.WorkoutReviewed;
+import com.gymquest.integrity.WorkoutRevoked;
 import com.gymquest.integrity.assessment.Plausibility.Baseline;
 import com.gymquest.integrity.assessment.Plausibility.History;
 import com.gymquest.integrity.assessment.WorkoutAssessmentRepository.VolumeHistory;
 import com.gymquest.integrity.rules.IntegrityRules;
 import com.gymquest.integrity.rules.IntegrityRulesInForce;
-import com.gymquest.platform.ApiException;
+import com.gymquest.moderation.ReviewKind;
+import com.gymquest.moderation.ReviewRequested;
+import com.gymquest.moderation.ReviewWithdrawn;
 import com.gymquest.platform.IdLocks;
 import com.gymquest.platform.Ids;
 import com.gymquest.training.LoggedSet;
 import com.gymquest.training.WorkoutFinished;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -30,22 +37,23 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What integrity knows about workouts: every finished workout is assessed once, the assessment is
- * kept, and progression is told what to pay on. A workout whose XP is held waits here for a
- * reviewer. Everything that reacts to an event can be asked twice and does nothing the second time.
+ * kept, and progression is told what to pay on. A workout whose XP is held is handed to the review
+ * queue, and what the reviewer decides comes back here. Everything that reacts to an event can be
+ * asked twice and does nothing the second time.
+
  */
 @Service
 public class Assessments {
 
     private static final Logger log = LoggerFactory.getLogger(Assessments.class);
 
-    /** As many open holds as one answer lists. */
-    static final int MAX_HOLDS = 100;
+    /** As many of a player's workouts as their record lists. */
+    static final int MAX_LISTED = 30;
 
     /** One flag, as the player and a reviewer read it. */
     public record Note(FlagRule rule, Severity severity, String message) {}
@@ -53,28 +61,28 @@ public class Assessments {
     /** What the rules made of one workout, for its player. */
     public record Check(UUID workoutId, AssessmentStatus status, Logging logging, List<Note> notes) {}
 
-    /**
-     * A workout whose XP waits for a reviewer.
-     *
-     * @param username the name its player goes by, or null if they have not picked one
-     * @param trust the trust score of its player
-     */
-    public record Hold(
+    /** One assessed workout, as a reviewer reads it in its player's record. */
+    public record Assessed(
             UUID workoutId,
-            UUID userId,
-            String username,
             Instant occurredAt,
-            Instant assessedAt,
             int setCount,
             BigDecimal volumeKg,
-            int trust,
+            AssessmentStatus status,
+            Logging logging,
             List<Note> notes) {}
+
+    /**
+     * How a player has fared with the plausibility rules, for a reviewer.
+     *
+     * @param trust their trust score
+     * @param workouts their latest workouts that still stand, the latest first
+     */
+    public record PlayerRecord(int trust, List<Assessed> workouts) {}
 
     private final WorkoutAssessmentRepository assessments;
     private final FlagRepository flags;
     private final ExerciseRecordRepository records;
     private final IntegrityRulesInForce rules;
-    private final UserDirectory users;
     private final IdLocks locks;
     private final ApplicationEventPublisher publisher;
     private final Clock clock;
@@ -84,7 +92,6 @@ public class Assessments {
             FlagRepository flags,
             ExerciseRecordRepository records,
             IntegrityRulesInForce rules,
-            UserDirectory users,
             IdLocks locks,
             ApplicationEventPublisher publisher,
             Clock clock) {
@@ -92,7 +99,6 @@ public class Assessments {
         this.flags = flags;
         this.records = records;
         this.rules = rules;
-        this.users = users;
         this.locks = locks;
         this.publisher = publisher;
         this.clock = clock;
@@ -156,6 +162,24 @@ public class Assessments {
                 result.logging(),
                 result.held(),
                 result.sets()));
+        if (result.held()) {
+            // Held XP waits in the review queue. The queue only has these sentences to show.
+            List<String> notes = new ArrayList<>(
+                    result.findings().stream().map(Plausibility.Finding::message).toList());
+            notes.add("Trust score of the player: %d of 100."
+                    .formatted(Trust.score(current.rules().trust(), assessments.tally(workout.userId()))));
+            publisher.publishEvent(new ReviewRequested(
+                    ReviewKind.HELD_XP,
+                    workout.workoutId(),
+                    workout.userId(),
+                    result.occurredAt(),
+                    "A session of %s, %s kg in all. Its XP is held."
+                            .formatted(
+                                    workout.sets().size() == 1 ? "1 set" : workout.sets().size() + " sets",
+                                    NumberFormat.getIntegerInstance(Locale.ENGLISH).format(result.volumeKg())),
+                    notes,
+                    null));
+        }
         log.atInfo()
                 .addKeyValue("workoutId", workout.workoutId())
                 .addKeyValue("status", status)
@@ -180,8 +204,49 @@ public class Assessments {
             assessments.save(WorkoutAssessment.unseen(workoutId, userId, rules.get().version(), now));
             return;
         }
+        if (known.get().isOpenHold()) {
+            // There is nothing left for a reviewer to decide.
+            publisher.publishEvent(new ReviewWithdrawn(ReviewKind.HELD_XP, workoutId, userId));
+        }
+        if (known.get().wasReinstated()) {
+            // It got its XP back from a lifted sanction, under a source the deletion does not reach.
+            publisher.publishEvent(new ReinstatementWithdrawn(workoutId, userId));
+        }
         known.get().markDeleted(now);
         records.deleteByWorkoutId(workoutId);
+    }
+
+    /**
+     * A reviewer took back the XP of a workout that was paid. It stops counting as its player's
+     * history, and progression is told to take the XP back. A workout that is gone, held, or
+     * somebody else's is left alone: there is nothing paid to take back.
+     */
+    @Transactional
+    public void revoke(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        Optional<WorkoutAssessment> known =
+                assessments.findById(workoutId).filter(assessment -> assessment.getUserId().equals(userId));
+        if (known.isEmpty() || !known.get().revoke()) {
+            log.atWarn().addKeyValue("workoutId", workoutId).log("no paid workout to take XP back from");
+            return;
+        }
+        publisher.publishEvent(new WorkoutRevoked(workoutId, userId));
+        log.atInfo().addKeyValue("workoutId", workoutId).log("workout revoked");
+    }
+
+    /**
+     * The sanction that took a workout's XP back was lifted. The workout counts again, and
+     * progression is told to give the XP back, unless the player deleted the workout meanwhile.
+     */
+    @Transactional
+    public void reinstate(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        Optional<WorkoutAssessment> known =
+                assessments.findById(workoutId).filter(assessment -> assessment.getUserId().equals(userId));
+        if (known.isPresent() && known.get().reinstate(clock.instant())) {
+            publisher.publishEvent(new WorkoutReinstated(workoutId, userId));
+            log.atInfo().addKeyValue("workoutId", workoutId).log("workout reinstated");
+        }
     }
 
     /** Removes everything integrity holds for a user, when their account is erased. */
@@ -207,58 +272,43 @@ public class Assessments {
                         notesOf(Set.of(workoutId)).getOrDefault(workoutId, List.of())));
     }
 
-    /** The workouts whose XP waits for a reviewer, the one that has waited longest first. */
+    /** How a player has fared with the plausibility rules: their trust score and their latest workouts. */
     @Transactional(readOnly = true)
-    public List<Hold> openHolds() {
-        List<WorkoutAssessment> open = assessments.findOpenHolds(Limit.of(MAX_HOLDS));
+    public PlayerRecord recordOf(UUID userId) {
+        List<WorkoutAssessment> latest = assessments.findLatestOf(userId, Limit.of(MAX_LISTED));
         Map<UUID, List<Note>> notes =
-                notesOf(open.stream().map(WorkoutAssessment::getId).toList());
-        Map<UUID, String> usernames = users.usernamesOf(
-                open.stream().map(WorkoutAssessment::getUserId).collect(Collectors.toSet()));
-        IntegrityRules.Trust trust = rules.get().rules().trust();
-        return open.stream()
-                .map(assessment -> new Hold(
-                        assessment.getId(),
-                        assessment.getUserId(),
-                        usernames.get(assessment.getUserId()),
-                        assessment.getOccurredAt(),
-                        assessment.getAssessedAt(),
-                        assessment.getSetCount(),
-                        assessment.getVolumeKg(),
-                        Trust.score(trust, assessments.tally(assessment.getUserId())),
-                        notes.getOrDefault(assessment.getId(), List.of())))
-                .toList();
+                notesOf(latest.stream().map(WorkoutAssessment::getId).toList());
+        return new PlayerRecord(
+                Trust.score(rules.get().rules().trust(), assessments.tally(userId)),
+                latest.stream()
+                        .map(assessment -> new Assessed(
+                                assessment.getId(),
+                                assessment.getOccurredAt(),
+                                assessment.getSetCount(),
+                                assessment.getVolumeKg(),
+                                assessment.getStatus(),
+                                assessment.getLogging(),
+                                notes.getOrDefault(assessment.getId(), List.of())))
+                        .toList());
     }
 
     /**
-     * Records a reviewer's decision about held XP and tells progression. Deciding the same way
-     * twice is fine; a hold that was decided otherwise, or whose workout is gone, is closed.
+     * A reviewer decided about held XP in the review queue. The decision is kept with the
+     * assessment and progression is told. A hold that is no longer open is left alone: the
+     * decision was heard before, or the player deleted the workout while it was on its way.
      */
     @Transactional
-    public void decide(UUID reviewer, UUID workoutId, boolean approved, String note) {
-        UUID userId = assessments.findUserIdOf(workoutId).orElseThrow(Assessments::noSuchHold);
+    public void review(UUID userId, UUID workoutId, boolean approved, UUID reviewer, String note) {
         // The player may be deleting the workout at this moment.
         locks.lock(userId);
-        WorkoutAssessment assessment = assessments.findById(workoutId).orElseThrow(Assessments::noSuchHold);
-
-        AssessmentStatus decided = approved ? AssessmentStatus.APPROVED : AssessmentStatus.REJECTED;
-        if (assessment.getStatus() == decided && !assessment.isDeleted()) {
+        Optional<WorkoutAssessment> held = assessments.findById(workoutId).filter(WorkoutAssessment::isOpenHold);
+        if (held.isEmpty()) {
             return;
         }
-        if (assessment.getStatus() == AssessmentStatus.UNSEEN
-                || assessment.getStatus() == AssessmentStatus.CLEAR
-                || assessment.getStatus() == AssessmentStatus.FLAGGED) {
-            throw noSuchHold();
-        }
-        if (!assessment.isOpenHold()) {
-            throw new ApiException(HttpStatus.CONFLICT, "hold_closed", "That hold is no longer open.");
-        }
-
-        assessment.review(approved, reviewer, note == null || note.isBlank() ? null : note.strip(), clock.instant());
+        held.get().review(approved, reviewer, note, clock.instant());
         publisher.publishEvent(new WorkoutReviewed(workoutId, userId, approved));
         log.atInfo()
                 .addKeyValue("workoutId", workoutId)
-                .addKeyValue("heldUserId", userId)
                 .addKeyValue("approved", approved)
                 .log("hold decided");
     }
@@ -291,9 +341,5 @@ public class Assessments {
                         Collectors.mapping(
                                 flag -> new Note(flag.getRule(), flag.getSeverity(), flag.getMessage()),
                                 Collectors.toList())));
-    }
-
-    private static ApiException noSuchHold() {
-        return new ApiException(HttpStatus.NOT_FOUND, "hold_not_found", "No XP is held for that workout.");
     }
 }

@@ -2,6 +2,7 @@ package com.gymquest.identity.session;
 
 import com.gymquest.identity.CurrentUser;
 import com.gymquest.identity.Role;
+import com.gymquest.platform.ApiException;
 import com.gymquest.platform.LogKeys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -14,6 +15,7 @@ import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -34,7 +36,8 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Who may call what. Everything needs a valid access token unless it is listed as public here;
- * /api/v1/admin additionally needs the admin role.
+ * /api/v1/admin additionally needs the admin role. A banned account is let in to its own pages and
+ * its sanctions, and nowhere else.
  */
 @Configuration
 class SecurityConfig {
@@ -43,6 +46,12 @@ class SecurityConfig {
         "/api/v1/meta", "/api/v1/auth/**", "/actuator/health", "/actuator/health/**", "/actuator/info", "/v3/api-docs",
         "/v3/api-docs/**", "/error",
     };
+
+    /**
+     * What a banned account can still reach: its own account, so that it can sign out, change its
+     * password or delete itself, and its sanctions, so that it can read why and appeal.
+     */
+    private static final String[] OPEN_TO_BANNED = {"/api/v1/me", "/api/v1/sanctions"};
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -72,6 +81,7 @@ class SecurityConfig {
                 .exceptionHandling(handling ->
                         handling.authenticationEntryPoint(unauthenticated).accessDeniedHandler(forbidden))
                 .addFilterAfter(new SignedInLogContextFilter(), BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new BannedAccountFilter(exceptionResolver), SignedInLogContextFilter.class)
                 .build();
     }
 
@@ -86,17 +96,19 @@ class SecurityConfig {
         List<SimpleGrantedAuthority> authorities = user.roles().stream()
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
                 .toList();
-        return new SignedIn(user, authorities);
+        return new SignedIn(user, AccessTokens.isBanned(jwt), authorities);
     }
 
     /** A request that carried a valid access token. Its principal is the {@link CurrentUser}. */
     private static final class SignedIn extends AbstractAuthenticationToken {
 
         private final CurrentUser user;
+        private final boolean banned;
 
-        SignedIn(CurrentUser user, Collection<? extends GrantedAuthority> authorities) {
+        SignedIn(CurrentUser user, boolean banned, Collection<? extends GrantedAuthority> authorities) {
             super(authorities);
             this.user = user;
+            this.banned = banned;
             setAuthenticated(true);
         }
 
@@ -113,6 +125,52 @@ class SecurityConfig {
         @Override
         public String getName() {
             return user.userId().toString();
+        }
+    }
+
+    /**
+     * Refuses a banned account everything but {@link #OPEN_TO_BANNED} and what is public anyway.
+     * The refusal carries a code of its own, so the app can show the ban and not a plain error.
+     */
+    private static final class BannedAccountFilter extends OncePerRequestFilter {
+
+        private final HandlerExceptionResolver exceptionResolver;
+
+        BannedAccountFilter(HandlerExceptionResolver exceptionResolver) {
+            this.exceptionResolver = exceptionResolver;
+        }
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                throws ServletException, IOException {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication instanceof SignedIn signedIn && signedIn.banned && !openToBanned(request)) {
+                exceptionResolver.resolveException(
+                        request,
+                        response,
+                        null,
+                        new ApiException(
+                                HttpStatus.FORBIDDEN, "account_banned", "This account is banned. You can appeal in the app."));
+                return;
+            }
+            chain.doFilter(request, response);
+        }
+
+        private static boolean openToBanned(HttpServletRequest request) {
+            String path = request.getRequestURI();
+            for (String open : OPEN_TO_BANNED) {
+                if (path.equals(open) || path.startsWith(open + "/")) {
+                    return true;
+                }
+            }
+            for (String open : PUBLIC) {
+                boolean subtree = open.endsWith("/**");
+                String prefix = subtree ? open.substring(0, open.length() - 3) : open;
+                if (path.equals(prefix) || (subtree && path.startsWith(prefix + "/"))) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 
