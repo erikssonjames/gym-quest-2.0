@@ -16,13 +16,23 @@ type ListRowProps = {
   trailing?: React.ReactNode;
   /** Makes the whole row open another screen. It then ends in a chevron unless `trailing` is set. */
   href?: Href;
+  /** Makes the whole row a button, for a list to pick from. Not together with `href`. */
+  onPress?: () => void;
 };
 
 /**
  * One line of a list card: an icon tile, a title, a line of metadata and one thing on the right.
  * At least 64px tall. Rows share a `Card size="flush"` and are split by `Divider`s.
  */
-function ListRow({ leading, title, subtitle, children, trailing, href }: ListRowProps) {
+function ListRow({
+  leading,
+  title,
+  subtitle,
+  children,
+  trailing,
+  href,
+  onPress,
+}: ListRowProps) {
   const row = (
     <View className="min-h-16 flex-row items-center gap-3 px-4 py-3">
       {leading}
@@ -37,6 +47,13 @@ function ListRow({ leading, title, subtitle, children, trailing, href }: ListRow
     </View>
   );
 
+  if (onPress) {
+    return (
+      <Pressable accessibilityRole="button" onPress={onPress} className="active:opacity-80">
+        {row}
+      </Pressable>
+    );
+  }
   if (!href) {
     return row;
   }

@@ -30,6 +30,44 @@ export function formatKg(kg: number): string {
   return `${formatNumber(kg)} kg`;
 }
 
+/** The weight of one set, which can have a fraction: `62.5 kg`. */
+export function formatWeight(kg: number): string {
+  const rounded = Math.round(kg * 100) / 100;
+  const whole = Math.trunc(rounded);
+  const fraction = Math.abs(rounded - whole);
+  const decimals = fraction === 0 ? '' : fraction.toFixed(2).slice(1).replace(/0+$/, '');
+  return `${formatNumber(whole)}${decimals} kg`;
+}
+
+/**
+ * A length of time from seconds, in its two largest units: `45 s`, `1 min 30 s`, `52 min`,
+ * `1 h 12 min`.
+ */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = total % 60;
+  if (hours > 0) {
+    return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
+  }
+  if (minutes > 0) {
+    return rest > 0 ? `${minutes} min ${rest} s` : `${minutes} min`;
+  }
+  return `${rest} s`;
+}
+
+/** A count with its noun: `1 set`, `6 sets`. */
+export function formatCount(count: number, singular: string, plural: string = `${singular}s`): string {
+  return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
+}
+
+/** A time of day on the 24-hour clock: `18:05`. Takes a `Date` or an ISO timestamp. */
+export function formatTime(value: Date | string): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+}
+
 /** A day and month: `24 Nov`. */
 export function formatDate(date: Date): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;

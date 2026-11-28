@@ -1,13 +1,23 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { acknowledgeRestored, useSession } from '@/auth/session';
-import { formatLongDate } from '@/lib/format';
+import { formatCount, formatLongDate, formatTime, joinMeta } from '@/lib/format';
+import { useSessions } from '@/training/sessions';
+import { startWorkout, useTraining } from '@/training/store';
+import type { LocalWorkout } from '@/training/workout';
 import { iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
+import { Divider } from '@/ui/divider';
+import { ErrorNotice } from '@/ui/error-notice';
+import { ListRow } from '@/ui/list-row';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
-import { EmptyState } from '@/ui/states';
+import { SessionList } from '@/ui/session-list';
 import { Text } from '@/ui/text';
+
+/** How many finished workouts Train shows before pointing at the full list. */
+const RECENT = 5;
 
 /**
  * Train: where a workout starts. The order is fixed by the design system: header with the date and
@@ -17,6 +27,9 @@ import { Text } from '@/ui/text';
  */
 export default function TrainScreen() {
   const session = useSession();
+  const training = useTraining();
+  const { sessions, history } = useSessions();
+  const hasMore = sessions.length > RECENT || history.hasNextPage;
 
   return (
     <Screen>
@@ -37,21 +50,63 @@ export default function TrainScreen() {
         </Card>
       )}
 
-      {/* Disabled until workouts can be logged. */}
-      <Button isDisabled>
-        <ButtonIcon as={iconFor('train')} />
-        <ButtonText>Start workout</ButtonText>
-      </Button>
+      {training.active ? (
+        <WorkoutInProgress workout={training.active} />
+      ) : (
+        <Button
+          isDisabled={!training.loaded}
+          onPress={() => {
+            if (startWorkout()) {
+              router.push('/session');
+            }
+          }}>
+          <ButtonIcon as={iconFor('train')} />
+          <ButtonText>Start workout</ButtonText>
+        </Button>
+      )}
 
       <Section label="Recent sessions">
-        <Card size="flush">
-          <EmptyState
-            icon="session"
-            title="No sessions yet"
-            line="Workouts you finish show up here."
-          />
-        </Card>
+        {/* A failed refresh is only worth mentioning when there is nothing older to show. */}
+        <ErrorNotice error={sessions.length === 0 ? history.error : undefined} />
+        {!(sessions.length === 0 && history.isError) && (
+          <Card size="flush">
+            <SessionList sessions={sessions.slice(0, RECENT)} loading={history.isPending}>
+              {hasMore && (
+                <>
+                  <Divider />
+                  <ListRow href="/history" title="All sessions" />
+                </>
+              )}
+            </SessionList>
+          </Card>
+        )}
       </Section>
     </Screen>
+  );
+}
+
+/** The workout being logged, with the way back into it. Takes the place of `Start workout`. */
+function WorkoutInProgress({ workout }: { workout: LocalWorkout }) {
+  return (
+    <Card>
+      <View className="flex-row items-center gap-3">
+        <IconTile name="session" tone="primary" />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="strong" numberOfLines={1}>
+            {workout.name ?? 'Freestyle session'}
+          </Text>
+          <Text variant="muted">
+            {joinMeta(
+              `Started ${formatTime(workout.startedAt)}`,
+              formatCount(workout.sets.length, 'set')
+            )}
+          </Text>
+        </View>
+      </View>
+      <Button onPress={() => router.push('/session')}>
+        <ButtonIcon as={iconFor('train')} />
+        <ButtonText>Continue workout</ButtonText>
+      </Button>
+    </Card>
   );
 }

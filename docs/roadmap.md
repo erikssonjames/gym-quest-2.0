@@ -12,7 +12,7 @@ Status values: `not started`, `in progress`, `done`.
 | 1.1 | Design system foundations | The GymQuest design system in code: tokens for light and dark, gluestack-ui components, the code input, polished sign-in screens | 1 | done, except a run on a real phone |
 | 1.2 | Email that arrives and looks right | A designed HTML email and a sender that is not `no-reply` | 1 | done, except where it lands (see below) |
 | 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | done, except a run on a real phone (see below) |
-| 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | not started |
+| 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | done, except a run on a real phone (see below) |
 | 4 | Progression: XP, levels, ranks | XP ledger, uncapped RuneScape-style curve, rank tiers, level-up moments, balancing simulator | 3 | not started |
 | 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | not started |
 | 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | not started |
@@ -99,8 +99,46 @@ Left:
 - **A run on a real phone**, shared with step 1.1. New here and unseen outside the browser: the tab
   bar above the home indicator, the glow (a `boxShadow`), the haptic, and the icon and splash, which
   need a build (`ios.icon` is an Icon Composer document written by hand).
-- **Nothing shows the game components to a player yet.** Section 3 brings sessions to `Train`,
-  section 4 the level card and the level-up screen, section 7 quests and badges.
+- **The game components a player sees so far** are the session rows on `Train`, since section 3.
+  Section 4 brings the level card and the level-up screen, section 7 quests and badges.
+
+## Section 3: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **The exercise catalog.** 72 exercises of three kinds: weights (weight and reps), bodyweight
+  (reps, with added weight if any) and holds (seconds). It is data in the `exercise` table, seeded
+  and changed by migrations, served by `GET /api/v1/exercises` and kept on the phone.
+- **Planned workouts.** A name and a list of exercises with target sets and reps or seconds, made
+  and edited on the `Workouts` tab. The phone names them (UUIDv7) and saving is a repeatable `PUT`.
+- **Logging.** `Start workout` on `Train` starts a freestyle session, a plan starts one with its
+  exercises lined up. Sets are logged one by one, each field starting from the set before. The
+  workout lives on the phone and is sent to the backend as a whole after every change
+  ([decision 14](decisions/0014-a-workout-syncs-as-a-whole.md)), so it can be logged and finished
+  without a connection and catches up by itself.
+- **History.** `Train` shows the latest sessions, `All sessions` the rest a page at a time, and a
+  session opens to its totals and sets. A session the backend does not have yet is listed at once,
+  marked `Not synced`.
+- **The app opens offline.** The account, the catalog, the plans and the history are kept on the
+  phone (TanStack Query's persisted cache).
+- **The outbox.** Training erases a purged account's data on `AccountPurged`, the first event
+  handled across modules ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
+  `WorkoutFinished` is published for section 4 to listen to.
+
+Left, or left out on purpose:
+
+- **A run on a real phone**, shared with sections 1.1 and 2. New here: AsyncStorage outside the
+  browser, the number keyboards on the set fields, and logging with the phone really offline (in the
+  browser it was tried by stopping the backend).
+- **A finished workout cannot be edited or deleted.** It is final on the backend. Section 4 decides
+  how to undo one, because by then it has paid XP.
+- **Saving a plan needs a connection.** Plans can be read and started offline, not changed.
+- **No exercises of the player's own, and no admin screen for the catalog.** The catalog changes by
+  migration. Custom exercises raise questions for integrity (bounds) and records (comparability).
+- **Only kilograms.** Pounds are a display setting for later; the backend stores kg.
+- **Per-exercise bounds** are section 5's. The API only refuses nonsense (more than 1,000 reps,
+  1,000 kg or a day).
+- **Exercises in a plan cannot be reordered**, only removed and added again.
 
 ## Notes that shape specific sections
 
@@ -127,7 +165,12 @@ event model allows write-time fan-out later.
   ([decision 9](decisions/0009-jpa-for-persistence.md)). Account deletion has a 30-day grace period
   ([decision 11](decisions/0011-account-deletion-grace-period.md)). An account is only created once its
   email address is proven ([decision 12](decisions/0012-sign-up-needs-the-emailed-code.md)).
-- **3 / 4** — The first cross-module event adds the outbox table (Spring Modulith event publication registry).
+- **3** — Settled. Events between modules go through the outbox
+  ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)). A workout belongs to the
+  phone until it is finished and is sent as a whole
+  ([decision 14](decisions/0014-a-workout-syncs-as-a-whole.md)).
+- **4** — What undoes a finished workout (edit, delete), and what that does to the XP it paid.
+  Whether a listener that fails is retried before the next restart, now that XP will depend on one.
 - **4** — One overall level, or RuneScape-style skills (Push, Pull, Legs, Core, Balance…) plus a total
   level? Leaning towards skills + total, because it gives quests natural prerequisites.
 - **4 / 5** — Does the absolute daily cap cover everything, or only self-reported workout XP, with

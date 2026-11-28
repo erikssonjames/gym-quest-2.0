@@ -5,6 +5,7 @@ import {
   CircleArrowUp,
   CircleCheck,
   ClipboardList,
+  CloudOff,
   Dumbbell,
   Eye,
   EyeOff,
@@ -14,14 +15,21 @@ import {
   LayoutGrid,
   LogOut,
   Mail,
+  Minus,
   Monitor,
+  Pencil,
+  PersonStanding,
+  Plus,
   Repeat,
+  Search,
   Server,
   Smartphone,
+  Timer,
   Trash2,
   Trophy,
   UserRound,
   Weight,
+  X,
   Zap,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -54,11 +62,25 @@ const ICONS = {
   appVersion: Info,
   server: Server,
   gallery: LayoutGrid,
+  add: Plus,
+  /** Takes one thing off a list that is still being put together. */
+  remove: X,
+  edit: Pencil,
+  search: Search,
+  increase: Plus,
+  decrease: Minus,
+  /** Saved on this phone, not yet on the backend. */
+  notSynced: CloudOff,
 
   // The tabs. Profile uses `profile` above.
   train: Dumbbell,
   workouts: ClipboardList,
   progress: Trophy,
+
+  // Training. An exercise leads with the icon of what one set of it records.
+  exerciseWeights: Dumbbell,
+  exerciseBodyweight: PersonStanding,
+  exerciseHold: Timer,
 
   // The game. A quest or a badge leads with the icon of the thing it counts.
   xp: Zap,

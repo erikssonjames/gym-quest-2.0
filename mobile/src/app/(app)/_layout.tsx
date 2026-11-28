@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { signOut, useMe } from '@/auth/api';
 import { isAppSupported } from '@/lib/version';
+import { startTrainingSync } from '@/training/sync';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
 import { ErrorNotice } from '@/ui/error-notice';
@@ -19,6 +21,11 @@ import { Text } from '@/ui/text';
 export default function AppLayout() {
   const me = useMe();
   const meta = useMeta();
+
+  // The workouts this user left on the phone are loaded, and kept in step with the backend, for as
+  // long as they are signed in.
+  const userId = me.data?.id;
+  useEffect(() => (userId ? startTrainingSync(userId) : undefined), [userId]);
 
   if (meta.data && !isAppSupported(appVersion, meta.data.minAppVersion)) {
     return (
@@ -62,6 +69,12 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="account" />
         <Stack.Screen name="change-password" />
+        <Stack.Screen name="session" />
+        <Stack.Screen name="history" />
+        <Stack.Screen name="sessions/[id]" />
+        <Stack.Screen name="exercises" />
+        <Stack.Screen name="plan/[id]" />
+        <Stack.Screen name="plan/edit" />
       </Stack.Protected>
       <Stack.Protected guard={!hasUsername}>
         <Stack.Screen name="onboarding" />

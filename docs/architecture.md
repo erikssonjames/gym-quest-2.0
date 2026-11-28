@@ -48,7 +48,9 @@ in a test that modules only touch each other's public API.
 | `admin` | Review queue, sanctions, audit views |
 
 Modules communicate through domain events stored in the Modulith event publication registry, which
-acts as a transactional outbox in Postgres. A typical chain:
+acts as a transactional outbox in Postgres ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
+A listener is an `@ApplicationModuleListener` method and has to cope with seeing an event twice.
+A typical chain:
 
 ```
 WorkoutFinished → integrity scores it → progression awards XP → LevelReached
@@ -96,8 +98,9 @@ it and issues its own tokens.
 ### Scheduled jobs
 
 `@Scheduled` methods guarded by ShedLock (a lock table in Postgres), so two replicas never run the
-same job at once. Running: session clean-up, and account clean-up (erases accounts whose deletion
-grace period is over, removes expired email codes). Planned: orphaned-upload clean-up, quest rotation, streak
+same job at once. Running: session clean-up, account clean-up (erases accounts whose deletion
+grace period is over, removes expired email codes), and abandoned-workout clean-up (removes workouts
+that were started and never finished). Planned: orphaned-upload clean-up, quest rotation, streak
 evaluation, and data health checks (ledger sum equals cached total, level matches XP, PR rows match
 their source sets, feed items point at live entities, stuck outbox events). Health checks report and
 alert; they never repair data on their own.
@@ -113,9 +116,15 @@ generated from that document.
 ## Mobile
 
 Expo with Expo Router. Signed in, the app is four tabs (Train, Workouts, Progress, Profile) inside a
-stack, so a screen such as Account opens over the tab bar. TanStack Query holds server state, with a persisted cache and an offline
-mutation queue; TanStack Form handles forms. An in-progress workout lives in local storage and syncs
-when the phone is online.
+stack, so a screen such as Account opens over the tab bar. TanStack Query holds server state; the answers the app needs without a connection (account,
+catalog, plans, history) are also kept on the phone and restored at launch
+(`src/api/persistence.ts`). TanStack Form handles forms.
+
+Workouts are the one thing the phone owns ([decision 14](decisions/0014-a-workout-syncs-as-a-whole.md)).
+The workout being logged, and finished ones the backend has not confirmed, live in
+`src/training/store.ts`, written to the phone's storage on every change and keyed by user.
+`src/training/sync.ts` sends each as a whole whenever it changed, and again every 15 seconds while
+something is waiting. Lists show such a workout at once, marked `Not synced`.
 
 The design system has three layers: tokens in `mobile/src/global.css`, base components from
 gluestack-ui in `mobile/src/ui`, and game components on top (level card, quest card, XP chip). Classes
