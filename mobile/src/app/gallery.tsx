@@ -104,6 +104,10 @@ export default function GalleryScreen() {
           <SessionRow endedAt={daysAgo(1)} sets={6} volumeKg={2880} xp={590} />
           <Divider />
           <SessionRow endedAt={daysAgo(6)} sets={4} volumeKg={12400} xp={0} held />
+          <Divider />
+          <SessionRow name="Leg day" endedAt={daysAgo(0)} sets={12} volumeKg={5400} waiting />
+          <Divider />
+          <SessionRow name="Pull day" endedAt={daysAgo(2)} sets={15} volumeKg={4310} href="/gallery" />
         </Card>
       </Section>
 

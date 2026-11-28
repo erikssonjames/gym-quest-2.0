@@ -33,7 +33,9 @@ const inputSlotStyle = tva({
 });
 
 const inputFieldStyle = tva({
-  base: 'h-full flex-1 text-[15px] text-foreground placeholder:text-muted-foreground web:outline-none',
+  // min-w-0 lets the field shrink in a narrow input: a browser's text box is otherwise at least 20
+  // characters wide and would push its own text out of sight.
+  base: 'h-full min-w-0 flex-1 text-[15px] text-foreground placeholder:text-muted-foreground web:outline-none',
 });
 
 type IInputProps = React.ComponentProps<typeof UIInput> &

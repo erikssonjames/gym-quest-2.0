@@ -1,0 +1,317 @@
+package com.gymquest.training.workout;
+
+import com.gymquest.identity.CurrentUser;
+import com.gymquest.platform.ApiException;
+import com.gymquest.platform.IdLocks;
+import com.gymquest.training.WorkoutFinished;
+import com.gymquest.training.catalog.Catalog;
+import com.gymquest.training.config.TrainingProperties;
+import com.gymquest.training.workout.WorkoutDtos.SaveWorkoutRequest;
+import com.gymquest.training.workout.WorkoutDtos.SetBody;
+import com.gymquest.training.workout.WorkoutDtos.WorkoutPage;
+import com.gymquest.training.workout.WorkoutDtos.WorkoutResponse;
+import com.gymquest.training.workout.WorkoutDtos.WorkoutSummary;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Workouts as the phone reports them. The phone owns a workout until it is finished: it sends the
+ * whole workout whenever something changed, and the backend makes its copy match. Every write can be
+ * repeated. A finished workout is final, so a repeat of it changes nothing.
+ */
+@Service
+public class WorkoutService {
+
+    private static final Logger log = LoggerFactory.getLogger(WorkoutService.class);
+
+    static final int MAX_PAGE_SIZE = 50;
+
+    private final WorkoutRepository workouts;
+    private final WorkoutSetRepository sets;
+    private final Catalog catalog;
+    private final IdLocks locks;
+    private final TrainingProperties properties;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    WorkoutService(
+            WorkoutRepository workouts,
+            WorkoutSetRepository sets,
+            Catalog catalog,
+            IdLocks locks,
+            TrainingProperties properties,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.workouts = workouts;
+        this.sets = sets;
+        this.catalog = catalog;
+        this.locks = locks;
+        this.properties = properties;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /** Creates the workout with this id or brings it up to date, and returns what is stored. */
+    @Transactional
+    WorkoutResponse save(CurrentUser caller, UUID id, SaveWorkoutRequest request) {
+        locks.lock(id);
+        Optional<Workout> existing = workouts.findById(id);
+        if (existing.isPresent() && !existing.get().getUserId().equals(caller.userId())) {
+            throw idInUse();
+        }
+        if (existing.isPresent() && existing.get().isFinished()) {
+            // The phone did not get the answer to its last write, or is sending it again to be sure.
+            return toResponse(existing.get(), sets.findByWorkoutIdOrderByPosition(id));
+        }
+        check(request);
+
+        Instant now = clock.instant();
+        Workout workout = existing.orElseGet(() -> new Workout(id, caller.userId(), now));
+        workout.update(
+                request.planId(),
+                request.name() == null ? null : request.name().strip(),
+                request.startedAt(),
+                request.finishedAt(),
+                request.sets().size(),
+                volumeOf(request.sets()),
+                now);
+        // The workout goes first: its sets point at it.
+        workouts.save(workout);
+        List<WorkoutSet> stored = storeSets(id, request.sets(), now);
+
+        if (workout.isFinished()) {
+            events.publishEvent(new WorkoutFinished(id, caller.userId(), workout.getFinishedAt()));
+            log.atInfo()
+                    .addKeyValue("workoutId", id)
+                    .addKeyValue("sets", stored.size())
+                    .log("workout finished");
+        }
+        return toResponse(workout, stored);
+    }
+
+    @Transactional(readOnly = true)
+    WorkoutResponse get(CurrentUser caller, UUID id) {
+        Workout workout = workouts.findById(id)
+                .filter(found -> found.getUserId().equals(caller.userId()))
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.NOT_FOUND, "workout_not_found", "No such workout."));
+        return toResponse(workout, sets.findByWorkoutIdOrderByPosition(id));
+    }
+
+    /** Finished workouts, newest first, a page at a time. */
+    @Transactional(readOnly = true)
+    WorkoutPage history(CurrentUser caller, String cursor, int limit) {
+        int size = Math.clamp(limit, 1, MAX_PAGE_SIZE);
+        // One more than asked for, to know whether there is a next page.
+        Limit fetch = Limit.of(size + 1);
+        List<Workout> found;
+        if (cursor == null) {
+            found = workouts.findHistory(caller.userId(), fetch);
+        } else {
+            Cursor after = Cursor.parse(cursor);
+            found = workouts.findHistoryAfter(caller.userId(), after.finishedAt(), after.id(), fetch);
+        }
+
+        boolean more = found.size() > size;
+        List<Workout> page = more ? found.subList(0, size) : found;
+        List<WorkoutSummary> items = page.stream()
+                .map(workout -> new WorkoutSummary(
+                        workout.getId(),
+                        workout.getName(),
+                        workout.getStartedAt(),
+                        workout.getFinishedAt(),
+                        workout.getSetCount(),
+                        workout.getVolumeKg()))
+                .toList();
+        Workout last = more ? page.getLast() : null;
+        return new WorkoutPage(
+                items, last == null ? null : new Cursor(last.getFinishedAt(), last.getId()).encode());
+    }
+
+    /**
+     * Throws a workout away before it is finished. A workout that is already gone is fine. A finished
+     * one stays: it is history, and from section 4 on it has paid XP.
+     */
+    @Transactional
+    void discard(CurrentUser caller, UUID id) {
+        locks.lock(id);
+        Optional<Workout> found =
+                workouts.findById(id).filter(workout -> workout.getUserId().equals(caller.userId()));
+        if (found.isEmpty()) {
+            return;
+        }
+        if (found.get().isFinished()) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "workout_finished", "A finished workout cannot be discarded.");
+        }
+        delete(List.of(found.get()));
+    }
+
+    /** Removes every workout of a user, when their account is erased. */
+    @Transactional
+    public void eraseAllOf(UUID userId) {
+        delete(workouts.findByUserId(userId));
+    }
+
+    /**
+     * Removes workouts that were started, never finished and not heard from for the retention period.
+     * A phone that still has one sends it again, and it is stored again. Returns how many went.
+     */
+    @Transactional
+    public int removeAbandoned() {
+        Instant cutoff = clock.instant().minus(properties.abandonedWorkoutRetention());
+        List<Workout> abandoned = workouts.findByFinishedAtIsNullAndUpdatedAtBefore(cutoff);
+        delete(abandoned);
+        return abandoned.size();
+    }
+
+    private void delete(List<Workout> gone) {
+        if (gone.isEmpty()) {
+            return;
+        }
+        sets.deleteByWorkoutIdIn(gone.stream().map(Workout::getId).toList());
+        workouts.deleteAllInBatch(gone);
+    }
+
+    /** What must hold for the request as a whole; single values were checked on the way in. */
+    private void check(SaveWorkoutRequest request) {
+        if (request.finishedAt() != null) {
+            if (request.finishedAt().isBefore(request.startedAt())) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST, "invalid_times", "A workout cannot end before it starts.");
+            }
+            if (request.sets().isEmpty()) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST, "empty_workout", "Log at least one set before you finish.");
+            }
+        }
+
+        Set<UUID> ids = new HashSet<>();
+        Map<UUID, Catalog.Entry> exercises =
+                catalog.require(request.sets().stream().map(SetBody::exerciseId).toList());
+        for (SetBody set : request.sets()) {
+            if (!ids.add(set.id())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_set", "Two sets have the same id.");
+            }
+            Catalog.Entry exercise = exercises.get(set.exerciseId());
+            String missing =
+                    switch (exercise.kind()) {
+                        case WEIGHTS ->
+                            set.reps() == null || set.weightKg() == null || set.durationSeconds() != null
+                                    ? "reps and a weight"
+                                    : null;
+                        case BODYWEIGHT ->
+                            set.reps() == null || set.durationSeconds() != null ? "reps" : null;
+                        case HOLD -> set.durationSeconds() == null || set.reps() != null ? "a time" : null;
+                    };
+            if (missing != null) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "invalid_set",
+                        "A set of %s is logged with %s.".formatted(exercise.name(), missing));
+            }
+        }
+    }
+
+    /**
+     * Makes the stored sets of a workout match the ones sent: new ones are added, known ones updated
+     * and moved, the rest removed. A set keeps the time it was first received.
+     */
+    private List<WorkoutSet> storeSets(UUID workoutId, List<SetBody> sent, Instant now) {
+        Map<UUID, WorkoutSet> known = sets.findByWorkoutIdOrderByPosition(workoutId).stream()
+                .collect(Collectors.toMap(WorkoutSet::getId, Function.identity()));
+
+        List<UUID> unknown = sent.stream().map(SetBody::id).filter(id -> !known.containsKey(id)).toList();
+        if (!unknown.isEmpty() && !sets.findAllById(unknown).isEmpty()) {
+            // The id belongs to a set of another workout.
+            throw idInUse();
+        }
+
+        List<WorkoutSet> stored = new ArrayList<>(sent.size());
+        for (int position = 0; position < sent.size(); position++) {
+            SetBody body = sent.get(position);
+            WorkoutSet set = known.remove(body.id());
+            if (set == null) {
+                set = new WorkoutSet(body.id(), workoutId, now);
+            }
+            set.update(
+                    position, body.exerciseId(), body.reps(), body.weightKg(), body.durationSeconds(), body.performedAt());
+            stored.add(sets.save(set));
+        }
+        sets.deleteAll(known.values());
+        return stored;
+    }
+
+    private static BigDecimal volumeOf(List<SetBody> sets) {
+        return sets.stream()
+                .filter(set -> set.reps() != null && set.weightKg() != null)
+                .map(set -> set.weightKg().multiply(BigDecimal.valueOf(set.reps())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static WorkoutResponse toResponse(Workout workout, List<WorkoutSet> sets) {
+        List<SetBody> bodies = sets.stream()
+                .map(set -> new SetBody(
+                        set.getId(),
+                        set.getExerciseId(),
+                        set.getReps(),
+                        set.getWeightKg(),
+                        set.getDurationSeconds(),
+                        set.getPerformedAt()))
+                .toList();
+        return new WorkoutResponse(
+                workout.getId(),
+                workout.getPlanId(),
+                workout.getName(),
+                workout.getStartedAt(),
+                workout.getFinishedAt(),
+                bodies,
+                workout.getSetCount(),
+                workout.getVolumeKg());
+    }
+
+    private static ApiException idInUse() {
+        return new ApiException(HttpStatus.CONFLICT, "id_in_use", "That id is already in use.");
+    }
+
+    /** Where a page of the history ended. It travels to the app and back as an opaque string. */
+    private record Cursor(Instant finishedAt, UUID id) {
+
+        String encode() {
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString((finishedAt + "_" + id).getBytes(StandardCharsets.UTF_8));
+        }
+
+        static Cursor parse(String cursor) {
+            try {
+                String[] parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split("_");
+                if (parts.length == 2) {
+                    return new Cursor(Instant.parse(parts[0]), UUID.fromString(parts[1]));
+                }
+            } catch (RuntimeException e) {
+                // Falls through to the refusal below.
+            }
+            throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_cursor", "That page does not exist.");
+        }
+    }
+}

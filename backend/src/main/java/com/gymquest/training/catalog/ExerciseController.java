@@ -1,0 +1,59 @@
+package com.gymquest.training.catalog;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/exercises")
+@Tag(name = "training")
+@SecurityRequirement(name = "accessToken")
+class ExerciseController {
+
+    @Schema(name = "Exercise")
+    record ExerciseResponse(
+            @NotNull UUID id,
+            @Schema(description = "A stable name for the exercise, e.g. \"bench-press\".") @NotNull String slug,
+            @NotNull String name,
+            @Schema(description = "What a set records: WEIGHTS weight and reps, BODYWEIGHT reps, HOLD seconds.")
+                    @NotNull
+                    ExerciseKind kind,
+            @NotNull MuscleGroup muscleGroup,
+            @NotNull Equipment equipment,
+            @Schema(
+                            description = "No longer offered for new sets. Still listed, to name the sets logged with it.",
+                            requiredMode = RequiredMode.REQUIRED)
+                    boolean retired) {}
+
+    private final Catalog catalog;
+
+    ExerciseController(Catalog catalog) {
+        this.catalog = catalog;
+    }
+
+    @GetMapping
+    @Operation(
+            operationId = "listExercises",
+            summary = "The exercise catalog",
+            description = "Every exercise, by name. The app keeps a copy so a workout can be logged offline.")
+    List<ExerciseResponse> list() {
+        return catalog.all().stream()
+                .map(entry -> new ExerciseResponse(
+                        entry.id(),
+                        entry.slug(),
+                        entry.name(),
+                        entry.kind(),
+                        entry.muscleGroup(),
+                        entry.equipment(),
+                        entry.retired()))
+                .toList();
+    }
+}

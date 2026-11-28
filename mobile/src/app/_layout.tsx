@@ -1,11 +1,12 @@
 import '../global.css';
 
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useCSSVariable, useUniwind } from 'uniwind';
 
+import { persistOptions } from '@/api/persistence';
 import { queryClient } from '@/api/query-client';
 import { restoreSession, useSession } from '@/auth/session';
 import { GluestackUIProvider } from '@/ui/gluestack-ui-provider';
@@ -65,9 +66,10 @@ export default function RootLayout() {
   }
   const signedIn = session.status === 'signedIn';
 
-  // Signing in or out flips the guards, and the router moves to the other group by itself.
+  // Signing in or out flips the guards, and the router moves to the other group by itself. The
+  // provider first puts back the answers kept on the phone, so the app opens without a connection.
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <GluestackUIProvider>
         <ThemeProvider value={theme.navigation}>
           <StatusBar style={theme.dark ? 'light' : 'dark'} />
@@ -85,6 +87,6 @@ export default function RootLayout() {
           </Stack>
         </ThemeProvider>
       </GluestackUIProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

@@ -189,6 +189,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The exercise catalog
+         * @description Every exercise, by name. The app keeps a copy so a workout can be logged offline.
+         */
+        get: operations["listExercises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -282,6 +302,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workout-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workouts the user has planned, by name */
+        get: operations["listWorkoutPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workout-plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create a planned workout, or replace it
+         * @description The id is chosen by the app (UUIDv7). Sending the same plan again changes nothing.
+         */
+        put: operations["saveWorkoutPlan"];
+        post?: never;
+        /**
+         * Delete a planned workout
+         * @description Succeeds when the plan is already gone. Workouts done from it stay.
+         */
+        delete: operations["deleteWorkoutPlan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Finished workouts, newest first */
+        get: operations["listWorkouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workouts/{workoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One workout with its sets */
+        get: operations["getWorkout"];
+        /**
+         * Store a workout as the phone has it
+         * @description The app sends the whole workout whenever it changed: while it is being logged, and once more with `finishedAt` when it is over. The ids of the workout and its sets are chosen by the app (UUIDv7). The same request can be sent any number of times. After a workout is finished, later writes are answered with the stored workout and change nothing.
+         */
+        put: operations["saveWorkout"];
+        post?: never;
+        /**
+         * Throw away a workout that is not finished
+         * @description Succeeds when the workout is already gone. A finished workout is refused with `workout_finished`.
+         */
+        delete: operations["discardWorkout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -309,6 +412,24 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        Exercise: {
+            /** @enum {string} */
+            equipment: "BARBELL" | "DUMBBELL" | "KETTLEBELL" | "MACHINE" | "CABLE" | "NONE" | "OTHER";
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description What a set records: WEIGHTS weight and reps, BODYWEIGHT reps, HOLD seconds.
+             * @enum {string}
+             */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /** @enum {string} */
+            muscleGroup: "CHEST" | "BACK" | "SHOULDERS" | "ARMS" | "LEGS" | "CORE" | "FULL_BODY";
+            name: string;
+            /** @description No longer offered for new sets. Still listed, to name the sets logged with it. */
+            retired: boolean;
+            /** @description A stable name for the exercise, e.g. "bench-press". */
+            slug: string;
         };
         LoginRequest: {
             deviceName?: string;
@@ -347,8 +468,47 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        PlanExercise: {
+            /** Format: uuid */
+            exerciseId: string;
+            /**
+             * Format: int32
+             * @description Reps per set. Not for holds.
+             */
+            targetReps?: number;
+            /**
+             * Format: int32
+             * @description Seconds per set. Only for holds.
+             */
+            targetSeconds?: number;
+            /** Format: int32 */
+            targetSets: number;
+        };
         RefreshRequest: {
             refreshToken: string;
+        };
+        SaveWorkoutPlanRequest: {
+            exercises: components["schemas"]["PlanExercise"][];
+            name: string;
+        };
+        /** @description The whole workout as the phone has it. Sets that are no longer listed are removed. */
+        SaveWorkoutRequest: {
+            /**
+             * Format: date-time
+             * @description Set once the workout is over. From then on it no longer changes.
+             */
+            finishedAt?: string;
+            /** @description The name of that plan when the workout started. Left out for a freestyle session. */
+            name?: string;
+            /**
+             * Format: uuid
+             * @description The planned workout this one follows, if any.
+             */
+            planId?: string;
+            /** @description In the order they were done. */
+            sets: components["schemas"]["WorkoutSet"][];
+            /** Format: date-time */
+            startedAt: string;
         };
         Session: {
             appVersion?: string;
@@ -383,6 +543,68 @@ export interface components {
         UpdateProfileRequest: {
             displayName?: string;
             username?: string;
+        };
+        Workout: {
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id: string;
+            name?: string;
+            /** Format: uuid */
+            planId?: string;
+            /** Format: int32 */
+            setCount: number;
+            sets: components["schemas"]["WorkoutSet"][];
+            /** Format: date-time */
+            startedAt: string;
+            /** @description Weight times reps, added up over the sets that have both. */
+            volumeKg: number;
+        };
+        WorkoutPage: {
+            items: components["schemas"]["WorkoutSummary"][];
+            /** @description Pass as `cursor` to get the next page. Missing on the last page. */
+            nextCursor?: string;
+        };
+        WorkoutPlan: {
+            exercises: components["schemas"]["PlanExercise"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        /** @description One set. Weights exercises need reps and weightKg; bodyweight exercises need reps, and weightKg is weight added; holds need durationSeconds, and weightKg is weight added. */
+        WorkoutSet: {
+            /** Format: int32 */
+            durationSeconds?: number;
+            /** Format: uuid */
+            exerciseId: string;
+            /**
+             * Format: uuid
+             * @description Chosen by the app (UUIDv7).
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the set was done, by the phone's clock.
+             */
+            performedAt: string;
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
+        /** @description A finished workout as a line in the history. */
+        WorkoutSummary: {
+            /** Format: date-time */
+            finishedAt: string;
+            /** Format: uuid */
+            id: string;
+            name?: string;
+            /** Format: int32 */
+            setCount: number;
+            /** Format: date-time */
+            startedAt: string;
+            volumeKg: number;
         };
     };
     responses: never;
@@ -625,6 +847,26 @@ export interface operations {
             };
         };
     };
+    listExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exercise"][];
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -766,6 +1008,165 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MetaResponse"];
                 };
+            };
+        };
+    };
+    listWorkoutPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutPlan"][];
+                };
+            };
+        };
+    };
+    saveWorkoutPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkoutPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutPlan"];
+                };
+            };
+        };
+    };
+    deleteWorkoutPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listWorkouts: {
+        parameters: {
+            query?: {
+                /** @description `nextCursor` of the page before. Leave out for the first page. */
+                cursor?: string;
+                /** @description How many to return, 50 at most. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutPage"];
+                };
+            };
+        };
+    };
+    getWorkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workout"];
+                };
+            };
+        };
+    };
+    saveWorkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workout"];
+                };
+            };
+        };
+    };
+    discardWorkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

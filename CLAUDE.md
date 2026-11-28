@@ -48,6 +48,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   does it for requests, `JobLogContext` for jobs.
 - Errors leave the API as problem documents carrying `requestId`. The app shows that id to the user.
   A failure the app reacts to is thrown as `platform.ApiException` with a `code`.
+- A module reacts to another module's event in an `@ApplicationModuleListener` method. The event is
+  stored in the outbox first and can arrive twice, so the listener must be safe to repeat
+  (`docs/decisions/0015`).
+- A write of a phone-created id starts with `platform.IdLocks.lock(id)`, so a retry that arrives
+  together with the original waits its turn.
 - Persistence is JPA with ids assigned up front (`platform.AssignedIdEntity`). Entities refer to other
   aggregates by id, never by association, and do not leave their transaction (`docs/decisions/0009`).
 - Everything under `/api` needs an access token unless `identity.session.SecurityConfig` lists it as
@@ -55,6 +60,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - In the app, components come from `mobile/src/ui` and colours from the tokens in `src/global.css`.
   No raw colour values in screens, and text only through `Text` with a `variant`. The app has a light
   and a dark theme; check both. `docs/design-system.md` has the rules and the token names.
+- A workout belongs to the phone until it is finished: screens change it through
+  `mobile/src/training/store.ts`, never with a request of their own, and `sync.ts` sends it as a whole
+  (`docs/decisions/0014`). A finished workout is final on the backend.
 - Game components (`mobile/src/ui/game`) take plain values and are shown with made-up data on the
   development-only `/gallery` screen. Made-up data stays there: a real screen shows what the API
   returns, and leaves out what it has no data for.
@@ -67,6 +75,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Components are gluestack-ui v5 on Uniwind (Tailwind CSS 4), not shadcn, NativeWind or Tailwind 3:
   there is no `tailwind.config.js`. gluestack's installer stalls on Windows; `docs/design-system.md` says
   how to copy a component in by hand.
+- `pnpm typecheck` checks links against the routes the Expo dev server last wrote to `.expo/types`.
+  After adding or renaming a screen, start the dev server once before trusting it.
+- JPA writes rows in the order they were saved, not in the order foreign keys need: save the parent
+  (`workout`) before its children (`workout_set`) when they are separate entities.
 - Stop the Expo dev server before installing or removing packages. On Windows Metro holds files in
   `node_modules` open and the install fails part-way.
 - Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. This app is

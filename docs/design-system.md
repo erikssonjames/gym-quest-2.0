@@ -56,6 +56,8 @@ and bars `rounded-full`. Buttons and inputs are `h-13` (52px); list rows are at 
 - A form field is a `TextField` or a `CodeInput` bound to a TanStack Form field; the button that sends
   the form is a `SubmitButton`.
 - A destructive action is confirmed in an `AlertDialog`.
+- A link to a screen with a parameter is written as an object, so the typed routes can check it:
+  `href={{ pathname: '/sessions/[id]', params: { id } }}`.
 - A list is one `Card size="flush"` of `ListRow`s split by `Divider`s; with nothing in it, the card
   holds an `EmptyState`. A screen whose data failed to load returns an `ErrorState` alone.
 - Numbers, XP, weights and dates are written by the functions in `src/lib/format.ts`.
@@ -75,6 +77,10 @@ and bars `rounded-full`. Buttons and inputs are `h-13` (52px); list rows are at 
 | `ProgressBar` | `progress-bar.tsx` |
 | `ListRow`, `Stat` | `list-row.tsx` |
 | `EmptyState`, `ErrorState` | `states.tsx` |
+
+Added for training, not (yet) in the design system artifact: `SetRow` (`set-row.tsx`, one logged
+set), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
+(`stepper.tsx`, a small number set by stepping) and `SearchField` (`search-field.tsx`).
 
 - A game component takes plain values (`level`, `xp`, `progress` from 0 to 1) and formats them
   itself. It does not fetch and does not know the API's types.

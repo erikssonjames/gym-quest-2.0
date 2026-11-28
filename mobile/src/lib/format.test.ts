@@ -1,9 +1,13 @@
 import {
   clampFraction,
+  formatCount,
   formatDay,
+  formatDuration,
   formatKg,
   formatLongDate,
   formatNumber,
+  formatTime,
+  formatWeight,
   formatXp,
   formatXpAmount,
   joinMeta,
@@ -86,5 +90,34 @@ describe('clampFraction', () => {
     expect(clampFraction(0.45)).toBe(0.45);
     expect(clampFraction(1.3)).toBe(1);
     expect(clampFraction(Number.NaN)).toBe(0);
+  });
+});
+
+describe('what a set records', () => {
+  it('writes a weight with its fraction, when it has one', () => {
+    expect(formatWeight(60)).toBe('60 kg');
+    expect(formatWeight(62.5)).toBe('62.5 kg');
+    expect(formatWeight(0.25)).toBe('0.25 kg');
+    expect(formatWeight(1002.5)).toBe('1,002.5 kg');
+  });
+
+  it('writes a length of time in its two largest units', () => {
+    expect(formatDuration(45)).toBe('45 s');
+    expect(formatDuration(60)).toBe('1 min');
+    expect(formatDuration(90)).toBe('1 min 30 s');
+    expect(formatDuration(52 * 60)).toBe('52 min');
+    expect(formatDuration(3600)).toBe('1 h');
+    expect(formatDuration(72 * 60 + 20)).toBe('1 h 12 min');
+  });
+
+  it('counts with the right noun', () => {
+    expect(formatCount(1, 'set')).toBe('1 set');
+    expect(formatCount(6, 'set')).toBe('6 sets');
+    expect(formatCount(1200, 'rep')).toBe('1,200 reps');
+  });
+
+  it('writes a time of day on the 24-hour clock', () => {
+    expect(formatTime(new Date(2026, 10, 28, 7, 5))).toBe('07:05');
+    expect(formatTime(new Date(2026, 10, 28, 18, 30))).toBe('18:30');
   });
 });

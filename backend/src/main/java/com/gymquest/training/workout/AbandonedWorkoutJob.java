@@ -1,0 +1,30 @@
+package com.gymquest.training.workout;
+
+import com.gymquest.platform.jobs.JobLogContext;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/** Once a night: removes workouts that were started and then left unfinished for longer than the retention period. */
+@Component
+class AbandonedWorkoutJob {
+
+    private static final Logger log = LoggerFactory.getLogger(AbandonedWorkoutJob.class);
+
+    private final WorkoutService workouts;
+
+    AbandonedWorkoutJob(WorkoutService workouts) {
+        this.workouts = workouts;
+    }
+
+    @Scheduled(cron = "${gymquest.training.jobs.abandoned-workout-cron:0 40 3 * * *}")
+    @SchedulerLock(name = "abandoned-workout-cleanup")
+    public void run() {
+        try (var ignored = JobLogContext.open("abandoned-workout-cleanup")) {
+            int removed = workouts.removeAbandoned();
+            log.atInfo().addKeyValue("workoutsRemoved", removed).log("job completed");
+        }
+    }
+}

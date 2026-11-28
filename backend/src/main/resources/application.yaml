@@ -16,6 +16,17 @@ spring:
   jackson:
     # A field without a value is left out of responses, which the generated client types as optional.
     default-property-inclusion: non_null
+  modulith:
+    events:
+      jdbc:
+        # Flyway creates the event_publication table (V4).
+        schema-initialization:
+          enabled: false
+      # A handled event is removed, so what is left in the table is what still needs handling.
+      completion-mode: delete
+      # An event whose listener did not finish (the service stopped, the listener failed) is handed
+      # out again at the next start. A listener therefore has to cope with seeing an event twice.
+      republish-outstanding-events-on-restart: true
 
 server:
   port: ${PORT:8080}
@@ -68,6 +79,10 @@ gymquest:
     from: ${MAIL_FROM:GymQuest <gymquest@jameseriksson.com>}
     # Where an answer to an email goes. Empty leaves it to the sender address.
     reply-to: ${MAIL_REPLY_TO:}
+  training:
+    # A workout that was started but never finished, and not heard from for this long, is removed.
+    # The phone still has its own copy and sends it again if the player picks it back up.
+    abandoned-workout-retention: 14d
   identity:
     # Signs access tokens. At least 32 characters, and the service does not start without it.
     token-secret: ${AUTH_TOKEN_SECRET}

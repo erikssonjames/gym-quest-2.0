@@ -53,6 +53,22 @@ export function toApiError(problem: unknown, response: Response): ApiError {
   );
 }
 
+/** Returns the body of a successful call, or throws the backend's problem as an ApiError. */
+export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
+  if (!result.response.ok) {
+    throw toApiError(result.error, result.response);
+  }
+  return result.data as T;
+}
+
+/**
+ * Whether asking again could end differently: the request never got an answer, or the backend
+ * tripped over itself. An answer that says the request was wrong (4xx) stays the same.
+ */
+export function isTransient(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status >= 500;
+}
+
 /** What to show a person when something failed: a sentence, and a reference if the backend gave one. */
 export function describeError(error: unknown): { message: string; requestId?: string } {
   if (error instanceof ApiError) {

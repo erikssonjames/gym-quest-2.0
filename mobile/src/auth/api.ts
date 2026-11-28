@@ -3,7 +3,7 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
 import { api } from '@/api/client';
-import { ApiError, toApiError } from '@/api/errors';
+import { ApiError, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
 
@@ -19,16 +19,10 @@ const SESSIONS = ['me', 'sessions'] as const;
 /** How this device appears in the user's list of signed-in devices. */
 const deviceName = Device.modelName ?? (Platform.OS === 'web' ? 'Web browser' : undefined);
 
-/** Returns the body of a successful call, or throws the backend's problem as an ApiError. */
-function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
-  if (!result.response.ok) {
-    throw toApiError(result.error, result.response);
-  }
-  return result.data as T;
-}
-
 /** Stores the tokens of a successful sign-in and remembers who signed in. */
 async function signedIn(auth: AuthResponse): Promise<AuthResponse> {
+  // Whatever the cache still holds belongs to whoever used this device before.
+  queryClient.removeQueries();
   queryClient.setQueryData(ME, auth.user);
   await startSession(
     {

@@ -280,6 +280,32 @@
         "tags" : [ "auth" ]
       }
     },
+    "/api/v1/exercises" : {
+      "get" : {
+        "description" : "Every exercise, by name. The app keeps a copy so a workout can be logged offline.",
+        "operationId" : "listExercises",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Exercise"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The exercise catalog",
+        "tags" : [ "training" ]
+      }
+    },
     "/api/v1/me" : {
       "delete" : {
         "description" : "Signs out every device at once. The account is erased after the grace period, unless the user signs in again before then.",
@@ -439,6 +465,231 @@
         "summary" : "Backend build and the oldest app version it supports",
         "tags" : [ "meta-controller" ]
       }
+    },
+    "/api/v1/workout-plans" : {
+      "get" : {
+        "operationId" : "listWorkoutPlans",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkoutPlan"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The workouts the user has planned, by name",
+        "tags" : [ "training" ]
+      }
+    },
+    "/api/v1/workout-plans/{planId}" : {
+      "delete" : {
+        "description" : "Succeeds when the plan is already gone. Workouts done from it stay.",
+        "operationId" : "deleteWorkoutPlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Delete a planned workout",
+        "tags" : [ "training" ]
+      },
+      "put" : {
+        "description" : "The id is chosen by the app (UUIDv7). Sending the same plan again changes nothing.",
+        "operationId" : "saveWorkoutPlan",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveWorkoutPlanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Create a planned workout, or replace it",
+        "tags" : [ "training" ]
+      }
+    },
+    "/api/v1/workouts" : {
+      "get" : {
+        "operationId" : "listWorkouts",
+        "parameters" : [ {
+          "description" : "`nextCursor` of the page before. Leave out for the first page.",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "How many to return, 50 at most.",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Finished workouts, newest first",
+        "tags" : [ "training" ]
+      }
+    },
+    "/api/v1/workouts/{workoutId}" : {
+      "delete" : {
+        "description" : "Succeeds when the workout is already gone. A finished workout is refused with `workout_finished`.",
+        "operationId" : "discardWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Throw away a workout that is not finished",
+        "tags" : [ "training" ]
+      },
+      "get" : {
+        "operationId" : "getWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "One workout with its sets",
+        "tags" : [ "training" ]
+      },
+      "put" : {
+        "description" : "The app sends the whole workout whenever it changed: while it is being logged, and once more with `finishedAt` when it is over. The ids of the workout and its sets are chosen by the app (UUIDv7). The same request can be sent any number of times. After a workout is finished, later writes are answered with the stored workout and change nothing.",
+        "operationId" : "saveWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveWorkoutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Store a workout as the phone has it",
+        "tags" : [ "training" ]
+      }
     }
   },
   "components" : {
@@ -512,6 +763,40 @@
           }
         },
         "required" : [ "code", "email", "password" ]
+      },
+      "Exercise" : {
+        "type" : "object",
+        "properties" : {
+          "equipment" : {
+            "type" : "string",
+            "enum" : [ "BARBELL", "DUMBBELL", "KETTLEBELL", "MACHINE", "CABLE", "NONE", "OTHER" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "What a set records: WEIGHTS weight and reps, BODYWEIGHT reps, HOLD seconds.",
+            "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
+          },
+          "muscleGroup" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "BACK", "SHOULDERS", "ARMS", "LEGS", "CORE", "FULL_BODY" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "retired" : {
+            "type" : "boolean",
+            "description" : "No longer offered for new sets. Still listed, to name the sets logged with it."
+          },
+          "slug" : {
+            "type" : "string",
+            "description" : "A stable name for the exercise, e.g. \"bench-press\"."
+          }
+        },
+        "required" : [ "equipment", "id", "kind", "muscleGroup", "name", "retired", "slug" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -635,6 +920,36 @@
         },
         "required" : [ "email" ]
       },
+      "PlanExercise" : {
+        "type" : "object",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetReps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Reps per set. Not for holds.",
+            "maximum" : 1000,
+            "minimum" : 1
+          },
+          "targetSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Seconds per set. Only for holds.",
+            "maximum" : 86400,
+            "minimum" : 1
+          },
+          "targetSets" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "exerciseId", "targetSets" ]
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -644,6 +959,61 @@
           }
         },
         "required" : [ "refreshToken" ]
+      },
+      "SaveWorkoutPlanRequest" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanExercise"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "exercises", "name" ]
+      },
+      "SaveWorkoutRequest" : {
+        "type" : "object",
+        "description" : "The whole workout as the phone has it. Sets that are no longer listed are removed.",
+        "properties" : {
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Set once the workout is over. From then on it no longer changes."
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "The name of that plan when the workout started. Left out for a freestyle session.",
+            "maxLength" : 60,
+            "minLength" : 1
+          },
+          "planId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The planned workout this one follows, if any."
+          },
+          "sets" : {
+            "type" : "array",
+            "description" : "In the order they were done.",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutSet"
+            },
+            "maxItems" : 300,
+            "minItems" : 0
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "sets", "startedAt" ]
       },
       "Session" : {
         "type" : "object",
@@ -744,6 +1114,151 @@
             "pattern" : "[A-Za-z0-9_]{3,20}"
           }
         }
+      },
+      "Workout" : {
+        "type" : "object",
+        "properties" : {
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "planId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "setCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutSet"
+            }
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "volumeKg" : {
+            "type" : "number",
+            "description" : "Weight times reps, added up over the sets that have both."
+          }
+        },
+        "required" : [ "id", "setCount", "sets", "startedAt", "volumeKg" ]
+      },
+      "WorkoutPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutSummary"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string",
+            "description" : "Pass as `cursor` to get the next page. Missing on the last page."
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "WorkoutPlan" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanExercise"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "exercises", "id", "name", "updatedAt" ]
+      },
+      "WorkoutSet" : {
+        "type" : "object",
+        "description" : "One set. Weights exercises need reps and weightKg; bodyweight exercises need reps, and weightKg is weight added; holds need durationSeconds, and weightKg is weight added.",
+        "properties" : {
+          "durationSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 86400,
+            "minimum" : 1
+          },
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Chosen by the app (UUIDv7)."
+          },
+          "performedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the set was done, by the phone's clock."
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 1000,
+            "minimum" : 1
+          },
+          "weightKg" : {
+            "type" : "number",
+            "maximum" : 1000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "exerciseId", "id", "performedAt" ]
+      },
+      "WorkoutSummary" : {
+        "type" : "object",
+        "description" : "A finished workout as a line in the history.",
+        "properties" : {
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "setCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "volumeKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "finishedAt", "id", "setCount", "startedAt", "volumeKg" ]
       }
     },
     "securitySchemes" : {

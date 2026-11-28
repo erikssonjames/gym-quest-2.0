@@ -1,7 +1,9 @@
+import type { Href } from 'expo-router';
 import { View } from 'react-native';
 
 import { formatDay, formatKg, formatNumber, formatXpAmount, joinMeta } from '@/lib/format';
-import { IconTile, type IconName } from '@/ui/app-icon';
+import { iconFor, IconTile, type IconName } from '@/ui/app-icon';
+import { Badge, BadgeIcon, BadgeText } from '@/ui/badge';
 import { ListRow } from '@/ui/list-row';
 import { ProgressBar } from '@/ui/progress-bar';
 import { Text } from '@/ui/text';
@@ -15,19 +17,34 @@ type SessionRowProps = {
   endedAt: Date | string;
   sets: number;
   volumeKg: number;
-  /** What the session paid. */
-  xp: number;
+  /** What the session paid. Left out while nothing has been paid for it. */
+  xp?: number;
   /** The plausibility check is holding the XP back. */
   held?: boolean;
+  /** The session is saved on this phone and has not reached the backend yet. */
+  waiting?: boolean;
+  /** Makes the row open the session. */
+  href?: Href;
 };
 
 /**
  * One finished workout as a line in a list of sessions. Sessions share one list card; a session
  * does not get its own. The XP is the only coloured thing in the row, so it never reads as metadata.
+ * The right end holds one thing: `Not synced`, the held chip or the XP, in that order of urgency.
  */
-function SessionRow({ name, endedAt, sets, volumeKg, xp, held = false }: SessionRowProps) {
+function SessionRow({
+  name,
+  endedAt,
+  sets,
+  volumeKg,
+  xp,
+  held = false,
+  waiting = false,
+  href,
+}: SessionRowProps) {
   return (
     <ListRow
+      href={href}
       leading={<IconTile name="session" />}
       title={name ?? 'Freestyle session'}
       subtitle={joinMeta(
@@ -36,13 +53,18 @@ function SessionRow({ name, endedAt, sets, volumeKg, xp, held = false }: Session
         formatKg(volumeKg)
       )}
       trailing={
-        held ? (
+        waiting ? (
+          <Badge variant="neutral">
+            <BadgeIcon as={iconFor('notSynced')} />
+            <BadgeText>Not synced</BadgeText>
+          </Badge>
+        ) : held ? (
           <HeldChip />
-        ) : (
+        ) : xp !== undefined ? (
           <Text variant="strong" className="font-bold text-xp tabular-nums">
             {formatXpAmount(xp)}
           </Text>
-        )
+        ) : undefined
       }
     />
   );

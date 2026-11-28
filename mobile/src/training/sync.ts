@@ -1,0 +1,176 @@
+import { AppState } from 'react-native';
+
+import { api } from '@/api/client';
+import { ApiError, describeError, isTransient, unwrap } from '@/api/errors';
+import { queryClient } from '@/api/query-client';
+
+import {
+  confirmActive,
+  confirmDiscarded,
+  confirmFinished,
+  getTraining,
+  loadTraining,
+  refuseFinished,
+  subscribeToTraining,
+  unloadTraining,
+} from './store';
+import { toRequest, type LocalWorkout } from './workout';
+
+/**
+ * Sends what the phone holds to the backend: discards first, then finished workouts, then the one
+ * being logged. A workout always goes as a whole, so only its latest state matters and nothing has
+ * to be replayed in order. Every request can be repeated, which is what makes "try again later"
+ * safe. Runs after each change, when the app comes to the front, and every RETRY_MS while something
+ * is still waiting.
+ */
+
+const RETRY_MS = 15_000;
+
+/** How the backend is reached. Tests put their own in. */
+export type Remote = {
+  save(workout: LocalWorkout): Promise<void>;
+  discard(workoutId: string): Promise<void>;
+};
+
+const backend: Remote = {
+  async save(workout) {
+    const stored = unwrap(
+      await api.PUT('/api/v1/workouts/{workoutId}', {
+        params: { path: { workoutId: workout.id } },
+        body: toRequest(workout),
+      })
+    );
+    if (stored.finishedAt) {
+      // Have the history show the backend's copy before the phone lets go of its own.
+      queryClient.setQueryData(['workouts', 'detail', workout.id], stored);
+      await queryClient.invalidateQueries({ queryKey: ['workouts', 'history'] });
+    }
+  },
+  async discard(workoutId) {
+    unwrap(
+      await api.DELETE('/api/v1/workouts/{workoutId}', { params: { path: { workoutId } } })
+    );
+  },
+};
+
+/** Not now, but maybe later: no answer, a backend error, or a session that has to be renewed first. */
+function worthRetrying(error: unknown): boolean {
+  return isTransient(error) || (error instanceof ApiError && error.status === 401);
+}
+
+/**
+ * One pass over everything that is waiting. Returns true when something is left for a later try.
+ * A refusal that will not change (4xx) is not retried: a finished workout then carries the problem
+ * for its screen to show.
+ */
+export async function pushPending(remote: Remote): Promise<boolean> {
+  try {
+    for (const id of [...getTraining().discarded]) {
+      try {
+        await remote.discard(id);
+      } catch (error) {
+        if (worthRetrying(error)) {
+          throw error;
+        }
+        // The backend will not delete it (it is finished there). Nothing more to do from here.
+      }
+      confirmDiscarded(id);
+    }
+
+    for (const workout of [...getTraining().finished]) {
+      if (workout.problem) {
+        continue;
+      }
+      try {
+        await remote.save(workout);
+        confirmFinished(workout.id);
+      } catch (error) {
+        if (worthRetrying(error)) {
+          throw error;
+        }
+        refuseFinished(workout.id, describeError(error));
+      }
+    }
+
+    const { active, activeDirty } = getTraining();
+    if (active && activeDirty) {
+      try {
+        await remote.save(active);
+      } catch (error) {
+        if (worthRetrying(error)) {
+          throw error;
+        }
+        // Refused as it stands. The next change is sent again; finishing brings the reason up.
+      }
+      confirmActive(active);
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+function hasPending(): boolean {
+  const { active, activeDirty, finished, discarded } = getTraining();
+  return (
+    Boolean(active && activeDirty) ||
+    discarded.length > 0 ||
+    finished.some((workout) => !workout.problem)
+  );
+}
+
+let running = false;
+let again = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let stopped = true;
+
+async function run(): Promise<void> {
+  if (stopped) {
+    return;
+  }
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  clearTimeout(timer);
+  try {
+    let left: boolean;
+    do {
+      again = false;
+      left = await pushPending(backend);
+    } while (again && !stopped);
+    if (left && !stopped) {
+      timer = setTimeout(run, RETRY_MS);
+    }
+  } finally {
+    running = false;
+  }
+}
+
+/**
+ * Loads what the user left on this phone and keeps it in step with the backend until the returned
+ * function is called (at sign-out).
+ */
+export function startTrainingSync(userId: string): () => void {
+  stopped = false;
+  const unsubscribe = subscribeToTraining(() => {
+    if (hasPending()) {
+      run();
+    }
+  });
+  const appState = AppState.addEventListener('change', (status) => {
+    if (status === 'active' && hasPending()) {
+      run();
+    }
+  });
+  loadTraining(userId);
+
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    unsubscribe();
+    appState.remove();
+    unloadTraining();
+  };
+}
