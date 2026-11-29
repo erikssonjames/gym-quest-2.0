@@ -70,6 +70,15 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A video is asked for where it is evidence (a global record, a verified quest or badge), never
   as a routine part of logging. It goes to the object store in parts through `media`, and is kept
   only while it is evidence (`docs/decisions/0023`).
+- Who may see whom is asked when something is read, from `social.graph.Graph`: never copy a post
+  to a follower or cache what a reader may read (`docs/decisions/0027`). Privacy covers the feed
+  and the lists of followers; names, levels and leaderboards are everybody's.
+- Something gets onto the feed by an event of the module that owns it, which says in words what
+  happened; `social.feed.Posting` keeps the sentence. What stops holding is a row of
+  `feed_withheld`, never a deleted post (`docs/decisions/0028`).
+- A player is told something by `notifications` listening to an event. Nothing calls
+  `notifications`, and nothing depends on a push arriving: the row in the list is the record
+  (`docs/decisions/0029`).
 - Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
   The progression rules are rows of `progression_rules`: new numbers are a new version in a new
   migration, and the same JSON in `backend/src/test/resources/progression/rules.json`. The
@@ -160,5 +169,15 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - The Browser pane can already be signed in to somebody's local account. Leave it: seed an account
   of your own and open the app with the `mobile-web-local-backend-second-account` launch
   configuration, which is another origin and so another sign-in.
+- The feed is by post id, and a post's id is made by the backend when it is written. A test that
+  makes several posts must not expect them in the order it made them when they can share a
+  millisecond; it asks for them by what they say.
+- A push leaves after the notification's transaction, on another thread. A test reads it from
+  `RecordingPushSender`, which waits for it; a token that contains `refused` or `lapsed` plays a
+  phone that is gone.
+- Publishing another module's event in a test needs a transaction around it
+  (`TransactionTemplate`), or the outbox never hands it to the listeners.
+- Push needs an EAS project id in `app.json` and credentials; without them the app registers no
+  phone and the backend's `PUSH_ENABLED` stays off. Neither exists yet.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
   older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.

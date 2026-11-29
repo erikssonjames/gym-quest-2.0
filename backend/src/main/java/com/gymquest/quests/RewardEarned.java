@@ -13,6 +13,15 @@ import java.util.UUID;
  * @param xp what it pays, as the quest or the tier says
  * @param skill the skill the XP is paid in, or null for XP that only counts towards the overall level
  * @param occurredAt when it was earned
+ * @param once whether it can be earned only once: a badge's tier, a step of the journey, a skill
+ *     quest. A quest of a day or a week comes round again, and is not.
  */
 public record RewardEarned(
-        UUID rewardId, RewardKind kind, UUID userId, String name, long xp, Skill skill, Instant occurredAt) {}
+        UUID rewardId,
+        RewardKind kind,
+        UUID userId,
+        String name,
+        long xp,
+        Skill skill,
+        Instant occurredAt,
+        boolean once) {}

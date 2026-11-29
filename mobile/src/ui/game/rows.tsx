@@ -252,15 +252,18 @@ type LeaderboardRowProps = {
   amount: string;
   /** It is the reader's own place. */
   me?: boolean;
+  /** Makes the row open another screen: the video the place rests on. The amount stays at the right end. */
+  href?: Href;
 };
 
 /**
  * One place on a leaderboard as a line in a list card. The place stands where a row's icon would.
  * The reader's own place is the one row with colour: `primary`, as the player's own things are.
  */
-function LeaderboardRow({ rank, name, detail, amount, me = false }: LeaderboardRowProps) {
+function LeaderboardRow({ rank, name, detail, amount, me = false, href }: LeaderboardRowProps) {
   return (
     <ListRow
+      href={href}
       leading={
         <View
           accessible

@@ -6,16 +6,21 @@ import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What other modules may know about a user: the public name, for modules that show one user's
- * data to somebody else (today the reviewers of the moderation queue), and the time zone, for
- * modules that count in the user's own days. It never gives out an email address.
+ * data to somebody else, whether the account is banned, for modules that show players to each
+ * other, and the time zone, for modules that count in the user's own days. It never gives out an
+ * email address.
  */
 @Service
 public class UserDirectory {
@@ -41,6 +46,37 @@ public class UserDirectory {
     @Transactional(readOnly = true)
     public ZoneId timeZoneOf(UUID userId) {
         return accounts.findById(userId).map(UserAccount::getTimeZone).map(UserDirectory::zone).orElse(ZoneOffset.UTC);
+    }
+
+    /** A user as other players find them. */
+    public record Named(UUID id, String username) {}
+
+    /**
+     * The accounts whose username starts like this, in the order of their names. An account
+     * without a username is not found, and neither is a banned one.
+     */
+    @Transactional(readOnly = true)
+    public List<Named> findByUsername(String start, int limit) {
+        if (!start.matches("[A-Za-z0-9_]{1,20}")) {
+            // No username looks like that.
+            return List.of();
+        }
+        return accounts
+                .findByUsernameStartingWithOrderByUsername(start.toLowerCase(Locale.ROOT), Limit.of(limit * 2))
+                .stream()
+                .filter(account -> !account.isBanned())
+                .limit(limit)
+                .map(account -> new Named(account.getId(), account.getUsername()))
+                .toList();
+    }
+
+    /** Which of these users are banned right now. A banned player is not shown to other players. */
+    @Transactional(readOnly = true)
+    public Set<UUID> bannedAmong(Collection<UUID> userIds) {
+        return accounts.findAllById(userIds).stream()
+                .filter(UserAccount::isBanned)
+                .map(UserAccount::getId)
+                .collect(Collectors.toSet());
     }
 
     /** A stored zone that this JVM no longer knows counts as none. */

@@ -9,13 +9,14 @@ import com.gymquest.moderation.ReviewWithdrawn;
 import com.gymquest.platform.ApiException;
 import com.gymquest.platform.IdLocks;
 import com.gymquest.records.Division;
+import com.gymquest.records.LeaderboardEntered;
 import com.gymquest.records.Measure;
+import com.gymquest.records.personal.InWords;
 import com.gymquest.records.personal.Mark;
 import com.gymquest.records.personal.PersonalRecords;
 import com.gymquest.records.personal.RecordBook;
 import com.gymquest.records.personal.RecordedWorkout;
 import com.gymquest.records.rules.RecordRulesInForce;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -248,12 +249,12 @@ public class Leaderboards {
                 submissionId, userId, boardId, workoutId, videoId, mark, workout.getOccurredAt(), now));
         List<String> notes = new ArrayList<>();
         notes.add("It has to show: " + board.getStandard());
-        notes.add("The set as the player logged it: %s.".formatted(logged(mark)));
+        notes.add("The set as the player logged it: %s.".formatted(InWords.logged(mark)));
         notes.add(
                 standing.entry() == null
                         ? "The player is not on this leaderboard yet."
                         : "The player is on this leaderboard with %s."
-                                .formatted(amount(board.getMeasure(), standing.entry().getValue())));
+                                .formatted(InWords.amount(board.getMeasure(), standing.entry().getValue())));
         if (divisionOf(userId) == Division.WOMEN) {
             notes.add("The player competes in the women's division.");
         }
@@ -266,7 +267,7 @@ public class Leaderboards {
                 userId,
                 workout.getOccurredAt(),
                 "A video for the %s leaderboard: %s."
-                        .formatted(mark.exerciseName(), amount(board.getMeasure(), mark.value())),
+                        .formatted(mark.exerciseName(), InWords.amount(board.getMeasure(), mark.value())),
                 notes,
                 videoId));
         log.atInfo()
@@ -287,12 +288,40 @@ public class Leaderboards {
                 .filter(submission -> submission.getStatus() == RecordSubmissionStatus.PENDING)
                 .ifPresent(submission -> {
                     submission.decide(approved, note == null || note.isBlank() ? null : note.strip(), clock.instant());
+                    if (approved) {
+                        catalog.board(submission.getBoardId())
+                                .ifPresent(board -> publisher.publishEvent(new LeaderboardEntered(
+                                        submissionId,
+                                        userId,
+                                        submission.getWorkoutId(),
+                                        board.getId(),
+                                        submission.getExerciseName(),
+                                        InWords.amount(board.getMeasure(), submission.getValue()),
+                                        submission.getAchievedAt())));
+                    }
                     log.atInfo()
                             .addKeyValue("boardId", submission.getBoardId())
                             .addKeyValue("submissionId", submissionId)
                             .addKeyValue("approved", approved)
                             .log("record video decided");
                 });
+    }
+
+    /**
+     * Where the video of a set that stands on a board can be watched. Anybody who can read the
+     * board can watch the videos its places rest on: a place others can check is worth more than
+     * one they have to believe. A video that was turned down, or still waits, or whose set no
+     * longer stands, is for nobody else to watch.
+     */
+    @Transactional(readOnly = true)
+    public VideoEvidence.Playback video(String boardId, UUID submissionId) {
+        return submissions.findStandingOn(boardId).stream()
+                .filter(submission -> submission.getId().equals(submissionId))
+                .filter(submission -> !exclusions.applyTo(submission.getUserId()))
+                .findFirst()
+                .flatMap(submission -> evidence.ofAccepted(submission.getVideoId()))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, "video_not_found", "There is no such video on this leaderboard."));
     }
 
     /**
@@ -364,36 +393,6 @@ public class Leaderboards {
         return evidence.lengthOf(videoId)
                 .filter(length -> length.compareTo(Duration.ofSeconds(seconds)) >= 0)
                 .isPresent();
-    }
-
-    /** What a board ranks by, in words: {@code 140 kg}, {@code 32 reps}, {@code 95 seconds}. */
-    private static String amount(Measure measure, BigDecimal value) {
-        return switch (measure) {
-            case WEIGHT, ONE_REP_MAX -> kg(value);
-            case REPS -> counted(value.intValue(), "rep");
-            case SECONDS -> counted(value.intValue(), "second");
-        };
-    }
-
-    /** A set in words, with everything that was logged of it. */
-    private static String logged(Mark mark) {
-        return switch (mark.measure()) {
-            case WEIGHT, ONE_REP_MAX -> "%s for %s".formatted(kg(mark.weightKg()), counted(mark.reps(), "rep"));
-            case REPS -> counted(mark.reps(), "rep") + added(mark.weightKg());
-            case SECONDS -> counted(mark.seconds(), "second") + added(mark.weightKg());
-        };
-    }
-
-    private static String added(BigDecimal weightKg) {
-        return weightKg == null ? "" : " with %s added".formatted(kg(weightKg));
-    }
-
-    private static String kg(BigDecimal weight) {
-        return weight.stripTrailingZeros().toPlainString() + " kg";
-    }
-
-    private static String counted(int count, String unit) {
-        return count == 1 ? "1 " + unit : "%d %ss".formatted(count, unit);
     }
 
     private static ApiException noSuchBoard() {

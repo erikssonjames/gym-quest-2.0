@@ -77,6 +77,24 @@ export function useLeaderboard(boardId: string, division: Division) {
   });
 }
 
+/**
+ * Where the video of a set on a leaderboard can be watched. Anybody who reads the board may ask.
+ * The address works for a few minutes, so it is asked for when the screen opens and not kept.
+ */
+export function useRecordVideo(boardId: string, submissionId: string) {
+  return useQuery({
+    queryKey: [...LEADERBOARDS, 'video', boardId, submissionId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/leaderboards/{boardId}/submissions/{submissionId}/video', {
+          params: { path: { boardId, submissionId } },
+        })
+      ),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
 /** Says where the player competes. Every ranking is asked for again, since they may be on other boards now. */
 export async function chooseDivision(division: Division): Promise<LeaderboardOverview> {
   const overview = unwrap(await api.PUT('/api/v1/leaderboards/division', { body: { division } }));

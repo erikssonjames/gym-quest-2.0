@@ -107,7 +107,8 @@ public class Badges {
                         "%s, tier %d".formatted(badge.getName(), tier.tier()),
                         tier.xp(),
                         badge.getRewardSkill(),
-                        now));
+                        now,
+                        true));
                 log.atInfo()
                         .addKeyValue("badgeId", badge.getId())
                         .addKeyValue("tier", tier.tier())

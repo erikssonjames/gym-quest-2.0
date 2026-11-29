@@ -11,6 +11,13 @@ gymquest:
     jobs:
       # Tests run the check themselves, when they are ready for it.
       video-check-delay: 1d
+  notifications:
+    push:
+      # A test asks for the receipt of a push right after it was "sent".
+      receipts-after: 0s
+    jobs:
+      # Tests ask for receipts themselves, when they are ready for it.
+      push-receipts-delay: 1d
   identity:
     token-secret: integration-test-only-token-secret-0000
     admin-emails: boss@example.com,reviewer@example.com

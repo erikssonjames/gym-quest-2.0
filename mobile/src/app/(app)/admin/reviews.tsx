@@ -20,7 +20,7 @@ import { Text } from '@/ui/text';
 
 /**
  * For admins: everything that waits for a person to decide, the one that has waited longest
- * first. Held XP, appeals and videos for quests and leaderboards are in one queue, each described
+ * first. Held XP, appeals, videos for quests and leaderboards, and what players reported are in one queue, each described
  * in the backend's own sentences, with its video when it has one. A decision is final. The backend
  * refuses everyone who is not an admin, whatever this screen shows.
  */
@@ -55,7 +55,7 @@ export default function ReviewsScreen() {
           <EmptyState
             icon="review"
             title="Nothing to review"
-            line="Held XP, appeals and videos for quests and leaderboards show up here."
+            line="Held XP, appeals, videos and reports show up here."
           />
         </Card>
       )}

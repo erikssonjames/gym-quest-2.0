@@ -15,7 +15,7 @@ import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
 /**
- * Profile: who the player is, the way to their account, and which builds are talking. A player a
+ * Profile: who the player is, the way to their own page and their account, and which builds are talking. A player a
  * reviewer decided something about finds the way to it here, and an admin the way to the review
  * queue.
  */
@@ -53,6 +53,24 @@ export default function ProfileScreen() {
         </View>
       </Card>
 
+      <Section label="Other players">
+        <Card size="flush">
+          <ListRow
+            href={{ pathname: '/players/[id]', params: { id: user.id } }}
+            leading={<IconTile name="players" tone="primary" />}
+            title="Your page"
+            subtitle="Your posts, as others see them, and who follows you"
+          />
+          <Divider />
+          <ListRow
+            href="/social-settings"
+            leading={<IconTile name="privacy" />}
+            title="Privacy and notifications"
+            subtitle="Who sees you, and what is sent to your phone"
+          />
+        </Card>
+      </Section>
+
       <Section label="Account">
         <Card size="flush">
           <ListRow
@@ -87,7 +105,7 @@ export default function ProfileScreen() {
               href="/admin/reviews"
               leading={<IconTile name="review" tone="primary" />}
               title="Review queue"
-              subtitle="Held XP and appeals that wait for a decision"
+              subtitle="Held XP, appeals, videos and reports that wait for a decision"
             />
             <Divider />
             <ListRow

@@ -316,9 +316,28 @@ class RecordsApiTests {
                 .extracting(JsonNode::asString)
                 .contains("An earlier video of the player for this leaderboard was turned down.");
 
+        // A video that waits is nobody else's to watch.
+        SignedIn onlooker = api.register(newEmail());
+        String videoPath = "/api/v1/leaderboards/deadlift/submissions/" + second + "/video";
+        assertThat(api.get(videoPath, onlooker.accessToken()).code()).isEqualTo("video_not_found");
+
         // Accepted: the set is on the board.
         decide(reviewer, review(reviewer, second), true, null);
         await(() -> board(player, "deadlift").has("entry"));
+        // And whoever reads the board can watch what the place rests on, once media has heard of the decision too.
+        await(() -> api.get(videoPath, onlooker.accessToken()).status() == 200);
+        Reply watched = api.get(videoPath, onlooker.accessToken());
+        assertThat(watched.status()).isEqualTo(200);
+        assertThat(watched.text("playbackUrl")).contains(secondVideo);
+        assertThat(table(onlooker, "deadlift", "OPEN").get("entries").get(0).get("submissionId").asString())
+                .isEqualTo(second);
+        // The one that was turned down stays out of sight, and so does a video asked for on another board.
+        assertThat(api.get("/api/v1/leaderboards/deadlift/submissions/" + first + "/video", onlooker.accessToken())
+                        .code())
+                .isEqualTo("video_not_found");
+        assertThat(api.get("/api/v1/leaderboards/back-squat/submissions/" + second + "/video", onlooker.accessToken())
+                        .code())
+                .isEqualTo("video_not_found");
         assertThat(board(player, "deadlift").get("entry").get("value").asDouble()).isEqualTo(150);
         JsonNode table = table(player, "deadlift", "OPEN");
         assertThat(table.get("board").get("id").asString()).isEqualTo("deadlift");

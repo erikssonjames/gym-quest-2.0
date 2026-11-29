@@ -1,5 +1,6 @@
 package com.gymquest.records.web;
 
+import com.gymquest.media.VideoEvidence;
 import com.gymquest.records.Division;
 import com.gymquest.records.Measure;
 import com.gymquest.records.leaderboard.Leaderboards;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -182,6 +184,11 @@ final class RecordDtos {
     @Schema(name = "LeaderboardEntry", description = "One place on a leaderboard: a player's best accepted set.")
     record EntryResponse(
             @Schema(description = "1 for the first place.", requiredMode = RequiredMode.REQUIRED) int rank,
+            @Schema(
+                            description = "The submission the place rests on. Its video can be asked for by anybody "
+                                    + "who reads the board.")
+                    @NotNull
+                    UUID submissionId,
             @NotNull UUID userId,
             @Schema(description = "The name the player goes by. Missing while they have not picked one.")
                     String username,
@@ -197,6 +204,7 @@ final class RecordDtos {
             RecordSubmission set = entry.submission();
             return new EntryResponse(
                     entry.rank(),
+                    set.getId(),
                     set.getUserId(),
                     entry.username(),
                     set.getValue(),
@@ -242,6 +250,20 @@ final class RecordDtos {
                     submission.getAchievedAt(),
                     submission.getNote(),
                     submission.getCreatedAt());
+        }
+    }
+
+    @Schema(
+            name = "RecordVideo",
+            description = "Where the video of a set on a leaderboard can be watched. The addresses work for a "
+                    + "few minutes.")
+    record RecordVideoResponse(
+            @NotNull URI playbackUrl,
+            @Schema(description = "One frame of it as a picture. Missing when there is none.") URI posterUrl,
+            Integer durationMs) {
+
+        static RecordVideoResponse of(VideoEvidence.Playback playback) {
+            return new RecordVideoResponse(playback.playbackUrl(), playback.posterUrl(), playback.durationMs());
         }
     }
 

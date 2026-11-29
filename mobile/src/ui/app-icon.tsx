@@ -4,6 +4,8 @@ import {
   ArrowUpFromLine,
   Award,
   Ban,
+  Bell,
+  BicepsFlexed,
   CalendarDays,
   Camera,
   ChevronLeft,
@@ -17,6 +19,7 @@ import {
   Dumbbell,
   Eye,
   EyeOff,
+  Flag,
   Flame,
   Footprints,
   Gavel,
@@ -25,26 +28,34 @@ import {
   Info,
   KeyRound,
   LayoutGrid,
+  Lock,
   LogOut,
   Mail,
   Medal,
+  MessageCircle,
   MessageSquareText,
   Minus,
   Monitor,
+  Newspaper,
   Pencil,
   PersonStanding,
+  Play,
   Plus,
   Repeat,
   Scale,
   Search,
   Server,
   Shapes,
+  Share2,
   ShieldCheck,
   Smartphone,
   Target,
+  ThumbsUp,
   Timer,
   Trash2,
   Trophy,
+  UserCheck,
+  UserPlus,
   UserRound,
   Users,
   Video,
@@ -139,8 +150,31 @@ const ICONS = {
   /** The players, for the people who review them. */
   players: Users,
 
+  // Other players.
+  /** The feed: what the people a player follows have done. */
+  feed: Newspaper,
+  /** What the player was told. */
+  notifications: Bell,
+  comment: MessageCircle,
+  /** Follow a player. */
+  follow: UserPlus,
+  /** A player the reader follows already. */
+  following: UserCheck,
+  /** Who may see the player. */
+  privacy: Lock,
+  /** Put a session on the feed. */
+  share: Share2,
+  /** Tell a reviewer about a post, a comment or a player. */
+  report: Flag,
+  // The reactions to a post.
+  reactRespect: ThumbsUp,
+  reactFire: Flame,
+  reactStrong: BicepsFlexed,
+
   // Video.
   video: Video,
+  /** Watch a video. */
+  play: Play,
   /** Record a video with the camera. */
   record: Camera,
   /** Pick a video that is already on the phone. */

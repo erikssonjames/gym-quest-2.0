@@ -8,6 +8,8 @@ type ListRowProps = {
   /** The row's icon tile. One per row, always first. */
   leading?: React.ReactNode;
   title: string;
+  /** How many lines the title may take. One, unless the title is a sentence. */
+  titleLines?: number;
   /** One line of metadata under the title. */
   subtitle?: string;
   /** Something other than a line of text under the title, such as a bar with its numbers. */
@@ -27,6 +29,7 @@ type ListRowProps = {
 function ListRow({
   leading,
   title,
+  titleLines = 1,
   subtitle,
   children,
   trailing,
@@ -37,7 +40,7 @@ function ListRow({
     <View className="min-h-16 flex-row items-center gap-3 px-4 py-3">
       {leading}
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text variant="strong" numberOfLines={1}>
+        <Text variant="strong" numberOfLines={titleLines}>
           {title}
         </Text>
         {subtitle && <Text variant="muted">{subtitle}</Text>}

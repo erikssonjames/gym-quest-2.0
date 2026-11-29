@@ -4,10 +4,11 @@ import { useCSSVariable } from 'uniwind';
 
 import { iconFor, type IconName } from '@/ui/app-icon';
 
-/** The four main areas, in the order the design system fixes. A name is one word. */
+/** The five main areas. Feed sits in the middle, between what the player does and what it earned them. */
 const TABS: { route: string; title: string; icon: IconName }[] = [
   { route: 'index', title: 'Train', icon: 'train' },
   { route: 'workouts', title: 'Workouts', icon: 'workouts' },
+  { route: 'feed', title: 'Feed', icon: 'feed' },
   { route: 'progress', title: 'Progress', icon: 'progress' },
   { route: 'profile', title: 'Profile', icon: 'profile' },
 ];

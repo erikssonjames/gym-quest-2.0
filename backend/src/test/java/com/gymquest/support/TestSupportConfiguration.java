@@ -7,7 +7,7 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 
 /**
  * Test doubles for the outside world: the mail server, Google and Apple as issuers of ID tokens,
- * and the programs that look into video files.
+ * the programs that look into video files, and the push service.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestSupportConfiguration {
@@ -23,6 +23,13 @@ public class TestSupportConfiguration {
     @Primary
     ScriptedVideoInspector scriptedVideoInspector() {
         return new ScriptedVideoInspector();
+    }
+
+    /** Takes the pushes in place of Expo's push service. */
+    @Bean
+    @Primary
+    RecordingPushSender recordingPushSender() {
+        return new RecordingPushSender();
     }
 
     @Bean(destroyMethod = "stop")

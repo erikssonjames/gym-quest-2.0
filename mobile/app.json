@@ -42,6 +42,13 @@
       "expo-secure-store",
       "expo-video",
       [
+        "expo-notifications",
+        {
+          "color": "#D0450B",
+          "defaultChannel": "default"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "GymQuest lets you pick a video of a lift to have it verified.",
