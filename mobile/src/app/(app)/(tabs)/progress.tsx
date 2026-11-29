@@ -1,28 +1,32 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
 
-import { formatNumber } from '@/lib/format';
+import { formatCount, formatNumber } from '@/lib/format';
 import { useProgression } from '@/progression/api';
 import { skillOf } from '@/progression/labels';
 import { PlayerLevelCard } from '@/progression/player-level-card';
 import { useBadges, useQuests } from '@/quests/api';
 import { badgeView } from '@/quests/labels';
+import { useRecords } from '@/records/api';
+import { IconTile } from '@/ui/app-icon';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { BadgeRow, SkillRow } from '@/ui/game/rows';
-import { Stat } from '@/ui/list-row';
+import { ListRow, Stat } from '@/ui/list-row';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
 /**
- * Progress: the level, the rank, the streak, the skills and the badges. The streak and the badges
- * come from their own requests and are left out until those have answered once.
+ * Progress: the level, the rank, the streak, the skills, the way to the records and the
+ * leaderboards, and the badges. The streak and the badges come from their own requests and are
+ * left out until those have answered once.
  */
 export default function ProgressScreen() {
   const progression = useProgression();
   const quests = useQuests();
   const badges = useBadges();
+  const records = useRecords();
 
   if (!progression.data) {
     return progression.isError ? (
@@ -69,6 +73,30 @@ export default function ProgressScreen() {
               </Fragment>
             );
           })}
+        </Card>
+      </Section>
+
+      <Section label="Records">
+        <Card size="flush">
+          <ListRow
+            href="/records"
+            leading={<IconTile name="personalRecord" />}
+            title="Personal records"
+            subtitle={
+              records.data
+                ? records.data.length > 0
+                  ? `Your best in ${formatCount(records.data.length, 'exercise')}`
+                  : 'Your best set of every exercise'
+                : undefined
+            }
+          />
+          <Divider />
+          <ListRow
+            href="/leaderboards"
+            leading={<IconTile name="leaderboard" />}
+            title="Leaderboards"
+            subtitle="Sets a reviewer has seen on video"
+          />
         </Card>
       </Section>
 

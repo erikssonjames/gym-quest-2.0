@@ -53,6 +53,13 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   publishes `RewardWithdrawn` when it no longer holds (`docs/decisions/0024`).
 - Quest progress is counted from `quest_activity` every time, never stored or incremented. A quest
   and a badge are rows added by migration and never edited: new numbers are a new row with a new id.
+- A personal record and a leaderboard's ranking are worked out when they are read, never stored:
+  the best set among the workouts that count (`record_workout`), and the best accepted set of
+  every player. Records take the sets from `training.WorkoutFinished`, because integrity passes no
+  weights on, and still count a workout only on integrity's word. Records pay no XP
+  (`docs/decisions/0026`).
+- A leaderboard is a row of `record_board` with its standard, added by migration. Whatever
+  compares players asks `moderation.LeaderboardExclusions` who is left out.
 - Where the game counts in days or weeks it is the player's own, by
   `identity.UserDirectory.timeZoneOf`. The streak counts weeks (`docs/decisions/0025`). The day's
   limit on workout XP is the exception and stays on the UTC day.
@@ -66,8 +73,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
   The progression rules are rows of `progression_rules`: new numbers are a new version in a new
   migration, and the same JSON in `backend/src/test/resources/progression/rules.json`. The
-  plausibility thresholds are rows of `integrity_rules` in the same way, and what quests run on
-  besides the quests themselves is `quest_rules` (`backend/src/test/resources/quests/rules.json`).
+  plausibility thresholds are rows of `integrity_rules` in the same way, what quests run on
+  besides the quests themselves is `quest_rules` (`backend/src/test/resources/quests/rules.json`),
+  and what records run on is `record_rules` (`backend/src/test/resources/records/rules.json`).
 - What a set can be at most (`max_weight_kg`, `max_reps`, `max_seconds`) is a fact of the exercise
   catalog. The app checks it when a set is logged, the backend when the workout is stored.
 - A level is worked out by the backend from XP and the rules in force. It is not stored, and the
@@ -143,6 +151,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Which quests today has depends on the date. A test reads the board and works with what is on
   it (the first of today's quests is always done by five sets of eight reps), and gives its player
   a time zone in which it is midday, so that no test runs across a midnight.
+- A leaderboard is everybody's, and the tests share one database. A test that reads a ranking
+  takes a board no other test puts players on, and gives its players a username to be listed by.
+- Records order workouts by when they ended. A test that sets a record finishes each workout
+  later than the one before, and one player uploads four videos a day at most in tests.
 - A badge tier or a quest claim reaches the XP a moment later, through progression's listener. A
   test waits for the total, as for a workout.
 - The Browser pane can already be signed in to somebody's local account. Leave it: seed an account

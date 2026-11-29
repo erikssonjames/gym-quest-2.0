@@ -15,6 +15,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -199,6 +200,15 @@ public class Sanctions {
     @Transactional(readOnly = true)
     public List<Sanction> of(UUID userId) {
         return sanctions.findByUserIdOrderByImposedAtDescIdDesc(userId);
+    }
+
+    /**
+     * The players who are left out of everything that compares players, right now: the ones
+     * excluded from leaderboards, and the banned.
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> leftOutOfLeaderboards() {
+        return sanctions.findUserIdsUnder(List.of(SanctionKind.LEADERBOARD_EXCLUSION, SanctionKind.BAN));
     }
 
     /** Removes every sanction of a user, when their account is erased. */

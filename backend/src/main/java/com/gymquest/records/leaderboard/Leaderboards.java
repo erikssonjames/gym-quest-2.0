@@ -1,0 +1,402 @@
+package com.gymquest.records.leaderboard;
+
+import com.gymquest.identity.UserDirectory;
+import com.gymquest.media.VideoEvidence;
+import com.gymquest.moderation.LeaderboardExclusions;
+import com.gymquest.moderation.ReviewKind;
+import com.gymquest.moderation.ReviewRequested;
+import com.gymquest.moderation.ReviewWithdrawn;
+import com.gymquest.platform.ApiException;
+import com.gymquest.platform.IdLocks;
+import com.gymquest.records.Division;
+import com.gymquest.records.Measure;
+import com.gymquest.records.personal.Mark;
+import com.gymquest.records.personal.PersonalRecords;
+import com.gymquest.records.personal.RecordBook;
+import com.gymquest.records.personal.RecordedWorkout;
+import com.gymquest.records.rules.RecordRulesInForce;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The leaderboards: one per exercise that has a standard, each once per division. A set gets on a
+ * board when its player hands in a video of it and a reviewer accepts the video. A player's entry
+ * is the best of their accepted sets, and it stands for as long as the workout it is from counts.
+ *
+ * <p>Like a personal record, a ranking is not stored. A board is put together from the accepted
+ * submissions every time it is read, without the players moderation has left out.
+ */
+@Service
+public class Leaderboards {
+
+    private static final Logger log = LoggerFactory.getLogger(Leaderboards.class);
+
+    /**
+     * One place on a board.
+     *
+     * @param username the name its player goes by, or null if they have not picked one
+     */
+    public record Entry(int rank, RecordSubmission submission, String username) {}
+
+    /**
+     * One board as one player stands on it, whatever the division.
+     *
+     * @param entry the player's best accepted set, or null
+     * @param last the last video the player handed in for it, or null
+     * @param best the player's personal record by the board's measure, or null: what they could hand in
+     */
+    public record Standing(RecordBoard board, RecordSubmission entry, RecordSubmission last, PersonalRecords.Best best) {}
+
+    /**
+     * Every board, as one player stands on them.
+     *
+     * @param leftOut the player is left out of leaderboards by a sanction
+     */
+    public record Overview(Division division, boolean leftOut, List<Standing> boards) {}
+
+    /**
+     * One board in one division.
+     *
+     * @param players how many players are on it
+     * @param top its first places
+     * @param mine the reader's own place, also when it is below the ones listed; null without one
+     */
+    public record Table(Standing standing, Division division, int players, List<Entry> top, Entry mine) {}
+
+    private final BoardCatalog catalog;
+    private final RecordSubmissionRepository submissions;
+    private final RecordPlayerRepository players;
+    private final RecordBook book;
+    private final PersonalRecords personal;
+    private final RecordRulesInForce rules;
+    private final LeaderboardExclusions exclusions;
+    private final UserDirectory users;
+    private final VideoEvidence evidence;
+    private final IdLocks locks;
+    private final ApplicationEventPublisher publisher;
+    private final Clock clock;
+
+    Leaderboards(
+            BoardCatalog catalog,
+            RecordSubmissionRepository submissions,
+            RecordPlayerRepository players,
+            RecordBook book,
+            PersonalRecords personal,
+            RecordRulesInForce rules,
+            LeaderboardExclusions exclusions,
+            UserDirectory users,
+            VideoEvidence evidence,
+            IdLocks locks,
+            ApplicationEventPublisher publisher,
+            Clock clock) {
+        this.catalog = catalog;
+        this.submissions = submissions;
+        this.players = players;
+        this.book = book;
+        this.personal = personal;
+        this.rules = rules;
+        this.exclusions = exclusions;
+        this.users = users;
+        this.evidence = evidence;
+        this.locks = locks;
+        this.publisher = publisher;
+        this.clock = clock;
+    }
+
+    /** Every board, with where the player stands on each. */
+    @Transactional(readOnly = true)
+    public Overview overview(UUID userId) {
+        Mine mine = mine(userId);
+        return new Overview(
+                divisionOf(userId),
+                exclusions.applyTo(userId),
+                catalog.boards().stream().map(mine::standing).toList());
+    }
+
+    /** One board in one division: its first places, and the reader's own. */
+    @Transactional(readOnly = true)
+    public Table table(UUID userId, String boardId, Division division) {
+        RecordBoard board = catalog.board(boardId).orElseThrow(Leaderboards::noSuchBoard);
+        Set<UUID> leftOut = exclusions.all();
+        Set<UUID> women = division == Division.WOMEN ? players.findIdsByDivision(Division.WOMEN) : null;
+
+        // A player's entry is the best of their accepted sets.
+        Map<UUID, RecordSubmission> bestOf = new HashMap<>();
+        for (RecordSubmission submission : submissions.findStandingOn(boardId)) {
+            UUID player = submission.getUserId();
+            if (leftOut.contains(player) || (women != null && !women.contains(player))) {
+                continue;
+            }
+            bestOf.merge(player, submission, (held, next) -> next.ranksAbove(held) ? next : held);
+        }
+        List<RecordSubmission> ranked = new ArrayList<>(bestOf.values());
+        ranked.sort((one, other) -> one == other ? 0 : one.ranksAbove(other) ? -1 : 1);
+
+        int listed = Math.min(ranked.size(), rules.get().board().size());
+        int own = -1;
+        for (int i = 0; i < ranked.size(); i++) {
+            if (ranked.get(i).getUserId().equals(userId)) {
+                own = i;
+            }
+        }
+        List<UUID> named = new ArrayList<>(
+                ranked.subList(0, listed).stream().map(RecordSubmission::getUserId).toList());
+        if (own >= 0) {
+            named.add(userId);
+        }
+        Map<UUID, String> usernames = users.usernamesOf(named);
+        List<Entry> top = new ArrayList<>();
+        for (int i = 0; i < listed; i++) {
+            top.add(entry(i, ranked.get(i), usernames));
+        }
+        return new Table(
+                mine(userId).standing(board),
+                division,
+                ranked.size(),
+                top,
+                own < 0 ? null : entry(own, ranked.get(own), usernames));
+    }
+
+    /** Where the player competes. Saying the same again changes nothing. */
+    @Transactional
+    public Division compete(UUID userId, Division division) {
+        locks.lock(userId);
+        Instant now = clock.instant();
+        players.findById(userId)
+                .ifPresentOrElse(
+                        player -> player.compete(division, now),
+                        () -> players.save(new RecordPlayer(userId, division, now)));
+        log.atInfo().addKeyValue("division", division).log("division chosen");
+        return division;
+    }
+
+    /**
+     * Hands in a video of a set, to put the set on a board. It goes to the review queue. The phone
+     * names the submission, so handing in the same one again changes nothing.
+     *
+     * @param workoutId the workout the set is from: its best set of the board's exercise is what is handed in
+     */
+    @Transactional
+    public Standing submit(UUID userId, String boardId, UUID submissionId, UUID workoutId, UUID videoId) {
+        locks.lock(submissionId);
+        Optional<RecordSubmission> known = submissions.findById(submissionId);
+        if (known.isPresent()) {
+            RecordSubmission sent = known.get();
+            if (!sent.getUserId().equals(userId)
+                    || !sent.getBoardId().equals(boardId)
+                    || !sent.getWorkoutId().equals(workoutId)
+                    || !sent.getVideoId().equals(videoId)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT, "submission_mismatch", "That is not what was handed in under this id.");
+            }
+            return mine(userId).standing(catalog.board(boardId).orElseThrow(Leaderboards::noSuchBoard));
+        }
+
+        RecordBoard board = catalog.board(boardId).orElseThrow(Leaderboards::noSuchBoard);
+        // One video of a player at a time, so that the checks below hold.
+        locks.lock(userId);
+        if (exclusions.applyTo(userId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "left_out_of_leaderboards", "You are left out of leaderboards.");
+        }
+        RecordedWorkout workout = book.counting(userId, workoutId)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.CONFLICT,
+                        "workout_not_counted",
+                        "That session does not count, so nothing of it can be handed in."));
+        Mark mark = workout.mark(board.getExerciseId(), board.getMeasure())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.CONFLICT, "no_set_for_board", "That session has no set for this leaderboard."));
+        Standing standing = mine(userId).standing(board);
+        if (standing.last() != null && standing.last().getStatus() == RecordSubmissionStatus.PENDING) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "already_submitted",
+                    "A video for this leaderboard is already waiting for a reviewer.");
+        }
+        if (standing.entry() != null && mark.value().compareTo(standing.entry().getValue()) <= 0) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "not_an_improvement",
+                    "You are on this leaderboard with as much already. Hand in a set that beats it.");
+        }
+        if (submissions.existsByVideoId(videoId) || !evidence.canBeHandedIn(videoId, userId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "video_not_ready", "That video cannot be handed in. Upload it again.");
+        }
+        if (board.getMeasure() == Measure.SECONDS && !runsFor(videoId, mark.seconds())) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "video_too_short", "The video is shorter than the hold it is to show.");
+        }
+
+        Instant now = clock.instant();
+        RecordSubmission submission = submissions.save(new RecordSubmission(
+                submissionId, userId, boardId, workoutId, videoId, mark, workout.getOccurredAt(), now));
+        List<String> notes = new ArrayList<>();
+        notes.add("It has to show: " + board.getStandard());
+        notes.add("The set as the player logged it: %s.".formatted(logged(mark)));
+        notes.add(
+                standing.entry() == null
+                        ? "The player is not on this leaderboard yet."
+                        : "The player is on this leaderboard with %s."
+                                .formatted(amount(board.getMeasure(), standing.entry().getValue())));
+        if (divisionOf(userId) == Division.WOMEN) {
+            notes.add("The player competes in the women's division.");
+        }
+        if (standing.last() != null && standing.last().getStatus() == RecordSubmissionStatus.REJECTED) {
+            notes.add("An earlier video of the player for this leaderboard was turned down.");
+        }
+        publisher.publishEvent(new ReviewRequested(
+                ReviewKind.RECORD_VIDEO,
+                submissionId,
+                userId,
+                workout.getOccurredAt(),
+                "A video for the %s leaderboard: %s."
+                        .formatted(mark.exerciseName(), amount(board.getMeasure(), mark.value())),
+                notes,
+                videoId));
+        log.atInfo()
+                .addKeyValue("boardId", boardId)
+                .addKeyValue("submissionId", submissionId)
+                .addKeyValue("workoutId", workoutId)
+                .addKeyValue("videoId", videoId)
+                .log("record video handed in");
+        return new Standing(board, standing.entry(), submission, standing.best());
+    }
+
+    /** A reviewer decided about a video. Accepted, its set is on the board; turned down, another can be handed in. */
+    @Transactional
+    public void decide(UUID userId, UUID submissionId, boolean approved, String note) {
+        locks.lock(userId);
+        submissions
+                .findById(submissionId)
+                .filter(submission -> submission.getStatus() == RecordSubmissionStatus.PENDING)
+                .ifPresent(submission -> {
+                    submission.decide(approved, note == null || note.isBlank() ? null : note.strip(), clock.instant());
+                    log.atInfo()
+                            .addKeyValue("boardId", submission.getBoardId())
+                            .addKeyValue("submissionId", submissionId)
+                            .addKeyValue("approved", approved)
+                            .log("record video decided");
+                });
+    }
+
+    /**
+     * A workout stopped counting. Videos of its sets that still wait for a reviewer leave the
+     * queue. Accepted ones need nothing done: a board only lists sets whose workout counts.
+     */
+    @Transactional
+    public void withdrawPending(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        Instant now = clock.instant();
+        for (RecordSubmission submission :
+                submissions.findByWorkoutIdAndStatus(workoutId, RecordSubmissionStatus.PENDING)) {
+            submission.withdraw(now);
+            publisher.publishEvent(new ReviewWithdrawn(ReviewKind.RECORD_VIDEO, submission.getId(), userId));
+            log.atInfo()
+                    .addKeyValue("boardId", submission.getBoardId())
+                    .addKeyValue("submissionId", submission.getId())
+                    .log("record video withdrawn");
+        }
+    }
+
+    /** Removes everything leaderboards hold of a user, when their account is erased. */
+    @Transactional
+    public void eraseAllOf(UUID userId) {
+        submissions.deleteByUserId(userId);
+        players.findById(userId).ifPresent(players::delete);
+    }
+
+    private Division divisionOf(UUID userId) {
+        return players.findById(userId).map(RecordPlayer::getDivision).orElse(Division.OPEN);
+    }
+
+    /** What a player has to do with the boards, read once per request. */
+    private record Mine(
+            Map<String, RecordSubmission> entries,
+            Map<String, RecordSubmission> last,
+            List<PersonalRecords.OfExercise> records) {
+
+        Standing standing(RecordBoard board) {
+            PersonalRecords.Best best = records.stream()
+                    .filter(exercise -> exercise.exerciseId().equals(board.getExerciseId()))
+                    .flatMap(exercise -> exercise.bests().stream())
+                    .filter(candidate -> candidate.mark().measure() == board.getMeasure())
+                    .findFirst()
+                    .orElse(null);
+            return new Standing(board, entries.get(board.getId()), last.get(board.getId()), best);
+        }
+    }
+
+    private Mine mine(UUID userId) {
+        Map<String, RecordSubmission> entries = new HashMap<>();
+        submissions.findStandingOf(userId)
+                .forEach(submission ->
+                        entries.merge(submission.getBoardId(), submission, (held, next) -> next.ranksAbove(held) ? next : held));
+        Map<String, RecordSubmission> last = new HashMap<>();
+        submissions.findByUserIdOrderByCreatedAtAscIdAsc(userId).stream()
+                // One whose workout went away before anyone decided says nothing the player can act on.
+                .filter(submission -> submission.getStatus() != RecordSubmissionStatus.WITHDRAWN)
+                .forEach(submission -> last.put(submission.getBoardId(), submission));
+        return new Mine(entries, last, personal.of(userId));
+    }
+
+    private static Entry entry(int index, RecordSubmission submission, Map<UUID, String> usernames) {
+        return new Entry(index + 1, submission, usernames.get(submission.getUserId()));
+    }
+
+    /** A hold can only be seen in a video that runs at least as long. */
+    private boolean runsFor(UUID videoId, int seconds) {
+        return evidence.lengthOf(videoId)
+                .filter(length -> length.compareTo(Duration.ofSeconds(seconds)) >= 0)
+                .isPresent();
+    }
+
+    /** What a board ranks by, in words: {@code 140 kg}, {@code 32 reps}, {@code 95 seconds}. */
+    private static String amount(Measure measure, BigDecimal value) {
+        return switch (measure) {
+            case WEIGHT, ONE_REP_MAX -> kg(value);
+            case REPS -> counted(value.intValue(), "rep");
+            case SECONDS -> counted(value.intValue(), "second");
+        };
+    }
+
+    /** A set in words, with everything that was logged of it. */
+    private static String logged(Mark mark) {
+        return switch (mark.measure()) {
+            case WEIGHT, ONE_REP_MAX -> "%s for %s".formatted(kg(mark.weightKg()), counted(mark.reps(), "rep"));
+            case REPS -> counted(mark.reps(), "rep") + added(mark.weightKg());
+            case SECONDS -> counted(mark.seconds(), "second") + added(mark.weightKg());
+        };
+    }
+
+    private static String added(BigDecimal weightKg) {
+        return weightKg == null ? "" : " with %s added".formatted(kg(weightKg));
+    }
+
+    private static String kg(BigDecimal weight) {
+        return weight.stripTrailingZeros().toPlainString() + " kg";
+    }
+
+    private static String counted(int count, String unit) {
+        return count == 1 ? "1 " + unit : "%d %ss".formatted(count, unit);
+    }
+
+    private static ApiException noSuchBoard() {
+        return new ApiException(HttpStatus.NOT_FOUND, "board_not_found", "There is no such leaderboard.");
+    }
+}

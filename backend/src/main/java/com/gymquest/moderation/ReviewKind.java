@@ -7,5 +7,7 @@ public enum ReviewKind {
     /** A player's appeal against a sanction. The subject is the sanction. */
     APPEAL,
     /** A video a player handed in to prove a skill quest. The subject is the submission. */
-    QUEST_VIDEO
+    QUEST_VIDEO,
+    /** A video a player handed in to put a set on a leaderboard. The subject is the submission. */
+    RECORD_VIDEO
 }

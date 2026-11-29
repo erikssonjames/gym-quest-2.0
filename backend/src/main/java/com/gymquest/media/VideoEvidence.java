@@ -1,6 +1,8 @@
 package com.gymquest.media;
 
 import com.gymquest.media.video.Videos;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -25,5 +27,10 @@ public class VideoEvidence {
      */
     public boolean canBeHandedIn(UUID videoId, UUID userId) {
         return videos.canBeHandedIn(videoId, userId);
+    }
+
+    /** How long a video runs, for one that passed its check. Empty for any other. */
+    public Optional<Duration> lengthOf(UUID videoId) {
+        return videos.lengthOf(videoId);
     }
 }

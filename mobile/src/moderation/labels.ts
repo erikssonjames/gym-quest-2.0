@@ -91,6 +91,18 @@ export function reviewActions(kind: Review['kind']): ReviewWords {
       playerReadsNote: true,
     };
   }
+  if (kind === 'RECORD_VIDEO') {
+    return {
+      name: 'Leaderboard',
+      icon: 'leaderboard',
+      approve: 'Accept',
+      refuse: 'Turn down',
+      refuseTitle: 'Turn this video down?',
+      refusing: 'The set stays off the leaderboard, and the player can hand in another video.',
+      noteLabel: 'Answer to the player',
+      playerReadsNote: true,
+    };
+  }
   return {
     name: 'Held XP',
     icon: 'held',

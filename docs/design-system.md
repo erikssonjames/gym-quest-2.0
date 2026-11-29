@@ -106,6 +106,17 @@ Added for quests, not (yet) in the design system artifact: the icons `countReps`
 board still while a claimed card celebrates. `labels.ts` there turns a quest or a badge from the
 API into the plain values `QuestCard`, `QuestRow` and `BadgeRow` take.
 
+Added for records, not (yet) in the design system artifact: `RecordRow` (a personal record as a
+line in a list card) and `LeaderboardRow` (one place on a leaderboard, with the place where a
+row's icon would be), both in `game/rows.tsx`; `Segmented` (`segmented.tsx`, one choice out of two
+or three that takes effect at once: the division); and the icons `personalRecord` and
+`leaderboard`. A record pays no XP, so its amount is bold and never `xp`-coloured; only the tile
+of a record that was just set is. On a leaderboard the reader's own place is the one row with
+colour, `primary`, as the player's own things are. The connected pieces are outside `ui`:
+`labels.ts` in `mobile/src/records` turns a record or a place from the API into the plain values
+the rows take, and `VideoProof` in `mobile/src/media` is the whole way from picking a video to
+handing it in, for a skill quest or a leaderboard.
+
 Where the code differs from the artifact: the `StreakChip` takes `weeks`, and the stat reads
 `Week streak`. The streak counts weeks, not days
 ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). No quest or

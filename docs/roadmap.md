@@ -17,7 +17,7 @@ Status values: `not started`, `in progress`, `done`.
 | 5 | Integrity | Hard bounds, daily cap, plausibility rules, flags, XP holds, trust score | 4 (built alongside) | done, except a run on a real phone (see below) |
 | 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | done, except the real bucket and a run on a real phone (see below) |
 | 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | done, except a run on a real phone (see below) |
-| 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | not started |
+| 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | done, except a run on a real phone (see below) |
 | 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | not started |
 | 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | not started |
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | not started |
@@ -314,6 +314,48 @@ Left, or left out on purpose:
 - **No admin screen for quests.** Quests and badges change by migration.
 - **Ranks and badges have names, no art.** Section 10 finds a badge by its `id`.
 
+## Section 8: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **Personal records, worked out** ([decision 26](decisions/0026-a-record-is-counted-and-a-leaderboard-takes-a-video.md)).
+  Records keep the best set of every exercise of every finished workout. A player's record is the
+  best among the workouts that count: a lift's heaviest set and an estimated one-rep max, a
+  bodyweight exercise's most reps and most weight added, a hold's longest. Nothing is stored as
+  "the record", so a deleted workout takes its records with it.
+- **New records on a session.** A workout's sets that beat everything before them are listed on
+  its screen. The first time an exercise is done sets none.
+- **Twelve leaderboards**, each with a written standard: the four barbell lifts by the heaviest
+  single, pull-up, chin-up, push-up and dip by reps, plank, dead hang, L-sit and handstand hold by
+  time. They are rows of `record_board`.
+- **A set gets on a board with a video.** The player hands in a video of their best set, it waits
+  in the review queue with the standard and the set as logged, and a reviewer accepts it or turns
+  it down with a note. A place stands for as long as its workout counts.
+- **Open and Women.** Every board exists in both divisions. The player says which they compete in.
+- **Sanctions reach the boards.** A player left out of leaderboards, or banned, is on none.
+- **In the app.** `New records` on a session's screen, `Personal records` and `Leaderboards` from
+  Progress (`/records`, `/leaderboards`, `/leaderboards/[id]`), the video hand-in on a board's
+  screen, and leaderboard videos in the review queue. The video hand-in is shared with the skill
+  quests (`mobile/src/media/video-proof.tsx`).
+
+Left, or left out on purpose:
+
+- **A run on a real phone**, shared with the sections before. New here: nothing a phone alone has.
+- **The real bucket**, shared with sections 6 and 7. Until production has one, handing in a video
+  there ends in an error.
+- **A hold longer than a video can be.** A video is three minutes at most, so a longer hold cannot
+  be handed in, and the plank board ends there. `gymquest.media.max-video-duration` raises it.
+- **No bodyweight classes and no age groups.** They wait for section 12 to decide whether
+  bodyweight and a birth date are collected at all.
+- **Records pay no XP,** and no quest counts them.
+- **Workouts from before this section have no records.**
+- **Nobody else can watch the video of a record.** That is section 9's question of privacy.
+- **A record comes without a moment.** It is listed on the session's screen; nothing celebrates it,
+  and nothing tells the player that a reviewer has decided. Section 9's feed and push are where
+  that is announced.
+- **No history of an exercise.** The records screen shows the best, not the way there.
+- **Kilograms only**, as everywhere.
+
 ## Notes that shape specific sections
 
 **4 — Levels.** RuneScape's curve, with the three constants taken from the rules:
@@ -338,11 +380,20 @@ done, as `training/store.ts` does for workouts. Section 8's leaderboards leave o
 
 **8 and 9 — What section 7 leaves them.** A record that needs a video goes the way a skill quest
 does: `quests.play.Quests.submit` is the pattern (check `media.VideoEvidence`, keep the video's id,
-publish `ReviewRequested` with a new `ReviewKind`), and `mobile/src/quests/video-drafts.ts`
+publish `ReviewRequested` with a new `ReviewKind`), and `mobile/src/media/video-drafts.ts`
 remembers the picked file until it is handed in. The player's own day is
 `identity.UserDirectory.timeZoneOf`. The feed can listen to `quests.RewardEarned`: it names the
 quest or the badge tier in words. A quest that counts something new (a record set, a friend
 followed) needs that thing as a row quests can count, the way `quest_activity` holds workouts.
+
+**9 and 11 — What section 8 leaves them.** The feed can post a record:
+`records.personal.PersonalRecords.brokenBy` says what a workout set, and the place to publish an
+event for it is `RecordBook`, where a workout starts counting. A place on a leaderboard begins
+when `Leaderboards.decide` accepts a video. Whether other players may watch that video is for
+section 9 to settle with the rest of privacy; media only shows a video to its owner and to
+reviewers. A leaderboard of the people one follows is the same ranking over a list of players.
+The health check "PR rows match their source sets" has become: every `record_workout` that counts
+has a finished workout in training, and every accepted `record_submission` a `record_workout`.
 
 **9 — Feed.** Read-time fan-out (query by followed ids, cursor paging) is enough at this scale. The
 event model allows write-time fan-out later.
@@ -381,7 +432,10 @@ event model allows write-time fan-out later.
   ([decision 24](decisions/0024-quests-count-workouts-and-are-claimed.md)). The streak counts
   weeks, and a day is the player's own, by a time zone kept on the account
   ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)).
-- **8** — Global leaderboard categories (bodyweight class, sex, age) and per-exercise form standards.
+- **8** — Settled. A leaderboard exists in two divisions, Open and Women; bodyweight classes and
+  age groups are left out until section 12 has decided what is collected. Twelve exercises have a
+  leaderboard, each with a written standard that a reviewer checks the video against
+  ([decision 26](decisions/0026-a-record-is-counted-and-a-leaderboard-takes-a-video.md)).
 - **9** — Asymmetric follow with optional private accounts, or mutual friends only. Which events post
   automatically and which ask first.
 - **11** — Whether a staging environment on the single-node cluster is worth its resources. Crash
