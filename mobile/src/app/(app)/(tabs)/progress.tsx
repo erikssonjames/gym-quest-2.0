@@ -11,11 +11,11 @@ import { useRecords } from '@/records/api';
 import { IconTile } from '@/ui/app-icon';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
+import { RankEmblem } from '@/ui/game/rank-emblem';
 import { BadgeRow, SkillRow } from '@/ui/game/rows';
 import { ListRow, Stat } from '@/ui/list-row';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { ErrorState } from '@/ui/states';
-import { Text } from '@/ui/text';
 
 /**
  * Progress: the level, the rank, the streak, the skills, the way to the records and the
@@ -43,17 +43,24 @@ export default function ProgressScreen() {
 
       <PlayerLevelCard />
 
+      <Card size="flush">
+        <ListRow
+          href="/ranks"
+          leading={<RankEmblem rank={rank.id} size={48} />}
+          title={rank.name}
+          subtitle={
+            nextRank
+              ? `${nextRank.name} at level ${formatNumber(nextRank.level)}`
+              : 'The highest rank there is'
+          }
+        />
+      </Card>
+
       <Card>
         <View className="flex-row gap-3">
-          <Stat value={rank.name} label="Rank" />
           <Stat value={formatNumber(totalLevel)} label="Total level" />
           {quests.data && <Stat value={formatNumber(quests.data.streakWeeks)} label="Week streak" />}
         </View>
-        {nextRank && (
-          <Text variant="muted">
-            {nextRank.name} at level {formatNumber(nextRank.level)}
-          </Text>
-        )}
       </Card>
 
       <Section label="Skills">

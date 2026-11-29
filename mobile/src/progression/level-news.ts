@@ -18,3 +18,11 @@ export function levelNews(
   // The same, or lower because a workout was deleted. Reaching a lost level again is news again.
   return { shown: level };
 }
+
+/**
+ * Whether the player's rank is news too: it begins above the level this phone last showed, so the
+ * level-up that is being celebrated is the one that reached it.
+ */
+export function reachedRank<R extends { level: number }>(shown: number, rank: R): R | undefined {
+  return rank.level > shown ? rank : undefined;
+}

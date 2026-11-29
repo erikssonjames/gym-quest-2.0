@@ -105,6 +105,11 @@ class ProgressionApiTests {
         assertThat(progression.get("rank").get("name").asString()).isEqualTo("Novice");
         assertThat(progression.get("nextRank").get("id").asString()).isEqualTo("bronze");
         assertThat(progression.get("nextRank").get("level").asInt()).isEqualTo(10);
+        assertThat(progression.get("ranks"))
+                .extracting(rank -> rank.get("id").asString())
+                .startsWith("novice", "bronze")
+                .endsWith("legend");
+        assertThat(progression.get("ranks").get(1).get("level").asInt()).isEqualTo(10);
         assertThat(progression.get("totalLevel").asInt()).isEqualTo(4);
         assertThat(progression.get("skills"))
                 .extracting(skill -> skill.get("skill").asString())

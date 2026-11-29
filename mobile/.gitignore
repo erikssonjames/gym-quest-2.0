@@ -38,6 +38,9 @@ yarn-error.*
 
 example
 
+# what `pnpm art` draws, to look at
+art-preview/
+
 # generated native folders
 /ios
 /android

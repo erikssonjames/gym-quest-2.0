@@ -3725,6 +3725,13 @@
           "rank" : {
             "$ref" : "#/components/schemas/Rank"
           },
+          "ranks" : {
+            "type" : "array",
+            "description" : "Every rank there is, from the lowest up, for the app to show the way ahead.",
+            "items" : {
+              "$ref" : "#/components/schemas/Rank"
+            }
+          },
           "skills" : {
             "type" : "array",
             "description" : "Every skill, in a fixed order, also the ones nothing was earned in yet.",
@@ -3753,7 +3760,7 @@
             "description" : "XP earned since reaching `level`."
           }
         },
-        "required" : [ "level", "rank", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
+        "required" : [ "level", "rank", "ranks", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
       },
       "PushDeviceRequest" : {
         "type" : "object",

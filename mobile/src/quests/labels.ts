@@ -1,4 +1,5 @@
 import { clampFraction, formatDay, formatDuration, formatNumber, joinMeta } from '@/lib/format';
+import { skillOf } from '@/progression/labels';
 import type { IconName } from '@/ui/app-icon';
 
 import type { Badge, Metric, Quest, QuestBoard } from './api';
@@ -23,6 +24,7 @@ export type BadgeView = {
   icon: IconName;
   name: string;
   tier: number;
+  tiers: number;
   progress: number;
   progressLabel?: string;
 };
@@ -36,6 +38,16 @@ const METRICS: Record<string, { icon: IconName; unit: [string, string] }> = {
   TRAINING_DAYS: { icon: 'countDays', unit: ['day', 'days'] },
   SKILLS_TRAINED: { icon: 'countSkills', unit: ['skill', 'skills'] },
   STREAK_WEEKS: { icon: 'countStreak', unit: ['week', 'weeks'] },
+};
+
+// A badge that counts the sets of one skill leads with that skill. The backend says what a badge
+// counts but not in which skill, so these are found by their id; any other badge, and one this
+// build has never seen, leads with what it counts.
+const BADGE_ICONS: Record<string, IconName> = {
+  'push-specialist': 'skillPush',
+  'pull-specialist': 'skillPull',
+  'legs-specialist': 'skillLegs',
+  'core-specialist': 'skillCore',
 };
 
 const STATES = { OPEN: 'open', CLAIMABLE: 'claimable', CLAIMED: 'claimed' } as const;
@@ -77,7 +89,8 @@ export function skillQuestStanding(quest: Quest): string {
 export function questView(quest: Quest): QuestView {
   const skill = quest.kind === 'SKILL';
   return {
-    icon: skill ? 'video' : metricIcon(quest.metric),
+    // A skill quest counts nothing: it leads with the skill it is a feat of.
+    icon: skill ? (quest.rewardSkill ? skillOf(quest.rewardSkill).icon : 'video') : metricIcon(quest.metric),
     title: quest.title,
     progress: clampFraction(quest.target > 0 ? quest.progress / quest.target : 0),
     progressLabel: skill
@@ -102,9 +115,10 @@ export function earlierQuestView(quest: Quest, now: Date = new Date()): QuestVie
 export function badgeView(badge: Badge): BadgeView {
   const maxed = badge.target === undefined;
   return {
-    icon: metricIcon(badge.metric),
+    icon: BADGE_ICONS[badge.id] ?? metricIcon(badge.metric),
     name: badge.name,
     tier: badge.tier,
+    tiers: badge.tiers,
     progress: maxed ? 1 : clampFraction(badge.progress / (badge.target ?? 1)),
     progressLabel: maxed ? undefined : progressLabel(badge.metric, badge.progress, badge.target ?? 0),
   };

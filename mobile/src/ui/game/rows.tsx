@@ -15,6 +15,7 @@ import { ListRow } from '@/ui/list-row';
 import { ProgressBar } from '@/ui/progress-bar';
 import { Text } from '@/ui/text';
 
+import { BadgeEmblem } from './badge-emblem';
 import { HeldChip, TierChip } from './chips';
 
 type SessionRowProps = {
@@ -78,11 +79,13 @@ function SessionRow({
 }
 
 type BadgeRowProps = {
-  /** The icon of what the badge counts: `countVolume`, `countWorkouts`, `countStreak`. */
+  /** The icon of what the badge counts: `countWorkouts`, `countStreak`, `skillPush`. */
   icon: IconName;
   name: string;
   /** The tier reached. 0 while the badge is locked. */
   tier: number;
+  /** How many tiers the badge has. */
+  tiers: number;
   /** How far the next tier is, from 0 to 1. */
   progress: number;
   /** The same in numbers, with the unit: `5,280 / 10,000 kg`. Left out once every tier is unlocked. */
@@ -92,13 +95,13 @@ type BadgeRowProps = {
 /**
  * One badge as a line in the badges list: its name, the tier reached, and progress to the next.
  * Badges pay XP by themselves, so there is no button and no claimed state. Tiers use one colour,
- * because a badge can have any number of them.
+ * because a badge can have any number of them: the ring of its emblem has an arc for each.
  */
-function BadgeRow({ icon, name, tier, progress, progressLabel }: BadgeRowProps) {
+function BadgeRow({ icon, name, tier, tiers, progress, progressLabel }: BadgeRowProps) {
   const maxed = progressLabel === undefined;
   return (
     <ListRow
-      leading={<IconTile name={icon} tone={tier > 0 ? 'xp' : 'neutral'} size="md" round />}
+      leading={<BadgeEmblem icon={icon} tier={tier} tiers={tiers} />}
       title={name}
       trailing={<TierChip tier={tier} />}>
       <View className="gap-1">

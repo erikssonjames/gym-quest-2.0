@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { Modal, View } from 'react-native';
 
-import { formatNumber, formatXp } from '@/lib/format';
+import { formatNumber, formatXp, joinMeta } from '@/lib/format';
 import { successHaptic } from '@/lib/haptics';
 import { Button, ButtonText } from '@/ui/button';
 import { Text } from '@/ui/text';
 
+import { RankEmblem } from './rank-emblem';
 import { Halo, Sparkles, type Spark } from './reward';
 
 const DISC = 144;
@@ -23,15 +24,18 @@ type LevelUpProps = {
   /** The level reached. If one payout crossed several, the last of them. */
   level: number;
   totalXp: number;
+  /** The rank this level is the first of, when it is one: its emblem takes the place of the disc. */
+  rank?: { id: string; name: string };
   onDismiss: () => void;
 };
 
 /**
  * The moment a payout takes the player to a new level. It is the only reward moment that takes the
  * whole screen, and it stays until dismissed. Show it after the earned moment that caused it, not
- * instead of it.
+ * instead of it. A level that reaches a new rank is told as the rank: its emblem, its name, and
+ * the level in the line under it.
  */
-function LevelUp({ level, totalXp, onDismiss }: LevelUpProps) {
+function LevelUp({ level, totalXp, rank, onDismiss }: LevelUpProps) {
   useEffect(() => {
     successHaptic();
   }, []);
@@ -40,18 +44,24 @@ function LevelUp({ level, totalXp, onDismiss }: LevelUpProps) {
     <View className="flex-1 items-center justify-center gap-2 bg-background p-6">
       <View className="relative mb-4" style={{ width: DISC, height: DISC }}>
         <Halo level="earned" radius={DISC / 2} />
-        <View className="h-full w-full items-center justify-center rounded-full border border-xp bg-xp-soft">
-          <Text variant="label">Level</Text>
-          <Text variant="title" className="text-xp tabular-nums">
-            {formatNumber(level)}
-          </Text>
-        </View>
+        {rank ? (
+          <RankEmblem rank={rank.id} size={DISC} />
+        ) : (
+          <View className="h-full w-full items-center justify-center rounded-full border border-xp bg-xp-soft">
+            <Text variant="label">Level</Text>
+            <Text variant="title" className="text-xp tabular-nums">
+              {formatNumber(level)}
+            </Text>
+          </View>
+        )}
         <Sparkles sparks={SPARKS} stay />
       </View>
       <Text variant="heading" role="heading" aria-level={1}>
-        Level {formatNumber(level)} reached
+        {rank ? `${rank.name} reached` : `Level ${formatNumber(level)} reached`}
       </Text>
-      <Text variant="muted">{formatXp(totalXp)} total</Text>
+      <Text variant="muted">
+        {joinMeta(rank && `Level ${formatNumber(level)}`, `${formatXp(totalXp)} total`)}
+      </Text>
       {/* The button does not glow. */}
       <Button className="mt-4 w-full max-w-[326px]" onPress={onDismiss}>
         <ButtonText>Keep going</ButtonText>

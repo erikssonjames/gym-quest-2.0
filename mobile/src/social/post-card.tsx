@@ -8,6 +8,7 @@ import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
 import { XpChip } from '@/ui/game/chips';
+import { RankEmblem } from '@/ui/game/rank-emblem';
 import { Text } from '@/ui/text';
 
 import { react, type Post, type ReactionKind } from './api';
@@ -29,7 +30,8 @@ type PostCardProps = {
 
 /**
  * One post of the feed: who did what, in the backend's own sentences, and under it the reactions
- * and the way to the comments. The author's name opens their page. A reaction is the reader's own
+ * and the way to the comments. A post about a level leads with the emblem of the rank the player
+ * was in then. The author's name opens their page. A reaction is the reader's own
  * one choice: tapping the chosen one takes it back, tapping another changes it.
  */
 function PostCard({ post, alone = false }: PostCardProps) {
@@ -46,7 +48,11 @@ function PostCard({ post, alone = false }: PostCardProps) {
       <Link href={{ pathname: '/players/[id]', params: { id: post.author.id } }} asChild>
         <Pressable accessibilityRole="link" className="active:opacity-80">
           <View className="flex-row items-center gap-3">
-            <IconTile name={icon.name} tone={icon.tone} />
+            {post.kind === 'LEVEL' && post.rankId ? (
+              <RankEmblem rank={post.rankId} />
+            ) : (
+              <IconTile name={icon.name} tone={icon.tone} />
+            )}
             <View className="min-w-0 flex-1 gap-0.5">
               <Text variant="strong" numberOfLines={1}>
                 {post.mine ? `${playerName(post.author)} (you)` : playerName(post.author)}

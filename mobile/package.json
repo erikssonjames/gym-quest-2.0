@@ -67,7 +67,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "api:generate": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
-    "brand": "node scripts/render-brand.mjs"
+    "brand": "node scripts/render-brand.mjs",
+    "art": "node scripts/render-art.mjs"
   },
   "private": true,
   "jest": {

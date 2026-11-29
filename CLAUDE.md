@@ -33,6 +33,7 @@ pnpm api:generate                  # regenerate src/api/schema.d.ts from api/ope
 pnpm lint && pnpm typecheck && pnpm test
 pnpm start                         # dev server; `pnpm web` for the browser
 pnpm brand                         # redraw the app icon, splash and favicon from scripts/render-brand.mjs
+pnpm art                           # draw every emblem and icon to art-preview/, to look at
 ```
 
 Changing the API is always three steps: change the backend, `./gradlew test -PupdateOpenApi`,
@@ -111,6 +112,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   `mobile/src/training/store.ts`, never with a request of their own, and `sync.ts` sends it as a whole
   (`docs/decisions/0014`). A finished workout is final on the backend: it can be deleted, not
   changed.
+- The game's art (rank emblems, badge emblems, GymQuest's own icons) is data in
+  `mobile/src/ui/art`, drawn by the app and never an image file. It imports neither React nor
+  React Native, so `pnpm art` can run it. A rank or a badge is found by the `id` the backend
+  sends, and one the app has no drawing for still gets one (`docs/decisions/0030`).
 - Game components (`mobile/src/ui/game`) take plain values and are shown with made-up data on the
   development-only `/gallery` screen. Made-up data stays there: a real screen shows what the API
   returns, and leaves out what it has no data for.
@@ -129,6 +134,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   `quests/index.tsx`. The typed routes spell an index file in a folder `/quests/index`, so a link
   to `/quests` fails `pnpm typecheck` on a developer machine. CI has no route types and passes
   either way.
+- A rank's emblem has colours of its own, written in `art/ranks.ts`. Everything else, a badge's
+  emblem included, is coloured by tokens. A new rank in the rules needs an emblem: a test in the
+  app compares `art/ranks.ts` with `backend/src/test/resources/progression/rules.json`.
 - JPA writes rows in the order they were saved, not in the order foreign keys need: save the parent
   (`workout`) before its children (`workout_set`) when they are separate entities.
 - Stop the Expo dev server before installing or removing packages. On Windows Metro holds files in

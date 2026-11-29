@@ -19,7 +19,7 @@ Status values: `not started`, `in progress`, `done`.
 | 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | done, except a run on a real phone (see below) |
 | 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | done, except a run on a real phone (see below) |
 | 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | done, except push on a real phone (see below) |
-| 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | not started |
+| 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | done, except a run on a real phone (see below) |
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | not started |
 | 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | not started |
 
@@ -170,8 +170,7 @@ Left, or left out on purpose:
   `WorkoutFinished` again for workouts without ledger rows.
 - **The earned moment only plays on the session's own screen.** A workout finished offline and
   paid later shows its XP in the lists without a moment; the level-up screen still comes.
-- **Ranks have names, no art.** The rank is a word on `Progress`. The artwork is section 10's, and
-  finds a rank by its `id`.
+- **Ranks had names, no art.** Section 10 drew them.
 - **Nothing listens to `LevelReached` yet.** The feed and push notifications will (section 9).
 - **The ledger health check** (ledger sum equals the kept total) is still section 11's.
 
@@ -312,7 +311,7 @@ Left, or left out on purpose:
   "tier reached". Section 9's feed and push are where that is announced.
 - **Nothing listens to `RewardEarned` but progression.** The feed will (section 9).
 - **No admin screen for quests.** Quests and badges change by migration.
-- **Ranks and badges have names, no art.** Section 10 finds a badge by its `id`.
+- **Ranks and badges had names, no art.** Section 10 drew them.
 
 ## Section 8: where it stands
 
@@ -409,6 +408,43 @@ Left, or left out on purpose:
 - **No email for a notification.**
 - **The comments of a post are its latest 200,** without paging.
 
+## Section 10: where it stands
+
+Done, tested and checked in the browser in both themes:
+
+- **The art is data** ([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)).
+  Every drawing is worked out from a few numbers in `mobile/src/ui/art` and drawn by the app
+  itself. `pnpm art` draws the whole set on a sheet, on the light and the dark card, to look at.
+- **Eleven rank emblems.** One shield in the material the rank is named after, with more on it the
+  higher the rank: chevrons, the star, wings, a cut stone, a crown, rays. A rank is found by its
+  `id`; one this build has never seen gets the plain shield.
+- **Badge emblems.** A ring with an arc for every tier, filled for the tiers reached, around the
+  icon of what the badge counts. The four specialists lead with their skill.
+- **Seven icons of GymQuest's own,** drawn like the Lucide icons next to them: sets, reps, the
+  skills trained, and one for each skill: a barbell pressed away, a bar pulled down, a pair of
+  legs and a waist. A skill
+  quest leads with its skill.
+- **Every rank, from the API.** `GET /api/v1/progression` lists the ranks of the rules in force.
+- **In the app.** The emblem of the player's rank on Progress, which opens the ranks from the
+  first to the last (`/ranks`); the emblem on a player's page, in every list of players and on a
+  post about a level; the level-up screen shows the rank when the level reached one; the badges
+  on Progress; and the new icons wherever a quest, a badge or a skill is shown.
+
+Left, or left out on purpose:
+
+- **A run on a real phone**, shared with the sections before. New here: `react-native-svg`
+  drawing forty shapes in a list of players, which a browser does without effort.
+- **The design system artifact has none of it yet.** `docs/design-system.md` describes the art;
+  the artifact still says that icons are Lucide and that a badge leads with an icon tile.
+  `pnpm art` writes the SVG files it would take.
+- **Flat shapes.** Two tones and an edge, no gradients. The emblems can be redrawn without
+  touching a screen.
+- **Four icons for nine skill quests.** A handstand leads with the barbell of its skill.
+- **No emblem on a leaderboard, a comment or a notification.** A place on a leaderboard leads with
+  the place.
+- **A rank reached comes with the level-up screen and a post, not with a push.**
+- **No art for the quest lines or for single quests.** A quest leads with what it counts.
+
 ## Notes that shape specific sections
 
 **4 — Levels.** RuneScape's curve, with the three constants taken from the rules:
@@ -455,6 +491,12 @@ an actor who is gone. The export of a player's data (section 12) has six more ta
 Report and block are what the stores ask of an app with content made by its users; the review
 queue is where reports are answered, and nothing yet promises how fast. A minimum age, once
 decided, is also a question for private accounts as the default for the youngest players.
+
+**11 and 12 — What section 10 leaves them.** A new rank is a new version of the progression
+rules and an entry in `mobile/src/ui/art/ranks.ts`; until an app with the entry is installed the
+rank shows the plain shield. A test in the app compares the emblems with the ranks in
+`backend/src/test/resources/progression/rules.json`, so the two change together. The store
+listings (section 12) can take their pictures from `pnpm art`.
 
 **9 — Feed.** Read-time fan-out (query by followed ids, cursor paging) is enough at this scale. The
 event model allows write-time fan-out later.
@@ -505,6 +547,11 @@ event model allows write-time fan-out later.
   ([decision 28](decisions/0028-milestones-post-themselves-and-a-workout-is-shared.md)). A
   notification is a row in a list, and a push through Expo on top of it
   ([decision 29](decisions/0029-a-notification-is-a-row-and-a-push-on-top.md)).
+- **10** — Settled, though the roadmap had listed no question. A drawing is data in the app and
+  is drawn by it; a rank is one shield that gains something, in its own colours; a badge is a
+  ring of its tiers; a quest leads with what it counts, in an icon of GymQuest's own where no
+  icon set has one
+  ([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)).
 - **11** — Whether a staging environment on the single-node cluster is worth its resources. Crash
   reporting for the app (Sentry or self-hosted GlitchTip). Log aggregation is settled: the cluster
   already runs Loki + Grafana, and the backend's JSON logs can be filtered there by the log keys.

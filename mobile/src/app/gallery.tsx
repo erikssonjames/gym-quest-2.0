@@ -2,15 +2,18 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Uniwind } from 'uniwind';
 
-import { IconTile } from '@/ui/app-icon';
+import { IconTile, type IconName } from '@/ui/app-icon';
+import { RANK_IDS } from '@/ui/art/ranks';
 import { BrandMark } from '@/ui/brand-mark';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
+import { BadgeEmblem } from '@/ui/game/badge-emblem';
 import { HeldChip, StreakChip, TierChip, XpChip } from '@/ui/game/chips';
 import { LevelCard } from '@/ui/game/level-card';
 import { LevelUpModal } from '@/ui/game/level-up';
 import { QuestCard, QuestRow, type QuestState } from '@/ui/game/quest-card';
+import { RankEmblem } from '@/ui/game/rank-emblem';
 import { EARNED_MOMENT_MS, RewardEarned } from '@/ui/game/reward';
 import {
   BadgeRow,
@@ -45,6 +48,25 @@ export default function GalleryScreen() {
       <ThemeSwitch />
 
       <LevelCard level={4} totalXp={6436} xpIntoLevel={1936} xpForLevel={3500} />
+
+      <Section label="Ranks">
+        <Card>
+          <View className="flex-row flex-wrap gap-3">
+            {RANK_IDS.map((rank) => (
+              <View key={rank} className="items-center gap-1">
+                <RankEmblem rank={rank} size={64} />
+                <Text variant="muted">{rank}</Text>
+              </View>
+            ))}
+          </View>
+          <View className="flex-row flex-wrap items-center gap-2">
+            {RANK_IDS.map((rank) => (
+              <RankEmblem key={rank} rank={rank} />
+            ))}
+            <RankEmblem rank="a-rank-of-next-year" />
+          </View>
+        </Card>
+      </Section>
 
       <Section label="Chips">
         <Card>
@@ -126,6 +148,7 @@ export default function GalleryScreen() {
             icon="countVolume"
             name="Weight Lifter"
             tier={2}
+            tiers={5}
             progress={0.06}
             progressLabel="5,280 / 10,000 kg"
           />
@@ -134,11 +157,29 @@ export default function GalleryScreen() {
             icon="countWorkouts"
             name="Frequent Lifter"
             tier={0}
+            tiers={7}
             progress={0.6}
             progressLabel="3 / 5 workouts"
           />
           <Divider />
-          <BadgeRow icon="countStreak" name="Consistent Lifter" tier={6} progress={1} />
+          <BadgeRow icon="countStreak" name="Consistent Lifter" tier={6} tiers={6} progress={1} />
+        </Card>
+        <Card>
+          <View className="flex-row flex-wrap items-center gap-3">
+            {BADGE_EMBLEMS.map(([icon, tier, tiers]) => (
+              <BadgeEmblem key={icon} icon={icon} tier={tier} tiers={tiers} size={64} />
+            ))}
+          </View>
+        </Card>
+      </Section>
+
+      <Section label="What a quest counts">
+        <Card>
+          <View className="flex-row flex-wrap gap-3">
+            {QUEST_ICONS.map((icon) => (
+              <IconTile key={icon} name={icon} />
+            ))}
+          </View>
         </Card>
       </Section>
 
@@ -169,6 +210,8 @@ export default function GalleryScreen() {
           <SkillRow icon="skillPull" name="Pull" level={24} xpIntoLevel={12} xpForLevel={415} />
           <Divider />
           <SkillRow icon="skillLegs" name="Legs" level={1} xpIntoLevel={0} xpForLevel={123} />
+          <Divider />
+          <SkillRow icon="skillCore" name="Core" level={9} xpIntoLevel={140} xpForLevel={190} />
         </Card>
       </Section>
 
@@ -234,6 +277,32 @@ export default function GalleryScreen() {
   );
 }
 
+/** A badge emblem per icon: locked, on the way through its tiers, and with every tier reached. */
+const BADGE_EMBLEMS: [IconName, number, number][] = [
+  ['countWorkouts', 0, 7],
+  ['countSets', 2, 6],
+  ['countReps', 1, 5],
+  ['skillPush', 3, 4],
+  ['skillPull', 4, 4],
+  ['skillLegs', 1, 4],
+  ['skillCore', 0, 4],
+  ['countStreak', 6, 6],
+];
+
+const QUEST_ICONS: IconName[] = [
+  'countWorkouts',
+  'countSets',
+  'countReps',
+  'countHold',
+  'countDays',
+  'countSkills',
+  'countStreak',
+  'skillPush',
+  'skillPull',
+  'skillLegs',
+  'skillCore',
+];
+
 /** Switches the whole app between the themes, whatever the device is set to. */
 function ThemeSwitch() {
   return (
@@ -295,7 +364,7 @@ function QuestCards() {
 /** The earned moments that have no card of their own yet, and the level-up screen. */
 function RewardMoments() {
   const [playing, setPlaying] = useState(false);
-  const [levelUp, setLevelUp] = useState(false);
+  const [levelUp, setLevelUp] = useState<'level' | 'rank' | null>(null);
 
   useEffect(() => {
     if (!playing) {
@@ -324,14 +393,18 @@ function RewardMoments() {
           <ButtonText>Play workout complete</ButtonText>
         </Button>
       )}
-      <Button variant="secondary" onPress={() => setLevelUp(true)}>
+      <Button variant="secondary" onPress={() => setLevelUp('level')}>
         <ButtonText>Show level-up</ButtonText>
       </Button>
+      <Button variant="secondary" onPress={() => setLevelUp('rank')}>
+        <ButtonText>Show a rank reached</ButtonText>
+      </Button>
       <LevelUpModal
-        visible={levelUp}
-        level={5}
-        totalXp={8000}
-        onDismiss={() => setLevelUp(false)}
+        visible={levelUp !== null}
+        level={levelUp === 'rank' ? 50 : 5}
+        totalXp={levelUp === 'rank' ? 1_284_000 : 8000}
+        rank={levelUp === 'rank' ? { id: 'gold', name: 'Gold' } : undefined}
+        onDismiss={() => setLevelUp(null)}
       />
     </Section>
   );
