@@ -37,7 +37,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>A workout is in one of four states, and its rows say which: paid ({@code AWARD}), held
  * ({@code HOLD}), released ({@code HOLD} and {@code RELEASE}), or closed (a {@code REVERSAL},
- * whatever came before it).
+ * whatever came before it). A closed workout stays closed. When a reviewer took the XP back and
+ * the sanction is lifted, the XP comes back under a source of its own, {@code RESTORATION}.
+
  */
 @Service
 public class Ledger {
@@ -214,7 +216,7 @@ public class Ledger {
             return;
         }
         // Also when the hold has not been written yet: it then finds the workout closed.
-        close(userId, workoutId, clock.instant());
+        close(userId, XpSource.WORKOUT, workoutId, clock.instant());
         log.atInfo().addKeyValue("workoutId", workoutId).log("held XP turned down");
     }
 
@@ -227,7 +229,84 @@ public class Ledger {
     @Transactional
     public void reverseWorkout(UUID userId, UUID workoutId) {
         locks.lock(userId);
-        List<XpEvent> rows = events.findBySourceTypeAndSourceId(XpSource.WORKOUT, workoutId);
+        reverse(userId, XpSource.WORKOUT, workoutId);
+    }
+
+    /**
+     * Takes back what a reinstated workout was given back, because its player deleted it after
+     * all. If nothing was given back yet, a reversal of nothing is written, so that the
+     * reinstatement still on its way finds this closed.
+     */
+    @Transactional
+    public void reverseRestoration(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        reverse(userId, XpSource.RESTORATION, workoutId);
+    }
+
+    /**
+     * Takes back what a workout paid, because a reviewer revoked it. The rows are the ones a
+     * deletion writes. What differs is that this can be undone: see {@link #reinstateWorkout}.
+     */
+    @Transactional
+    public void revokeWorkout(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        reverse(userId, XpSource.WORKOUT, workoutId);
+    }
+
+    /**
+     * Gives back what a revoked workout had been paid, because the sanction was lifted: one award
+     * per reversal, with the amount the reversal took, under the source {@code RESTORATION}. The
+     * workout's own rows are left alone, because a row of the ledger is never changed and a source
+     * has one award per skill.
+     */
+    @Transactional
+    public void reinstateWorkout(UUID userId, UUID workoutId) {
+        locks.lock(userId);
+        if (!events.findBySourceTypeAndSourceId(XpSource.RESTORATION, workoutId).isEmpty()) {
+            // Given back already, or the workout was deleted since.
+            return;
+        }
+        List<XpEvent> reversals = events.findBySourceTypeAndSourceId(XpSource.WORKOUT, workoutId).stream()
+                .filter(row -> row.getKind() == XpEventKind.REVERSAL)
+                .toList();
+        if (reversals.isEmpty()) {
+            // The reinstatement overtook the revocation. Failing has the event handed in again.
+            throw new IllegalStateException("Workout %s has nothing taken back yet.".formatted(workoutId));
+        }
+
+        RulesInForce.Current current = rules.get();
+        Instant now = clock.instant();
+        Map<Skill, Long> restored = new EnumMap<>(Skill.class);
+        for (XpEvent reversal : reversals) {
+            events.save(new XpEvent(
+                    Ids.newId(),
+                    userId,
+                    XpEventKind.AWARD,
+                    XpSource.RESTORATION,
+                    workoutId,
+                    reversal.getSkill(),
+                    -reversal.getAmount(),
+                    0,
+                    reversal.getRulesVersion(),
+                    reversal.getOccurredAt(),
+                    now));
+            if (reversal.getSkill() != null) {
+                restored.put(reversal.getSkill(), -reversal.getAmount());
+            }
+        }
+        apply(userId, restored, current, now);
+        log.atInfo()
+                .addKeyValue("workoutId", workoutId)
+                .addKeyValue("xp", sum(restored))
+                .log("workout XP restored");
+    }
+
+    /**
+     * Writes the reversals of one source: one per row that paid, or a reversal of nothing when
+     * nothing was paid. A source that has a reversal already is left as it is.
+     */
+    private void reverse(UUID userId, XpSource source, UUID sourceId) {
+        List<XpEvent> rows = events.findBySourceTypeAndSourceId(source, sourceId);
         if (rows.stream().anyMatch(row -> row.getKind() == XpEventKind.REVERSAL)) {
             return;
         }
@@ -236,7 +315,7 @@ public class Ledger {
         Instant now = clock.instant();
         List<XpEvent> paid = rows.stream().filter(Ledger::pays).toList();
         if (paid.isEmpty()) {
-            close(userId, workoutId, now);
+            close(userId, source, sourceId, now);
             return;
         }
         Map<Skill, Long> taken = new EnumMap<>(Skill.class);
@@ -245,8 +324,8 @@ public class Ledger {
                     Ids.newId(),
                     userId,
                     XpEventKind.REVERSAL,
-                    XpSource.WORKOUT,
-                    workoutId,
+                    source,
+                    sourceId,
                     row.getSkill(),
                     -row.getAmount(),
                     0,
@@ -259,7 +338,8 @@ public class Ledger {
         }
         apply(userId, taken, current, now);
         log.atInfo()
-                .addKeyValue("workoutId", workoutId)
+                .addKeyValue("workoutId", sourceId)
+                .addKeyValue("xpSource", source)
                 .addKeyValue("xp", sum(taken))
                 .log("workout XP reversed");
     }
@@ -299,13 +379,22 @@ public class Ledger {
 
     /**
      * What each of these workouts paid the player, or holds for them. A workout that has not been
-     * paid yet, or that is closed (deleted, or its held XP turned down), is left out.
+     * paid yet, or that is closed (deleted, revoked, or its held XP turned down), is left out. One
+     * that was revoked and reinstated is reported with what it was given back.
      */
     @Transactional(readOnly = true)
     public List<WorkoutXp> workoutXp(UUID userId, Collection<UUID> workoutIds) {
         Map<UUID, List<XpEvent>> bySource =
                 events.findByUserIdAndSourceTypeAndSourceIdIn(userId, XpSource.WORKOUT, workoutIds).stream()
                         .collect(Collectors.groupingBy(XpEvent::getSourceId, LinkedHashMap::new, Collectors.toList()));
+        // What a lifted sanction gave back stands in for the rows it could not change.
+        events.findByUserIdAndSourceTypeAndSourceIdIn(userId, XpSource.RESTORATION, workoutIds).stream()
+                .collect(Collectors.groupingBy(XpEvent::getSourceId))
+                .forEach((workoutId, restored) -> {
+                    if (bySource.containsKey(workoutId)) {
+                        bySource.put(workoutId, restored);
+                    }
+                });
         return bySource.entrySet().stream()
                 .filter(source -> source.getValue().stream().noneMatch(row -> row.getKind() == XpEventKind.REVERSAL))
                 .map(source -> {
@@ -335,14 +424,14 @@ public class Ledger {
         return row.getKind() == XpEventKind.AWARD || row.getKind() == XpEventKind.RELEASE;
     }
 
-    /** Marks a workout that was never paid as closed: a reversal of nothing. */
-    private void close(UUID userId, UUID workoutId, Instant now) {
+    /** Marks a source that was never paid as closed: a reversal of nothing. */
+    private void close(UUID userId, XpSource source, UUID sourceId, Instant now) {
         events.save(new XpEvent(
                 Ids.newId(),
                 userId,
                 XpEventKind.REVERSAL,
-                XpSource.WORKOUT,
-                workoutId,
+                source,
+                sourceId,
                 null,
                 0,
                 0,

@@ -25,7 +25,7 @@ docs/         this folder
 deploy/       reference k8s manifests (the live ones are in erikssonjames/k3s-config)
 .github/      CI workflows
 api/          openapi.json, the API contract generated from the backend
-docker-compose.yml   local PostgreSQL, and Mailpit to catch email
+docker-compose.yml   local PostgreSQL, Mailpit to catch email, S3Mock in place of R2
 ```
 
 ## Backend
@@ -36,16 +36,16 @@ in a test that modules only touch each other's public API.
 | Module | Owns |
 |---|---|
 | `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info |
-| `identity` | Users, credentials, social logins, auth sessions, roles |
+| `identity` | Users, credentials, social logins, auth sessions, roles, and refusing a banned account |
 | `training` | Exercise catalog (with the skill each exercise trains and the bounds of a set), workout plans, workouts, sets |
 | `progression` | The rules of the game as data, XP ledger, levels, skills, ranks, the day's limit |
-| `integrity` | Plausibility rules as data, the assessment of every workout, flags, XP holds, trust score |
+| `integrity` | Plausibility rules as data, the assessment of every workout, flags, XP holds, trust score, revoking a paid workout |
+| `moderation` | The review queue, sanctions, appeals |
 | `quests` | Quest definitions, progress, rewards, badges |
-| `media` | Upload presigning, asset lifecycle, processing |
+| `media` | Videos: upload in parts, the check, how long each is kept |
 | `records` | Personal and global PRs, leaderboards |
 | `social` | Follow graph, feed, reactions, comments, reports and blocks |
 | `notifications` | Push tokens, delivery |
-| `admin` | Review queue, sanctions, audit views |
 
 Modules communicate through domain events stored in the Modulith event publication registry, which
 acts as a transactional outbox in Postgres ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
@@ -63,6 +63,22 @@ Today it is `WorkoutFinished → integrity assesses → WorkoutAssessed → prog
 the XP → LevelReached`. `WorkoutReviewed` follows a hold when an admin has decided it, and
 `WorkoutDeleted` goes to both: integrity takes the workout out of the player's history, progression
 reverses the XP ([decision 19](decisions/0019-a-workout-is-assessed-before-it-is-paid.md)).
+
+Whatever needs a person to decide it waits in one queue, in `moderation`, which sits below the
+modules that use it and knows nothing about what they hand it
+([decision 21](decisions/0021-one-review-queue-that-other-modules-ask.md)):
+
+```
+integrity holds a workout → ReviewRequested → moderation queues it
+reviewer decides → ReviewDecided → integrity → WorkoutReviewed → progression pays, or closes
+
+reviewer sanctions → SanctionImposed → integrity revokes → WorkoutRevoked → progression reverses
+sanction lifted    → SanctionLifted  → integrity restores → WorkoutReinstated → progression gives back
+```
+
+A ban is the one effect between modules that is a call and not an event: `moderation` calls
+`identity.AccountAccess`, because identity is what every module builds on and cannot listen to any
+of them ([decision 22](decisions/0022-sanctions-and-the-one-appeal.md)).
 
 ### Rules every module follows
 
@@ -102,8 +118,12 @@ it and issues its own tokens.
   with. An old token arriving later than that means it was copied, and ends the session.
 - **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
   `/api/v1/admin/**` also needs the `ADMIN` role. A module keeps its admin endpoints itself
-  (`/api/v1/admin/users`, `/api/v1/admin/integrity`). The first admins are the accounts whose
-  address is in `ADMIN_EMAILS`; after that admins grant the role.
+  (`/api/v1/admin/users`, `/api/v1/admin/integrity`, `/api/v1/admin/reviews`,
+  `/api/v1/admin/sanctions`). The first admins are the accounts whose address is in
+  `ADMIN_EMAILS`; after that admins grant the role.
+- **A banned account** still signs in, and its access token says `banned`. With such a token only
+  `/api/v1/me/**` and `/api/v1/sanctions/**` answer; everything else is refused with
+  `account_banned`. Like a role change, a ban reaches a device when its token is next renewed.
 - **An account is created only after its address is proven.** Signing up emails a six-digit code;
   the account exists once that code comes back with the password. Until then the sign-up is a row in
   `pending_sign_up`. So every address on an account belongs to its owner, and there is no
@@ -118,8 +138,10 @@ it and issues its own tokens.
 `@Scheduled` methods guarded by ShedLock (a lock table in Postgres), so two replicas never run the
 same job at once. Running: session clean-up, account clean-up (erases accounts whose deletion
 grace period is over, removes expired email codes), abandoned-workout clean-up (removes workouts
-that were started and never finished), and the retry of failed events. Planned: orphaned-upload
-clean-up, quest rotation, streak evaluation, and data health checks (ledger sum equals kept total,
+that were started and never finished), the retry of failed events, the check of uploaded videos
+(every few seconds, for the ones whose check did not run when the upload ended), and video
+clean-up (hourly: uploads that were given up, videos nothing was made of, rejected ones that were
+kept long enough). Planned: quest rotation, streak evaluation, and data health checks (ledger sum equals kept total,
 PR rows match their source sets, feed items point at live entities, stuck outbox events). Health checks report and
 alert; they never repair data on their own.
 
@@ -155,13 +177,29 @@ The design system has three layers: tokens in `mobile/src/global.css`, base comp
 gluestack-ui in `mobile/src/ui`, and game components on top (level card, quest card, XP chip). Classes
 are Tailwind CSS 4, turned into styles by Uniwind. The app follows the device's light or dark setting.
 Icons are Lucide, drawn with `react-native-svg` and named by meaning. [design-system.md](design-system.md)
-maps the design system to the code. Admin screens are part of the app, gated by role.
+maps the design system to the code. Admin screens are part of the app, gated by role: the review
+queue (`/admin/reviews`) and a player's page (`/admin/player/[id]`).
+
+Moderation is the backend's too (`src/moderation`). A player reads the sanctions on their account
+and appeals under `Account standing`, which Profile only shows to somebody who has one. A banned
+account sees one screen and nothing else. A request that is refused because the token says
+"banned" is tried once more with a new token, so a lifted ban is over at once.
+
+A video is sent to the object store in parts by `src/media/upload.ts`, which asks the backend
+where each part goes and where to go on after an interruption. No screen a player sees uploads
+one yet; `/video-trial`, in development builds, sends one through the whole pipeline.
 
 ## Media
 
-Private R2 bucket. The app asks the API for a presigned URL and uploads directly (multipart for video).
-An asset moves through `pending → uploaded → processed → approved / rejected`. A job validates video
-with ffprobe and makes a poster frame. Playback uses short-lived signed URLs.
+Private R2 bucket; S3Mock stands in for it locally and in tests. The app asks the API where to send
+a video and uploads it directly, in parts, to signed addresses. The backend keeps the books: it
+asks the store which parts arrived and joins them
+([decision 23](decisions/0023-videos-go-to-the-object-store-in-parts.md)). A video moves through
+`uploading → uploaded → checking → ready` (or `failed`), and after a review to `approved` or
+`rejected`. The check copies the file out, validates it with ffprobe and takes a poster frame with
+ffmpeg. Playback uses signed addresses that work for fifteen minutes. A video is only kept while
+it is evidence for something: one that nothing is made of is removed after a day, a rejected one
+after thirty.
 
 ## Observability
 

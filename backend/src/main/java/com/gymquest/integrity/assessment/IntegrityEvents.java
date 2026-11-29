@@ -1,6 +1,11 @@
 package com.gymquest.integrity.assessment;
 
 import com.gymquest.identity.AccountPurged;
+import com.gymquest.moderation.ReviewDecided;
+import com.gymquest.moderation.ReviewKind;
+import com.gymquest.moderation.SanctionImposed;
+import com.gymquest.moderation.SanctionKind;
+import com.gymquest.moderation.SanctionLifted;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.training.WorkoutDeleted;
 import com.gymquest.training.WorkoutFinished;
@@ -13,7 +18,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * What integrity does when other modules report something: a finished workout is assessed, a
- * deleted one is taken out of its player's history, a purged account is erased. Each of these can
+ * deleted one is taken out of its player's history, a reviewer's decision about held XP is passed
+ * on, a workout whose XP a reviewer took back stops counting, a purged account is erased. Each of these can
  * be heard twice and gives the same result the second time. They can also be heard out of order (a
  * workout deleted before it was assessed), which {@link Assessments} copes with.
  */
@@ -36,6 +42,32 @@ class IntegrityEvents {
     @ApplicationModuleListener
     void on(WorkoutDeleted event) {
         as(event.userId(), () -> assessments.forget(event.userId(), event.workoutId()));
+    }
+
+    /** A reviewer decided about held XP. Other kinds of review are somebody else's. */
+    @ApplicationModuleListener
+    void on(ReviewDecided event) {
+        if (event.kind() == ReviewKind.HELD_XP) {
+            as(
+                    event.userId(),
+                    () -> assessments.review(
+                            event.userId(), event.subjectId(), event.approved(), event.reviewerId(), event.note()));
+        }
+    }
+
+    /** A reviewer took the XP of a workout back. Other sanctions are not about workouts. */
+    @ApplicationModuleListener
+    void on(SanctionImposed event) {
+        if (event.kind() == SanctionKind.XP_REVERSAL) {
+            as(event.userId(), () -> assessments.revoke(event.userId(), event.workoutId()));
+        }
+    }
+
+    @ApplicationModuleListener
+    void on(SanctionLifted event) {
+        if (event.kind() == SanctionKind.XP_REVERSAL) {
+            as(event.userId(), () -> assessments.reinstate(event.userId(), event.workoutId()));
+        }
     }
 
     @ApplicationModuleListener

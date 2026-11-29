@@ -1,6 +1,8 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  Ban,
+  Camera,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -13,19 +15,23 @@ import {
   EyeOff,
   Flame,
   Footprints,
+  Gavel,
   Hourglass,
+  Images,
   Info,
   KeyRound,
   LayoutGrid,
   LogOut,
   Mail,
   Medal,
+  MessageSquareText,
   Minus,
   Monitor,
   Pencil,
   PersonStanding,
   Plus,
   Repeat,
+  Scale,
   Search,
   Server,
   ShieldCheck,
@@ -35,6 +41,8 @@ import {
   Trash2,
   Trophy,
   UserRound,
+  Users,
+  Video,
   Weight,
   X,
   Zap,
@@ -102,8 +110,26 @@ const ICONS = {
   held: Hourglass,
   /** Something to know about how a session was counted. */
   note: Info,
-  /** The reviewing of held XP, for the people who do it. */
+  /** The review queue, for the people who decide what is in it. */
   review: ShieldCheck,
+
+  // Moderation.
+  /** Where a player's account stands: the sanctions on it. */
+  standing: Scale,
+  /** Something a reviewer did about a player. */
+  sanction: Gavel,
+  ban: Ban,
+  /** A player's appeal against a sanction. */
+  appeal: MessageSquareText,
+  /** The players, for the people who review them. */
+  players: Users,
+
+  // Video.
+  video: Video,
+  /** Record a video with the camera. */
+  record: Camera,
+  /** Pick a video that is already on the phone. */
+  pickVideo: Images,
 
   // The skills. A skill leads with the direction of its work.
   skillPush: ArrowUpFromLine,

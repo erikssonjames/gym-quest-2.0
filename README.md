@@ -8,17 +8,20 @@ feel rewarding, the way progress in a game does.
 
 ## Status
 
-Accounts, the exercise catalog, workout logging and progression are in place: you can sign up, plan
-and log workouts offline, and earn XP for them in four skills, with levels and ranks. Quests, badges,
-records and the social side are still to come. [docs/roadmap.md](docs/roadmap.md) lists
+Accounts, the exercise catalog, workout logging, progression and the checks behind it are in place:
+you can sign up, plan and log workouts offline, and earn XP for them in four skills, with levels
+and ranks. Unlikely numbers wait for a reviewer, who can also sanction an account; a player can
+appeal. The pipeline for videos of lifts is built and waits for the features that ask for one.
+Quests, badges, records and the social side are still to come. [docs/roadmap.md](docs/roadmap.md) lists
 the sections that follow and [docs/architecture.md](docs/architecture.md) describes how it fits together.
 
 ## Run it locally
 
-You need Docker, JDK 25, Node 22 and pnpm.
+You need Docker, JDK 25, Node 22 and pnpm. To have uploaded videos checked you also need `ffprobe`
+and `ffmpeg` on the path (on Windows: `winget install Gyan.FFmpeg`); everything else runs without.
 
 ```
-docker compose up -d                 # PostgreSQL on localhost:5433, Mailpit (email) on localhost:8025
+docker compose up -d                 # PostgreSQL on :5433, Mailpit (email) on :8025, S3Mock (videos) on :9090
 cd backend && ./gradlew bootRun      # API on http://localhost:8080
 cd mobile && pnpm install && pnpm web
 ```
@@ -48,6 +51,9 @@ The backend runs on the home k3s cluster at <https://gymquest-api.jameseriksson.
 - **Secrets.** Encrypted in `k3s-config` with SOPS + age (`apps/gymquest2/secrets.sops.yaml`); see
   `infra/SECRETS.md` in that repo. Besides the database password the backend needs `AUTH_TOKEN_SECRET`
   (it does not start without it) and the SMTP settings for email; `application.yaml` lists them all.
+- **Videos** go to a Cloudflare R2 bucket (`MEDIA_S3_ENDPOINT`, `MEDIA_S3_BUCKET`,
+  `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY`). It is not set up yet; nothing a player can reach
+  uploads one so far.
 - **Logs.** `kubectl -n gymquest2 logs deploy/gymquest-api`, or Grafana (Loki) on the cluster. Lines are
   JSON, so filter on `requestId`, `clientSessionId`, `userId` or `sessionId`.
 

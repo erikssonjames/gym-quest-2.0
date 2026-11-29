@@ -275,6 +275,50 @@ class ProgressionApiTests {
     }
 
     @Test
+    void xpAReviewerTookBackComesBackUnderASourceOfItsOwnWhenTheSanctionIsLifted() {
+        UUID workoutId = Ids.newId();
+        String paidPath = "/api/v1/progression/workouts?workoutId=" + workoutId;
+        ledger.payWorkout(assessed(workoutId, END, false, 4));
+        assertThat(totalXp(player)).isEqualTo(400);
+
+        ledger.revokeWorkout(playerId, workoutId);
+        ledger.revokeWorkout(playerId, workoutId);
+        assertThat(totalXp(player)).isZero();
+        assertThat(api.get(paidPath, player.accessToken()).body()).isEmpty();
+
+        // The workout's own rows are closed for good. What is given back is rows of its own.
+        ledger.reinstateWorkout(playerId, workoutId);
+        ledger.reinstateWorkout(playerId, workoutId);
+        assertThat(totalXp(player)).isEqualTo(400);
+        JsonNode restored = api.get(paidPath, player.accessToken()).body().get(0);
+        assertThat(restored.get("xp").asLong()).isEqualTo(400);
+        assertThat(restored.get("skills"))
+                .extracting(entry -> entry.get("skill").asString() + " " + entry.get("xp").asLong())
+                .containsExactly("LEGS 400");
+        assertThat(sourcedRowsOf(workoutId))
+                .containsExactly("RESTORATION AWARD LEGS 400", "WORKOUT AWARD LEGS 400", "WORKOUT REVERSAL LEGS -400");
+
+        // The player deletes it after all. Training's word reaches the workout's own rows, which are
+        // closed already; integrity's reaches what was given back.
+        ledger.reverseWorkout(playerId, workoutId);
+        assertThat(totalXp(player)).isEqualTo(400);
+        ledger.reverseRestoration(playerId, workoutId);
+        ledger.reverseRestoration(playerId, workoutId);
+        assertThat(totalXp(player)).isZero();
+        assertThat(api.get(paidPath, player.accessToken()).body()).isEmpty();
+
+        // A reinstatement that overtakes its revocation fails, so that it is handed in again.
+        UUID early = Ids.newId();
+        ledger.payWorkout(assessed(early, END, false, 1));
+        assertThatThrownBy(() -> ledger.reinstateWorkout(playerId, early)).isInstanceOf(IllegalStateException.class);
+        // One that arrives after the player deleted the workout gives nothing back.
+        ledger.revokeWorkout(playerId, early);
+        ledger.reverseRestoration(playerId, early);
+        ledger.reinstateWorkout(playerId, early);
+        assertThat(totalXp(player)).isZero();
+    }
+
+    @Test
     void heldXpThatIsTurnedDownIsNeverPaid() {
         UUID workoutId = Ids.newId();
         ledger.payWorkout(assessed(workoutId, END, true, 4));
@@ -480,7 +524,17 @@ class ProgressionApiTests {
                 workoutId);
     }
 
+    /** The ledger rows about one workout, as {@code SOURCE KIND SKILL amount}. */
+    private List<String> sourcedRowsOf(UUID workoutId) {
+        return jdbc.queryForList(
+                "select source_type || ' ' || kind || ' ' || coalesce(skill, 'null') || ' ' || amount from xp_event "
+                        + "where source_id = ? order by 1",
+                String.class,
+                workoutId);
+    }
+
     private long totalXp(SignedIn user) {
+
         return api.get("/api/v1/progression", user.accessToken()).body().get("totalXp").asLong();
     }
 

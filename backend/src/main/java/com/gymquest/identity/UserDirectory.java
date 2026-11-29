@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Who a user id belongs to, for modules that show one user's data to somebody else: today the
- * reviewer of held XP. It gives out the public name only, never an email address.
+ * reviewers of the moderation queue. It gives out the public name only, never an email address.
  */
 @Service
 public class UserDirectory {
@@ -28,5 +28,11 @@ public class UserDirectory {
         return accounts.findAllById(userIds).stream()
                 .filter(account -> account.getUsername() != null)
                 .collect(Collectors.toMap(UserAccount::getId, UserAccount::getUsername));
+    }
+
+    /** Whether there is an account with this id. One that is waiting to be erased still counts. */
+    @Transactional(readOnly = true)
+    public boolean exists(UUID userId) {
+        return accounts.existsById(userId);
     }
 }

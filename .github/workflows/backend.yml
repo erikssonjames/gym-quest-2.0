@@ -23,6 +23,9 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v4
+      # The test of the video check runs the real ffprobe and ffmpeg. Without them it is skipped.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       # Runs the tests (against PostgreSQL in Docker), the module-boundary check,
       # and fails if api/openapi.json no longer matches the code.
       - run: ./gradlew check

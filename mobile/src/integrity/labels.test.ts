@@ -28,6 +28,9 @@ describe('describeCounting', () => {
     expect(describeCounting(check('REJECTED'), undefined)).toEqual([
       'This session was reviewed and not accepted. It earns no XP.',
     ]);
+    expect(describeCounting(check('REVOKED'), undefined)).toEqual([
+      'A reviewer took back the XP of this session. Your account standing says why.',
+    ]);
   });
 
   it('shows what was noted as it is sent', () => {

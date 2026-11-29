@@ -6,6 +6,7 @@ import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { signOut, useMe } from '@/auth/api';
 import { isAppSupported } from '@/lib/version';
+import { BannedScreen } from '@/moderation/banned-screen';
 import { LevelUpWatcher } from '@/progression/level-up';
 import { startTrainingSync } from '@/training/sync';
 import { IconTile } from '@/ui/app-icon';
@@ -17,7 +18,8 @@ import { Text } from '@/ui/text';
 /**
  * The signed-in part of the app: the tabs, and the screens that open over them. It needs the
  * user's account before it can show anything, and an account without a username is sent to pick
- * one first. A build the backend no longer supports gets no further than being told to update.
+ * one first. A build the backend no longer supports gets no further than being told to update,
+ * and a banned account no further than why it is banned.
  */
 export default function AppLayout() {
   const me = useMe();
@@ -63,6 +65,10 @@ export default function AppLayout() {
     );
   }
 
+  if (me.data.banned) {
+    return <BannedScreen />;
+  }
+
   const hasUsername = Boolean(me.data.username);
   return (
     <>
@@ -77,7 +83,14 @@ export default function AppLayout() {
           <Stack.Screen name="exercises" />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="plan/edit" />
-          <Stack.Screen name="admin/holds" />
+          <Stack.Screen name="standing" />
+          <Stack.Screen name="admin/reviews" />
+          <Stack.Screen name="admin/players" />
+          <Stack.Screen name="admin/player/[id]" />
+          {/* Tries the video upload against the backend. Not reachable in a release build. */}
+          <Stack.Protected guard={__DEV__}>
+            <Stack.Screen name="video-trial" />
+          </Stack.Protected>
         </Stack.Protected>
         <Stack.Protected guard={!hasUsername}>
           <Stack.Screen name="onboarding" />

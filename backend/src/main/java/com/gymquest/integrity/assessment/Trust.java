@@ -29,7 +29,8 @@ final class Trust {
             case FLAGGED -> severity == null || severity == Severity.INFO ? rules.clean() : rules.warning();
             case HELD -> rules.held();
             case APPROVED -> rules.approved();
-            case REJECTED -> rules.rejected();
+            // XP that was taken back says what a refused hold says, only later.
+            case REJECTED, REVOKED -> rules.rejected();
             case UNSEEN -> 0;
         };
     }

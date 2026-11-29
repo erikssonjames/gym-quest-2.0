@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
+
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -37,16 +37,14 @@ public interface WorkoutAssessmentRepository extends JpaRepository<WorkoutAssess
             """)
     List<Tally> tally(UUID userId);
 
-    /** Workouts whose XP waits for a reviewer, the one that has waited longest first. */
+    /** A player's assessed workouts that still stand, the latest first. */
     @Query("""
             select a from WorkoutAssessment a
-            where a.status = com.gymquest.integrity.assessment.AssessmentStatus.HELD and a.deletedAt is null
-            order by a.assessedAt, a.id
+            where a.userId = :userId and a.deletedAt is null
+              and a.status <> com.gymquest.integrity.assessment.AssessmentStatus.UNSEEN
+            order by a.occurredAt desc, a.id desc
             """)
-    List<WorkoutAssessment> findOpenHolds(Limit limit);
-
-    @Query("select a.userId from WorkoutAssessment a where a.id = :workoutId")
-    Optional<UUID> findUserIdOf(UUID workoutId);
+    List<WorkoutAssessment> findLatestOf(UUID userId, Limit limit);
 
     @Modifying
     @Query("delete from WorkoutAssessment a where a.userId = :userId")

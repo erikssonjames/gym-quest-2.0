@@ -21,6 +21,8 @@ repositories {
 val springModulithVersion = "2.2.0"
 val shedlockVersion = "7.12.0"
 val springdocVersion = "3.2.1"
+val awsSdkVersion = "2.59.11"
+val s3MockVersion = "5.2.3"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -38,6 +40,12 @@ dependencies {
     implementation("net.javacrumbs.shedlock:shedlock-spring:$shedlockVersion")
     implementation("net.javacrumbs.shedlock:shedlock-provider-jdbc-template:$shedlockVersion")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:$springdocVersion")
+    // The object store for videos: Cloudflare R2, which speaks the S3 API.
+    implementation(platform("software.amazon.awssdk:bom:$awsSdkVersion"))
+    implementation("software.amazon.awssdk:s3") {
+        // The service uses the blocking client only.
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
@@ -45,6 +53,8 @@ dependencies {
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+    // Stands in for R2 in tests, as it does in docker compose.
+    testImplementation("com.adobe.testing:s3mock-testcontainers:$s3MockVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

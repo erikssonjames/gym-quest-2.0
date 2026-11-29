@@ -21,6 +21,8 @@ export function describeCounting(
     lines.push('This session was reviewed, and its XP was paid.');
   } else if (check?.status === 'REJECTED') {
     lines.push('This session was reviewed and not accepted. It earns no XP.');
+  } else if (check?.status === 'REVOKED') {
+    lines.push('A reviewer took back the XP of this session. Your account standing says why.');
   }
   lines.push(...(check?.notes ?? []).map((note) => note.message));
   if (dailyLimitXp) {

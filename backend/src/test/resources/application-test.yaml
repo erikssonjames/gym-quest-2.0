@@ -3,6 +3,14 @@ gymquest:
   events:
     # A failed event is retried the next time the job runs, so a test does not have to wait.
     retry-after: 0s
+  media:
+    # Small enough for a test to send a video of two parts, and as small as the store allows.
+    part-size: 5MB
+    max-video-size: 12MB
+    daily-videos: 4
+    jobs:
+      # Tests run the check themselves, when they are ready for it.
+      video-check-delay: 1d
   identity:
     token-secret: integration-test-only-token-secret-0000
     admin-emails: boss@example.com,reviewer@example.com

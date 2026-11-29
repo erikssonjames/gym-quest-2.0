@@ -4,6 +4,8 @@ import { ApiError, apiBaseUrl } from '@/api/client';
 import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { useMe } from '@/auth/api';
+import { formatCount } from '@/lib/format';
+import { useSanctions } from '@/moderation/api';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -13,12 +15,15 @@ import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
 /**
- * Profile: who the player is, the way to their account, and which builds are talking. An admin
- * also finds the way to the held XP here.
+ * Profile: who the player is, the way to their account, and which builds are talking. A player a
+ * reviewer decided something about finds the way to it here, and an admin the way to the review
+ * queue.
  */
 export default function ProfileScreen() {
   const me = useMe();
   const meta = useMeta();
+  const sanctions = useSanctions();
+  const inPlace = (sanctions.data ?? []).filter((sanction) => !sanction.liftedAt).length;
   const user = me.data;
   if (!user) {
     return null; // the layout above only renders the tabs once the account has loaded
@@ -56,6 +61,22 @@ export default function ProfileScreen() {
             title="Account"
             subtitle="Profile, sign-in and devices"
           />
+          {/* Nearly nobody has anything here, and then there is nothing to show the way to. */}
+          {sanctions.data && sanctions.data.length > 0 && (
+            <>
+              <Divider />
+              <ListRow
+                href="/standing"
+                leading={<IconTile name="standing" />}
+                title="Account standing"
+                subtitle={
+                  inPlace > 0
+                    ? `${formatCount(inPlace, 'sanction')} in place`
+                    : 'Nothing in place any more'
+                }
+              />
+            </>
+          )}
         </Card>
       </Section>
 
@@ -63,10 +84,17 @@ export default function ProfileScreen() {
         <Section label="Admin">
           <Card size="flush">
             <ListRow
-              href="/admin/holds"
+              href="/admin/reviews"
               leading={<IconTile name="review" tone="primary" />}
-              title="Held XP"
-              subtitle="Sessions that wait for a review"
+              title="Review queue"
+              subtitle="Held XP and appeals that wait for a decision"
+            />
+            <Divider />
+            <ListRow
+              href="/admin/players"
+              leading={<IconTile name="players" tone="primary" />}
+              title="Players"
+              subtitle="Sessions, trust and sanctions of one player"
             />
           </Card>
         </Section>
@@ -115,6 +143,13 @@ export default function ProfileScreen() {
               leading={<IconTile name="gallery" />}
               title="Component gallery"
               subtitle={apiBaseUrl}
+            />
+            <Divider />
+            <ListRow
+              href="/video-trial"
+              leading={<IconTile name="video" />}
+              title="Video upload trial"
+              subtitle="Sends a video through the real pipeline"
             />
           </Card>
         </Section>

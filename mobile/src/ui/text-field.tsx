@@ -39,7 +39,10 @@ type TextFieldProps = Omit<
   secure?: boolean;
 };
 
-/** A labelled text input bound to a form field, with its error or hint underneath. */
+/**
+ * A labelled text input bound to a form field, with its error or hint underneath. With `multiline`
+ * it is a box of a few lines, for a paragraph of the person's own words.
+ */
 function TextField({ field, label, hint, serverError, secure = false, ...input }: TextFieldProps) {
   const [shown, setShown] = useState(false);
   const error = fieldMessage(field, serverError);
@@ -51,9 +54,10 @@ function TextField({ field, label, hint, serverError, secure = false, ...input }
       <FormControlLabel>
         <FormControlLabelText>{label}</FormControlLabelText>
       </FormControlLabel>
-      <Input>
+      <Input className={input.multiline ? 'h-28 items-start py-3' : undefined}>
         <InputField
           aria-label={label}
+          textAlignVertical={input.multiline ? 'top' : undefined}
           placeholderTextColor={typeof placeholderColor === 'string' ? placeholderColor : undefined}
           value={field.state.value}
           onChangeText={field.handleChange}

@@ -34,6 +34,7 @@ public class UserAccount extends AssignedIdEntity {
     private Instant lockedUntil;
     private Instant deletionRequestedAt;
     private Instant purgeAfter;
+    private Instant bannedAt;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -148,6 +149,30 @@ public class UserAccount extends AssignedIdEntity {
         }
         deletionRequestedAt = null;
         purgeAfter = null;
+        updatedAt = now;
+        return true;
+    }
+
+    public boolean isBanned() {
+        return bannedAt != null;
+    }
+
+    /** Returns whether the account was not banned before. */
+    public boolean ban(Instant now) {
+        if (bannedAt != null) {
+            return false;
+        }
+        bannedAt = now;
+        updatedAt = now;
+        return true;
+    }
+
+    /** Returns whether the account was banned. */
+    public boolean unban(Instant now) {
+        if (bannedAt == null) {
+            return false;
+        }
+        bannedAt = null;
         updatedAt = now;
         return true;
     }
