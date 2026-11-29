@@ -28,6 +28,7 @@ import { iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
+import { RankEmblem } from '@/ui/game/rank-emblem';
 import { NoteList } from '@/ui/note-list';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
@@ -57,7 +58,12 @@ export default function PlayerScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title={playerName(player)} subtitle={playerStanding(player)} backTo="/feed" />
+      <ScreenHeader
+        title={playerName(player)}
+        subtitle={playerStanding(player)}
+        backTo="/feed"
+        accessory={<RankEmblem rank={player.rankId} size={56} />}
+      />
 
       <Card>
         <View className="flex-row gap-3">

@@ -5,7 +5,7 @@ import { LevelUpModal } from '@/ui/game/level-up';
 import { EARNED_MOMENT_MS } from '@/ui/game/reward';
 
 import { useProgression } from './api';
-import { levelNews } from './level-news';
+import { levelNews, reachedRank } from './level-news';
 
 const storageKey = (userId: string) => `gymquest.progression.shown-level.${userId}`;
 
@@ -14,6 +14,7 @@ const storageKey = (userId: string) => `gymquest.progression.shown-level.${userI
  * are on. The phone remembers the highest level it has shown, per user: a level above that is
  * news, whichever payout caused it and whether it was earned on this phone or another. The screen
  * comes up a moment after the level changed, so the earned moment that caused it plays first.
+ * When the level reached a new rank, the screen shows the rank.
  *
  * Render it once, in the signed-in part of the app, with `key={userId}`.
  */
@@ -65,6 +66,7 @@ export function LevelUpWatcher({ userId }: { userId: string }) {
       visible={celebrate !== undefined && due === celebrate}
       level={celebrate ?? 0}
       totalXp={data?.totalXp ?? 0}
+      rank={data && typeof shown === 'number' ? reachedRank(shown, data.rank) : undefined}
       onDismiss={() => setShown(level)}
     />
   );

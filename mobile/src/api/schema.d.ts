@@ -1993,6 +1993,8 @@ export interface components {
             /** @description The rank after this one. Missing at the highest rank. */
             nextRank?: components["schemas"]["Rank"];
             rank: components["schemas"]["Rank"];
+            /** @description Every rank there is, from the lowest up, for the app to show the way ahead. */
+            ranks: components["schemas"]["Rank"][];
             /** @description Every skill, in a fixed order, also the ones nothing was earned in yet. */
             skills: components["schemas"]["SkillProgress"][];
             /**

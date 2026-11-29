@@ -16,6 +16,7 @@ code. [Decision 13](decisions/0013-gluestack-on-uniwind.md) explains the librari
 | Components | `mobile/src/ui/` |
 | Game components | `mobile/src/ui/game/` |
 | Icons | `mobile/src/ui/app-icon.tsx` |
+| The game's art: rank emblems, badge emblems, GymQuest's own icons | `mobile/src/ui/art/` (the drawings), `RankEmblem` and `BadgeEmblem` in `mobile/src/ui/game/` |
 | The mark | `mobile/src/ui/brand-mark.tsx` in the app; `mobile/scripts/render-brand.mjs` for the icon, splash and favicon |
 | Tab bar | `mobile/src/app/(app)/(tabs)/_layout.tsx` |
 | Numbers and dates | `mobile/src/lib/format.ts` |
@@ -129,8 +130,27 @@ rest are neutral. The reader's own reaction is the one chip with colour, `primar
 notification has a `primary` tile; reading it makes it neutral. Something that is switched on or
 off at once is a `Segmented` of two: `Public` and `Private`, `On` and `Off`.
 
+Added as the game's art, not (yet) in the design system artifact
+([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)):
+
+- `RankEmblem` (`game/rank-emblem.tsx`) takes the rank's `id` and a `size`. It leads a row at
+  40, stands at 48 on Progress and in the list of ranks, at 56 beside a player's name, and at 144
+  on the level-up screen. It is the one thing in the app with colours of its own: bronze is
+  bronze in both themes. It never gets a tile behind it and never glows by itself.
+- `BadgeEmblem` (`game/badge-emblem.tsx`) takes the badge's `icon`, its `tier` and its
+  `tiers`. It replaces the round icon tile of a `BadgeRow`: neutral while locked, `xp` on
+  `xpSoft` with a tier, a filled `xp` disc with every tier reached.
+- The icons `countSets`, `countReps`, `countSkills`, `skillPush`, `skillPull`, `skillLegs`
+  and `skillCore` are GymQuest's own (`art/glyphs.ts`). A new one is drawn on a 24-unit grid
+  with a round 2-unit line, like Lucide's, and given a meaning in `app-icon.tsx` like any other.
+- The level-up screen takes a `rank`. With one, the emblem stands where the disc does and the
+  heading names the rank.
+
+To look at the art outside the app, run `pnpm art` and open `mobile/art-preview/`: every emblem
+and icon on the light and the dark card, at the sizes the app uses, and each as an SVG file.
+
 Where the code differs from the artifact: the `StreakChip` takes `weeks`, and the stat reads
-`Week streak`. The streak counts weeks, not days
+`Week streak`. A `BadgeRow` leads with a `BadgeEmblem`, not an icon tile, and takes `tiers`. The streak counts weeks, not days
 ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). No quest or
 badge counts kilograms, so `countVolume` is only used by the gallery
 ([decision 24](decisions/0024-quests-count-workouts-and-are-claimed.md)). A skill quest is a

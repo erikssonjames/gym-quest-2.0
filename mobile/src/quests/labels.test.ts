@@ -95,6 +95,8 @@ describe('questView', () => {
 
   it('says where a skill quest stands instead of counting', () => {
     expect(questView(skillQuest()).icon).toBe('video');
+    expect(questView(skillQuest({ rewardSkill: 'PULL' })).icon).toBe('skillPull');
+    expect(questView(quest({ rewardSkill: 'PUSH' })).icon).toBe('countSets');
     expect(skillQuestStanding(skillQuest())).toBe('Proven with a video');
     expect(skillQuestStanding(skillQuest({ submission: submission('PENDING') }))).toBe('Waiting for a reviewer');
     expect(skillQuestStanding(skillQuest({ submission: submission('REJECTED') }))).toBe('Video turned down');
@@ -136,9 +138,16 @@ describe('badgeView', () => {
       icon: 'countWorkouts',
       name: 'Frequent Lifter',
       tier: 1,
+      tiers: 7,
       progress: 12 / 25,
       progressLabel: '12 / 25 workouts',
     });
+  });
+
+  it('leads a badge for one skill with that skill, and any other with what it counts', () => {
+    expect(badgeView(badge({ id: 'push-specialist', metric: 'SETS', tiers: 4 })).icon).toBe('skillPush');
+    expect(badgeView(badge({ id: 'set-collector', metric: 'SETS' })).icon).toBe('countSets');
+    expect(badgeView(badge({ id: 'a-badge-of-next-year', metric: 'REPS' })).icon).toBe('countReps');
   });
 
   it('has nothing left to show once every tier is held', () => {

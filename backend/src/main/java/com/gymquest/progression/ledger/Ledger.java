@@ -52,12 +52,17 @@ public class Ledger {
     /** The rows that say what a source earned, as opposed to what became of it later. */
     private static final Set<XpEventKind> EARNING = Set.of(XpEventKind.AWARD, XpEventKind.HOLD);
 
-    /** A player's overall standing, their rank, and their standing in every skill. */
+    /**
+     * A player's overall standing, their rank, and their standing in every skill.
+     *
+     * @param ranks every rank of the rules in force, from the lowest up
+     */
     public record Progress(
             long totalXp,
             LevelCurve.Standing overall,
             Rules.Rank rank,
             Rules.Rank nextRank,
+            List<Rules.Rank> ranks,
             int totalLevel,
             List<SkillStanding> skills) {}
 
@@ -421,6 +426,7 @@ public class Ledger {
                 overall,
                 current.rules().rankAt(overall.level()),
                 current.rules().rankAfter(overall.level()),
+                current.rules().ranks(),
                 standings.stream().mapToInt(standing -> standing.standing().level()).sum(),
                 standings);
     }

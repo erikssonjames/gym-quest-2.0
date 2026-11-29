@@ -1,7 +1,4 @@
 import {
-  ArrowDownToLine,
-  ArrowUpDown,
-  ArrowUpFromLine,
   Award,
   Ban,
   Bell,
@@ -21,7 +18,6 @@ import {
   EyeOff,
   Flag,
   Flame,
-  Footprints,
   Gavel,
   Hourglass,
   Images,
@@ -41,15 +37,12 @@ import {
   PersonStanding,
   Play,
   Plus,
-  Repeat,
   Scale,
   Search,
   Server,
-  Shapes,
   Share2,
   ShieldCheck,
   Smartphone,
-  Target,
   ThumbsUp,
   Timer,
   Trash2,
@@ -62,13 +55,23 @@ import {
   Weight,
   X,
   Zap,
+  createLucideIcon,
   type LucideIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { tva, type VariantProps } from '@gluestack-ui/utils/nativewind-utils';
 
+import { GLYPHS, type GlyphName } from '@/ui/art/glyphs';
 import { Icon } from '@/ui/icon';
+
+/**
+ * One of GymQuest's own drawings as an icon. It is made the way Lucide makes its own, so it takes
+ * the same colour, size and line as the icons next to it.
+ */
+function glyph(name: GlyphName): LucideIcon {
+  return createLucideIcon(`gymquest-${name}`, GLYPHS[name]);
+}
 
 /**
  * Every icon the app uses, under the name of what it means. Screens ask for a meaning, never for a
@@ -113,16 +116,17 @@ const ICONS = {
   exerciseBodyweight: PersonStanding,
   exerciseHold: Timer,
 
-  // The game. A quest or a badge leads with the icon of the thing it counts.
+  // The game. A quest or a badge leads with the icon of the thing it counts. Where no icon set
+  // has a drawing of that thing, it is one of GymQuest's own (`art/glyphs.ts`).
   xp: Zap,
   streak: Flame,
   session: Dumbbell,
   countWorkouts: Dumbbell,
-  countSets: Repeat,
-  countReps: ArrowUpDown,
+  countSets: glyph('sets'),
+  countReps: glyph('reps'),
   countHold: Timer,
   countDays: CalendarDays,
-  countSkills: Shapes,
+  countSkills: glyph('skills'),
   countVolume: Weight,
   countStreak: Flame,
   rank: Medal,
@@ -180,11 +184,12 @@ const ICONS = {
   /** Pick a video that is already on the phone. */
   pickVideo: Images,
 
-  // The skills. A skill leads with the direction of its work.
-  skillPush: ArrowUpFromLine,
-  skillPull: ArrowDownToLine,
-  skillLegs: Footprints,
-  skillCore: Target,
+  // The skills. The two movements lead with what is moved and which way, the two parts of the
+  // body with their outline.
+  skillPush: glyph('push'),
+  skillPull: glyph('pull'),
+  skillLegs: glyph('legs'),
+  skillCore: glyph('core'),
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

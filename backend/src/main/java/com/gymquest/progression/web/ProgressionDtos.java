@@ -26,6 +26,9 @@ final class ProgressionDtos {
                     long xpForLevel,
             @NotNull RankResponse rank,
             @Schema(description = "The rank after this one. Missing at the highest rank.") RankResponse nextRank,
+            @Schema(description = "Every rank there is, from the lowest up, for the app to show the way ahead.")
+                    @NotNull
+                    List<RankResponse> ranks,
             @Schema(description = "The levels of all skills added up.", requiredMode = RequiredMode.REQUIRED)
                     int totalLevel,
             @Schema(description = "Every skill, in a fixed order, also the ones nothing was earned in yet.") @NotNull

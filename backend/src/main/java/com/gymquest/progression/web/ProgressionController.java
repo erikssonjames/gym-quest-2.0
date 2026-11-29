@@ -53,6 +53,7 @@ class ProgressionController {
                 progress.overall().xpForLevel(),
                 toResponse(progress.rank()),
                 progress.nextRank() == null ? null : toResponse(progress.nextRank()),
+                progress.ranks().stream().map(ProgressionController::toResponse).toList(),
                 progress.totalLevel(),
                 progress.skills().stream()
                         .map(skill -> new SkillResponse(

@@ -1,4 +1,4 @@
-import { levelNews } from './level-news';
+import { levelNews, reachedRank } from './level-news';
 
 describe('levelNews', () => {
   it('starts quietly on a phone that has never shown a level', () => {
@@ -22,5 +22,19 @@ describe('levelNews', () => {
     const afterDelete = levelNews(5, 4);
     expect(afterDelete).toEqual({ shown: 4 });
     expect(levelNews(afterDelete.shown, 5)).toEqual({ celebrate: 5, shown: 4 });
+  });
+});
+
+describe('reachedRank', () => {
+  const bronze = { id: 'bronze', name: 'Bronze', level: 10 };
+
+  it('is news when the rank begins above the level last shown', () => {
+    expect(reachedRank(9, bronze)).toBe(bronze);
+    expect(reachedRank(4, bronze)).toBe(bronze);
+  });
+
+  it('is not news for a level inside a rank the player was in already', () => {
+    expect(reachedRank(10, bronze)).toBeUndefined();
+    expect(reachedRank(14, bronze)).toBeUndefined();
   });
 });
