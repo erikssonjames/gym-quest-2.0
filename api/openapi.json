@@ -636,6 +636,152 @@
         "tags" : [ "integrity" ]
       }
     },
+    "/api/v1/leaderboards" : {
+      "get" : {
+        "description" : "A set gets on a leaderboard when its player hands in a video of it and a reviewer accepts the video.",
+        "operationId" : "listLeaderboards",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Every leaderboard, with where the player stands on each",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/leaderboards/division" : {
+      "put" : {
+        "description" : "Everybody is ranked on the open boards. A player who chooses WOMEN is ranked on the women's boards as well, with every set of theirs that was accepted. Choosing the same again changes nothing.",
+        "operationId" : "chooseDivision",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DivisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardOverview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Choose where the player competes",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/leaderboards/{boardId}" : {
+      "get" : {
+        "description" : "Its first places and the reader's own. A player is on it with the best of their accepted sets; of two that are level, the earlier one ranks higher. Players a sanction leaves out of leaderboards are not on it. `board_not_found` for an unknown board.",
+        "operationId" : "getLeaderboard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "boardId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Left out, the open board.",
+          "in" : "query",
+          "name" : "division",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "OPEN",
+            "enum" : [ "OPEN", "WOMEN" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Leaderboard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "One leaderboard in one division",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/leaderboards/{boardId}/submissions/{submissionId}" : {
+      "put" : {
+        "description" : "The phone names the submission (UUIDv7), so sending it again changes nothing. What is handed in is the best set of the board's exercise in the workout named: `workout_not_counted` when that workout does not count, `no_set_for_board` when it has no such set, `not_an_improvement` when the player is on the board with as much already. The video must be the player's own and have passed its check: `video_not_ready`. For a hold it must run at least as long as the hold: `video_too_short`. One video per board waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another video can be handed in.",
+        "operationId" : "submitRecordVideo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "boardId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SubmitRecordVideoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaderboardSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Hand in a video of a set, to put it on a leaderboard",
+        "tags" : [ "records" ]
+      }
+    },
     "/api/v1/me" : {
       "delete" : {
         "description" : "Signs out every device at once. The account is erased after the grace period, unless the user signs in again before then.",
@@ -1095,6 +1241,67 @@
         } ],
         "summary" : "Hand in a video as proof of a skill quest",
         "tags" : [ "quests" ]
+      }
+    },
+    "/api/v1/records" : {
+      "get" : {
+        "description" : "The exercise with the latest record first. A record is the best set among the workouts that count: one that is deleted, or whose XP is held or taken back, has none. A finished workout counts a moment after it was stored, so its records can be missing from an answer given right after the workout was sent.",
+        "operationId" : "listRecords",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExerciseRecords"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The player's personal records, by exercise",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/records/workouts/{workoutId}" : {
+      "get" : {
+        "description" : "Its sets that beat everything the player had done before it. The first time an exercise is done sets no record. Empty for a workout that does not count, and for one that was only just sent: ask again a moment later.",
+        "operationId" : "listWorkoutRecords",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WorkoutRecord"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The personal records a workout set",
+        "tags" : [ "records" ]
       }
     },
     "/api/v1/sanctions" : {
@@ -1588,6 +1795,16 @@
         },
         "required" : [ "code", "email", "password" ]
       },
+      "DivisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "division" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "WOMEN" ]
+          }
+        },
+        "required" : [ "division" ]
+      },
       "Exercise" : {
         "type" : "object",
         "properties" : {
@@ -1641,6 +1858,36 @@
         },
         "required" : [ "equipment", "id", "kind", "maxWeightKg", "muscleGroup", "name", "retired", "skill", "slug" ]
       },
+      "ExerciseRecords" : {
+        "type" : "object",
+        "description" : "The player's personal records in one exercise. They are worked out by the backend from the workouts that count; the app shows them and never works one out itself.",
+        "properties" : {
+          "boardId" : {
+            "type" : "string",
+            "description" : "The leaderboard of this exercise. Missing when it has none."
+          },
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string",
+            "description" : "The name the exercise had when the player last did it."
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
+          },
+          "records" : {
+            "type" : "array",
+            "description" : "One per measure the player has a set for.",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonalRecord"
+            }
+          }
+        },
+        "required" : [ "exerciseId", "exerciseName", "kind", "records" ]
+      },
       "ImposeSanctionRequest" : {
         "type" : "object",
         "properties" : {
@@ -1666,6 +1913,142 @@
           }
         },
         "required" : [ "kind", "reason", "userId" ]
+      },
+      "Leaderboard" : {
+        "type" : "object",
+        "description" : "One leaderboard in one division.",
+        "properties" : {
+          "board" : {
+            "$ref" : "#/components/schemas/LeaderboardSummary"
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "WOMEN" ]
+          },
+          "entries" : {
+            "type" : "array",
+            "description" : "Its first places, the best first.",
+            "items" : {
+              "$ref" : "#/components/schemas/LeaderboardEntry"
+            }
+          },
+          "mine" : {
+            "$ref" : "#/components/schemas/LeaderboardEntry",
+            "description" : "The player's own place, also when it is below the ones listed. Missing while they are not on this board in this division."
+          },
+          "players" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many players are on it."
+          }
+        },
+        "required" : [ "board", "division", "entries", "players" ]
+      },
+      "LeaderboardEntry" : {
+        "type" : "object",
+        "description" : "One place on a leaderboard: a player's best accepted set.",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout it is from counted as done."
+          },
+          "me" : {
+            "type" : "boolean",
+            "description" : "It is the reader's own."
+          },
+          "rank" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "1 for the first place."
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set. Missing for a hold."
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long the set was held. Missing for anything but a hold."
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "The name the player goes by. Missing while they have not picked one."
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "What the board ranks by: kilograms, reps or seconds."
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of the set, or the weight added. Missing when there was none."
+          }
+        },
+        "required" : [ "achievedAt", "me", "rank", "userId", "value" ]
+      },
+      "LeaderboardOverview" : {
+        "type" : "object",
+        "description" : "Every leaderboard, with where the player stands on each.",
+        "properties" : {
+          "boards" : {
+            "type" : "array",
+            "description" : "In a fixed order.",
+            "items" : {
+              "$ref" : "#/components/schemas/LeaderboardSummary"
+            }
+          },
+          "division" : {
+            "type" : "string",
+            "description" : "Where the player competes. Everybody is ranked on the OPEN boards; a player who chose WOMEN is ranked on the women's boards as well.",
+            "enum" : [ "OPEN", "WOMEN" ]
+          },
+          "leftOut" : {
+            "type" : "boolean",
+            "description" : "A sanction leaves the player out of leaderboards: they are on none, and can hand in no video."
+          }
+        },
+        "required" : [ "boards", "division", "leftOut" ]
+      },
+      "LeaderboardSummary" : {
+        "type" : "object",
+        "description" : "One leaderboard as the player stands on it: one exercise, ranked by one measure, with the standard a video has to meet.",
+        "properties" : {
+          "entry" : {
+            "$ref" : "#/components/schemas/RecordSubmission",
+            "description" : "The player's entry: the best of their sets that a reviewer accepted and whose workout still counts. Missing while they are not on the board."
+          },
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "A name, such as `bench-press`."
+          },
+          "measure" : {
+            "type" : "string",
+            "description" : "What it ranks by. WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "personalBest" : {
+            "$ref" : "#/components/schemas/PersonalRecord",
+            "description" : "The player's personal record by this board's measure: the set they can hand in a video of, by sending its `workoutId`. Missing when they have never done the exercise."
+          },
+          "standard" : {
+            "type" : "string",
+            "description" : "What the video has to show, a few sentences to show as they are."
+          },
+          "submission" : {
+            "$ref" : "#/components/schemas/RecordSubmission",
+            "description" : "The last video the player handed in for this board. Missing before the first."
+          }
+        },
+        "required" : [ "exerciseId", "id", "measure", "standard" ]
       },
       "LiftSanctionRequest" : {
         "type" : "object",
@@ -1807,6 +2190,46 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "PersonalRecord" : {
+        "type" : "object",
+        "description" : "The player's best set of an exercise by one measure.",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When that workout counted as done."
+          },
+          "measure" : {
+            "type" : "string",
+            "description" : "WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set it is from. Missing for a hold."
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long that set was held. Missing for anything but a hold."
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "What the measure ranks by: kilograms, reps or seconds."
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of that set, or the weight added. Missing when there was none."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workout the set is from."
+          }
+        },
+        "required" : [ "achievedAt", "measure", "value", "workoutId" ]
       },
       "PlanExercise" : {
         "type" : "object",
@@ -2121,6 +2544,63 @@
         },
         "required" : [ "id", "level", "name" ]
       },
+      "RecordSubmission" : {
+        "type" : "object",
+        "description" : "A video handed in to put one set on a leaderboard.",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout it is from counted as done."
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "What the reviewer wrote down, a sentence to show as it is. Missing without one."
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set. Missing for a hold."
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long the set was held. Missing for anything but a hold."
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "PENDING: it waits for a reviewer. APPROVED: accepted, the set is on the board. REJECTED: turned down; another video can be handed in.",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "WITHDRAWN" ]
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "What the board ranks the set by: kilograms, reps or seconds."
+          },
+          "videoId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The video, to ask the media endpoints for."
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of the set, or the weight added. Missing when there was none."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workout the set is from."
+          }
+        },
+        "required" : [ "achievedAt", "createdAt", "id", "status", "value", "videoId", "workoutId" ]
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -2141,8 +2621,8 @@
           },
           "kind" : {
             "type" : "string",
-            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest.",
-            "enum" : [ "HELD_XP", "APPEAL", "QUEST_VIDEO" ]
+            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest. RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving puts it there.",
+            "enum" : [ "HELD_XP", "APPEAL", "QUEST_VIDEO", "RECORD_VIDEO" ]
           },
           "notes" : {
             "type" : "array",
@@ -2164,7 +2644,7 @@
           "subjectId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "The workout, the sanction or the quest submission, depending on `kind`."
+            "description" : "The workout, the sanction, or the submission for a quest or a leaderboard, depending on `kind`."
           },
           "summary" : {
             "type" : "string",
@@ -2460,6 +2940,22 @@
         },
         "required" : [ "videoId" ]
       },
+      "SubmitRecordVideoRequest" : {
+        "type" : "object",
+        "properties" : {
+          "videoId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A video of the player's own that was uploaded and has passed its check."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A workout of the player's that counts. Its best set of the board's exercise is what is handed in."
+          }
+        },
+        "required" : [ "videoId", "workoutId" ]
+      },
       "UpdateProfileRequest" : {
         "type" : "object",
         "description" : "Fields left out stay as they are.",
@@ -2710,6 +3206,51 @@
           }
         },
         "required" : [ "exercises", "id", "name", "updatedAt" ]
+      },
+      "WorkoutRecord" : {
+        "type" : "object",
+        "description" : "A personal record a workout set when it was done: a set that beat everything the player had done before it.",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
+          },
+          "measure" : {
+            "type" : "string",
+            "description" : "WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "previous" : {
+            "type" : "number",
+            "description" : "The record it beat, in the same unit as `value`."
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set. Missing for a hold."
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long the set was held. Missing for anything but a hold."
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "What the measure ranks by: kilograms, reps or seconds."
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of the set, or the weight added. Missing when there was none."
+          }
+        },
+        "required" : [ "exerciseId", "exerciseName", "kind", "measure", "previous", "value" ]
       },
       "WorkoutSet" : {
         "type" : "object",

@@ -1,0 +1,65 @@
+package com.gymquest.records.web;
+
+import com.gymquest.identity.CurrentUser;
+import com.gymquest.records.leaderboard.BoardCatalog;
+import com.gymquest.records.leaderboard.RecordBoard;
+import com.gymquest.records.personal.PersonalRecords;
+import com.gymquest.records.web.RecordDtos.ExerciseRecordsResponse;
+import com.gymquest.records.web.RecordDtos.WorkoutRecordResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The signed-in player's personal records. */
+@RestController
+@RequestMapping("/api/v1/records")
+@Tag(name = "records")
+@SecurityRequirement(name = "accessToken")
+class RecordController {
+
+    private final PersonalRecords records;
+    private final BoardCatalog boards;
+
+    RecordController(PersonalRecords records, BoardCatalog boards) {
+        this.records = records;
+        this.boards = boards;
+    }
+
+    @GetMapping
+    @Operation(
+            operationId = "listRecords",
+            summary = "The player's personal records, by exercise",
+            description = "The exercise with the latest record first. A record is the best set among the "
+                    + "workouts that count: one that is deleted, or whose XP is held or taken back, has none. A "
+                    + "finished workout counts a moment after it was stored, so its records can be missing from "
+                    + "an answer given right after the workout was sent.")
+    List<ExerciseRecordsResponse> list(@AuthenticationPrincipal CurrentUser caller) {
+        Map<UUID, String> boardOf =
+                boards.boards().stream().collect(Collectors.toMap(RecordBoard::getExerciseId, RecordBoard::getId));
+        return records.of(caller.userId()).stream()
+                .map(exercise -> ExerciseRecordsResponse.of(exercise, boardOf.get(exercise.exerciseId())))
+                .toList();
+    }
+
+    @GetMapping("/workouts/{workoutId}")
+    @Operation(
+            operationId = "listWorkoutRecords",
+            summary = "The personal records a workout set",
+            description = "Its sets that beat everything the player had done before it. The first time an "
+                    + "exercise is done sets no record. Empty for a workout that does not count, and for one "
+                    + "that was only just sent: ask again a moment later.")
+    List<WorkoutRecordResponse> ofWorkout(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID workoutId) {
+        return records.brokenBy(caller.userId(), workoutId).stream()
+                .map(WorkoutRecordResponse::of)
+                .toList();
+    }
+}

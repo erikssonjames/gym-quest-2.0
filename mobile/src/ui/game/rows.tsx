@@ -206,4 +206,82 @@ function HeldXpRow({ detail, xp }: HeldXpRowProps) {
   );
 }
 
-export { BadgeRow, HeldXpRow, SessionRow, SkillRow, XpRow };
+type RecordRowProps = {
+  /** The icon of what the row is about: `personalRecord`, or the icon of the exercise's kind. */
+  icon: IconName;
+  /** The exercise, or what the record is of: `Bench Press`, `Heaviest set`. */
+  title: string;
+  /** One line of detail: `Heaviest set · was 60 kg`, `65 kg × 5 · 24 Nov`. */
+  detail?: string;
+  /** The record itself, written out: `65 kg`, `12 reps`, `1 min 35 s`. */
+  amount: string;
+  /** It was just set: the tile takes the colour of a reward. */
+  fresh?: boolean;
+  /** Makes the row open another screen. The amount stays at the right end. */
+  href?: Href;
+};
+
+/**
+ * One personal record as a line in a list card. The amount is the bold thing in the row, but a
+ * record pays no XP, so it is never `xp`-coloured: only the tile of a record that was just set is.
+ */
+function RecordRow({ icon, title, detail, amount, fresh = false, href }: RecordRowProps) {
+  return (
+    <ListRow
+      href={href}
+      leading={<IconTile name={icon} tone={fresh ? 'xp' : 'neutral'} />}
+      title={title}
+      subtitle={detail}
+      trailing={
+        <Text variant="strong" className="font-bold tabular-nums">
+          {amount}
+        </Text>
+      }
+    />
+  );
+}
+
+type LeaderboardRowProps = {
+  /** 1 for the first place. */
+  rank: number;
+  /** The name the player goes by. */
+  name: string;
+  /** One line of detail: `150 kg × 1 · 24 Nov`. */
+  detail?: string;
+  /** What the board ranks by, written out: `150 kg`. */
+  amount: string;
+  /** It is the reader's own place. */
+  me?: boolean;
+};
+
+/**
+ * One place on a leaderboard as a line in a list card. The place stands where a row's icon would.
+ * The reader's own place is the one row with colour: `primary`, as the player's own things are.
+ */
+function LeaderboardRow({ rank, name, detail, amount, me = false }: LeaderboardRowProps) {
+  return (
+    <ListRow
+      leading={
+        <View
+          accessible
+          accessibilityLabel={`Place ${formatNumber(rank)}`}
+          className={`h-10 min-w-10 items-center justify-center rounded-md px-1 ${me ? 'bg-primary-soft' : 'bg-secondary'}`}>
+          <Text
+            variant="strong"
+            className={`font-extrabold tabular-nums ${me ? 'text-primary' : 'text-muted-foreground'}`}>
+            {formatNumber(rank)}
+          </Text>
+        </View>
+      }
+      title={me ? `${name} (you)` : name}
+      subtitle={detail}
+      trailing={
+        <Text variant="strong" className="font-bold tabular-nums">
+          {amount}
+        </Text>
+      }
+    />
+  );
+}
+
+export { BadgeRow, HeldXpRow, LeaderboardRow, RecordRow, SessionRow, SkillRow, XpRow };

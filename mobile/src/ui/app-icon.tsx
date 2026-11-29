@@ -2,6 +2,7 @@ import {
   ArrowDownToLine,
   ArrowUpDown,
   ArrowUpFromLine,
+  Award,
   Ban,
   CalendarDays,
   Camera,
@@ -12,6 +13,7 @@ import {
   CircleCheck,
   ClipboardList,
   CloudOff,
+  Crown,
   Dumbbell,
   Eye,
   EyeOff,
@@ -119,6 +121,12 @@ const ICONS = {
   note: Info,
   /** The review queue, for the people who decide what is in it. */
   review: ShieldCheck,
+
+  // Records.
+  /** A personal record: the player's best set of an exercise. */
+  personalRecord: Award,
+  /** A leaderboard: players ranked by a set a reviewer has seen. */
+  leaderboard: Crown,
 
   // Moderation.
   /** Where a player's account stands: the sanctions on it. */

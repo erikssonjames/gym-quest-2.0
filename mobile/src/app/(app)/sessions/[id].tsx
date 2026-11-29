@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
@@ -15,6 +15,8 @@ import { useWorkoutCheck } from '@/integrity/api';
 import { describeCounting } from '@/integrity/labels';
 import { useWorkoutXp } from '@/progression/api';
 import { describeSkillXp } from '@/progression/labels';
+import { useWorkoutRecords } from '@/records/api';
+import { brokenRecordView } from '@/records/labels';
 import { useDeleteWorkout, useExerciseLookup, useWorkout } from '@/training/api';
 import { deleteFinished, retryFinished, useTraining } from '@/training/store';
 import { describeSet, groupByExercise, volumeKg, type LocalWorkout } from '@/training/workout';
@@ -29,9 +31,10 @@ import {
 import { iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
+import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
 import { RewardEarned, useEarnedMoment } from '@/ui/game/reward';
-import { HeldXpRow, XpRow } from '@/ui/game/rows';
+import { HeldXpRow, RecordRow, XpRow } from '@/ui/game/rows';
 import { Stat } from '@/ui/list-row';
 import { NoteList } from '@/ui/note-list';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
@@ -41,8 +44,8 @@ import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
 
 /**
- * One finished workout: its totals, what it paid, anything there is to know about how it was
- * counted, then every set under its exercise. Shown from the phone's own copy until the backend has
+ * One finished workout: its totals, what it paid, the personal records it set, anything there is
+ * to know about how it was counted, then every set under its exercise. Shown from the phone's own copy until the backend has
  * it, and from the backend's after that. A workout that was finished on this screen's watch gets its
  * earned moment when the backend pays it; one whose XP is held gets none.
  */
@@ -55,6 +58,7 @@ export default function SessionScreen() {
   const settled = !waiting && Boolean(stored.data?.finishedAt);
   const paid = useWorkoutXp(settled ? [id] : []).get(id);
   const check = useWorkoutCheck(id, settled);
+  const records = useWorkoutRecords(id, settled);
   const heldXp = paid?.heldXp;
   // Only a workout that came here straight from being finished is celebrated, not one from the
   // history. Nor one that earned nothing, or whose XP is held.
@@ -112,6 +116,19 @@ export default function SessionScreen() {
             <XpRow title="XP earned" detail={describeSkillXp(paid) || undefined} xp={paid.xp} />
           </Card>
         ))}
+
+      {records.data && records.data.length > 0 && (
+        <Section label={records.data.length === 1 ? 'New record' : 'New records'}>
+          <Card size="flush">
+            {records.data.map((record, index) => (
+              <Fragment key={`${record.exerciseId}:${record.measure}`}>
+                {index > 0 && <Divider />}
+                <RecordRow {...brokenRecordView(record)} fresh />
+              </Fragment>
+            ))}
+          </Card>
+        </Section>
+      )}
 
       {counting.length > 0 && (
         <Section label="How it was counted">

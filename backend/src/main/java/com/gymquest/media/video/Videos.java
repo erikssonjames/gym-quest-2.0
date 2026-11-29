@@ -193,6 +193,12 @@ public class Videos {
                 .isPresent();
     }
 
+    /** How long a video runs, once its check has measured it. */
+    @Transactional(readOnly = true)
+    public Optional<Duration> lengthOf(UUID videoId) {
+        return videos.findById(videoId).map(Video::getDurationMs).map(Duration::ofMillis);
+    }
+
     /**
      * A video was handed in with something a reviewer will decide. From now on it is kept until
      * the decision. Only its owner's checked video can be handed in, and only for one thing.

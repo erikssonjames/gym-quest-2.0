@@ -12,7 +12,15 @@ import { LevelCard } from '@/ui/game/level-card';
 import { LevelUpModal } from '@/ui/game/level-up';
 import { QuestCard, QuestRow, type QuestState } from '@/ui/game/quest-card';
 import { EARNED_MOMENT_MS, RewardEarned } from '@/ui/game/reward';
-import { BadgeRow, HeldXpRow, SessionRow, SkillRow, XpRow } from '@/ui/game/rows';
+import {
+  BadgeRow,
+  HeldXpRow,
+  LeaderboardRow,
+  RecordRow,
+  SessionRow,
+  SkillRow,
+  XpRow,
+} from '@/ui/game/rows';
 import { ListRow, Stat } from '@/ui/list-row';
 import { NoteList } from '@/ui/note-list';
 import { ProgressBar } from '@/ui/progress-bar';
@@ -131,6 +139,26 @@ export default function GalleryScreen() {
           />
           <Divider />
           <BadgeRow icon="countStreak" name="Consistent Lifter" tier={6} progress={1} />
+        </Card>
+      </Section>
+
+      <Section label="Records">
+        <Card size="flush">
+          <RecordRow icon="personalRecord" title="Bench Press" detail="Heaviest set · +2.5 kg" amount="82.5 kg" fresh />
+          <Divider />
+          <RecordRow icon="exerciseWeights" title="Estimated one-rep max" detail="75 kg × 6 · 24 Nov" amount="90 kg" />
+          <Divider />
+          <RecordRow icon="exerciseHold" title="Longest hold" detail="Today" amount="1 min 35 s" href="/gallery" />
+        </Card>
+      </Section>
+
+      <Section label="Leaderboard">
+        <Card size="flush">
+          <LeaderboardRow rank={1} name="iron_ida" detail="182.5 kg × 1 · 12 Nov" amount="182.5 kg" />
+          <Divider />
+          <LeaderboardRow rank={2} name="deadlift_dan" detail="180 kg × 2 · Yesterday" amount="180 kg" me />
+          <Divider />
+          <LeaderboardRow rank={128} name="quiet_quads" detail="60 kg × 1 · 3 Oct" amount="60 kg" />
         </Card>
       </Section>
 

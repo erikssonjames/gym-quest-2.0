@@ -43,7 +43,7 @@ in a test that modules only touch each other's public API.
 | `moderation` | The review queue, sanctions, appeals |
 | `quests` | Quests and badges as data, which quests a day and a week have, what counts towards them, claims, videos handed in for skill quests |
 | `media` | Videos: upload in parts, the check, how long each is kept |
-| `records` | Personal and global PRs, leaderboards |
+| `records` | The best set of every exercise of every workout, personal records worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
 | `social` | Follow graph, feed, reactions, comments, reports and blocks |
 | `notifications` | Push tokens, delivery |
 
@@ -90,6 +90,22 @@ reviewer decides → ReviewDecided → quests: the skill quest can be claimed, o
 
 Quests store what a workout was (its day, its sets per exercise) and what was paid. Where a player
 stands in a quest is counted from those rows each time it is asked.
+
+Records hang off the same chain, and are the one module that listens to training and to integrity
+about the same workout ([decision 26](decisions/0026-a-record-is-counted-and-a-leaderboard-takes-a-video.md)):
+
+```
+WorkoutFinished → records keeps the best set of each exercise (integrity passes no weights on)
+WorkoutAssessed → records: the workout counts, or waits for a reviewer
+WorkoutDeleted, WorkoutRevoked → records stops counting it; a video of it that still waits leaves the queue
+
+player hands in a video of a set → ReviewRequested (RECORD_VIDEO) → moderation queues it, media keeps the video
+reviewer decides → ReviewDecided → records: the set is on its leaderboard, or another video can be handed in
+```
+
+A personal record and a ranking are both worked out when they are read: the best set among the
+workouts that count, and the best accepted set of every player. A leaderboard asks
+`moderation.LeaderboardExclusions` who is left out, every time.
 
 A ban is the one effect between modules that is a call and not an event: `moderation` calls
 `identity.AccountAccess`, because identity is what every module builds on and cannot listen to any
@@ -163,8 +179,9 @@ that were started and never finished), the retry of failed events, the check of 
 clean-up (hourly: uploads that were given up, videos nothing was made of, rejected ones that were
 kept long enough). Quests need none: a day's quests are drawn when the day is first asked about,
 and the streak is counted from the workouts
-([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). Planned: data
-health checks (ledger sum equals kept total, PR rows match their source sets, feed items point at
+([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). Records need none either:
+nothing about a record is stored that a job would have to keep right. Planned: data health checks
+(ledger sum equals kept total, record rows match the workouts they are from, feed items point at
 live entities, stuck outbox events). Health checks report and alert; they never repair data on
 their own.
 
@@ -217,9 +234,15 @@ Quests are the backend's (`src/quests`). The app shows the board it is sent: the
 today's quests on Train, every quest with its claim on `/quests`, a skill quest with its video on
 `/quests/[id]`, the badges on Progress. It asks again a moment after a workout was sent or a quest
 claimed, as it does for XP. The one thing the phone keeps itself is a video picked for a skill
-quest and not handed in yet (`src/quests/video-drafts.ts`): the ids it will be sent under and
-where the file is, so an upload that was cut off goes on where it stopped. The app also tells the
+quest or a leaderboard and not handed in yet (`src/media/video-drafts.ts`): the ids it will be sent
+under and where the file is, so an upload that was cut off goes on where it stopped. The app also tells the
 backend the phone's time zone when it differs from the one on the account.
+
+Records are the backend's (`src/records`). A session's screen lists the personal records the
+session set, `/records` the player's best in every exercise, `/leaderboards` the boards and the
+division the player competes in, and `/leaderboards/[id]` one board: its standard, the player's
+best set with the video hand-in, and the ranking in either division. Getting a video and handing
+it in is one component for skill quests and leaderboards (`src/media/video-proof.tsx`).
 
 ## Media
 

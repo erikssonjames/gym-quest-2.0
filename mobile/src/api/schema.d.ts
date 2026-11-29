@@ -406,6 +406,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every leaderboard, with where the player stands on each
+         * @description A set gets on a leaderboard when its player hands in a video of it and a reviewer accepts the video.
+         */
+        get: operations["listLeaderboards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leaderboards/division": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose where the player competes
+         * @description Everybody is ranked on the open boards. A player who chooses WOMEN is ranked on the women's boards as well, with every set of theirs that was accepted. Choosing the same again changes nothing.
+         */
+        put: operations["chooseDivision"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leaderboards/{boardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One leaderboard in one division
+         * @description Its first places and the reader's own. A player is on it with the best of their accepted sets; of two that are level, the earlier one ranks higher. Players a sanction leaves out of leaderboards are not on it. `board_not_found` for an unknown board.
+         */
+        get: operations["getLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leaderboards/{boardId}/submissions/{submissionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hand in a video of a set, to put it on a leaderboard
+         * @description The phone names the submission (UUIDv7), so sending it again changes nothing. What is handed in is the best set of the board's exercise in the workout named: `workout_not_counted` when that workout does not count, `no_set_for_board` when it has no such set, `not_an_improvement` when the player is on the board with as much already. The video must be the player's own and have passed its check: `video_not_ready`. For a hold it must run at least as long as the hold: `video_too_short`. One video per board waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another video can be handed in.
+         */
+        put: operations["submitRecordVideo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -647,6 +727,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's personal records, by exercise
+         * @description The exercise with the latest record first. A record is the best set among the workouts that count: one that is deleted, or whose XP is held or taken back, has none. A finished workout counts a moment after it was stored, so its records can be missing from an answer given right after the workout was sent.
+         */
+        get: operations["listRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/workouts/{workoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The personal records a workout set
+         * @description Its sets that beat everything the player had done before it. The first time an exercise is done sets no record. Empty for a workout that does not count, and for one that was only just sent: ask again a moment later.
+         */
+        get: operations["listWorkoutRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sanctions": {
         parameters: {
             query?: never;
@@ -876,6 +996,10 @@ export interface components {
             email: string;
             password: string;
         };
+        DivisionRequest: {
+            /** @enum {string} */
+            division: "OPEN" | "WOMEN";
+        };
         Exercise: {
             /** @enum {string} */
             equipment: "BARBELL" | "DUMBBELL" | "KETTLEBELL" | "MACHINE" | "CABLE" | "NONE" | "OTHER";
@@ -911,6 +1035,19 @@ export interface components {
             /** @description A stable name for the exercise, e.g. "bench-press". */
             slug: string;
         };
+        /** @description The player's personal records in one exercise. They are worked out by the backend from the workouts that count; the app shows them and never works one out itself. */
+        ExerciseRecords: {
+            /** @description The leaderboard of this exercise. Missing when it has none. */
+            boardId?: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description The name the exercise had when the player last did it. */
+            exerciseName: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /** @description One per measure the player has a set for. */
+            records: components["schemas"]["PersonalRecord"][];
+        };
         ImposeSanctionRequest: {
             /** @enum {string} */
             kind: "XP_REVERSAL" | "LEADERBOARD_EXCLUSION" | "BAN";
@@ -926,6 +1063,86 @@ export interface components {
              * @description The workout whose XP is taken back. Needed for XP_REVERSAL, and only for that.
              */
             workoutId?: string;
+        };
+        /** @description One leaderboard in one division. */
+        Leaderboard: {
+            board: components["schemas"]["LeaderboardSummary"];
+            /** @enum {string} */
+            division: "OPEN" | "WOMEN";
+            /** @description Its first places, the best first. */
+            entries: components["schemas"]["LeaderboardEntry"][];
+            /** @description The player's own place, also when it is below the ones listed. Missing while they are not on this board in this division. */
+            mine?: components["schemas"]["LeaderboardEntry"];
+            /**
+             * Format: int32
+             * @description How many players are on it.
+             */
+            players: number;
+        };
+        /** @description One place on a leaderboard: a player's best accepted set. */
+        LeaderboardEntry: {
+            /**
+             * Format: date-time
+             * @description When the workout it is from counted as done.
+             */
+            achievedAt: string;
+            /** @description It is the reader's own. */
+            me: boolean;
+            /**
+             * Format: int32
+             * @description 1 for the first place.
+             */
+            rank: number;
+            /**
+             * Format: int32
+             * @description The reps of the set. Missing for a hold.
+             */
+            reps?: number;
+            /**
+             * Format: int32
+             * @description How long the set was held. Missing for anything but a hold.
+             */
+            seconds?: number;
+            /** Format: uuid */
+            userId: string;
+            /** @description The name the player goes by. Missing while they have not picked one. */
+            username?: string;
+            /** @description What the board ranks by: kilograms, reps or seconds. */
+            value: number;
+            /** @description The weight of the set, or the weight added. Missing when there was none. */
+            weightKg?: number;
+        };
+        /** @description Every leaderboard, with where the player stands on each. */
+        LeaderboardOverview: {
+            /** @description In a fixed order. */
+            boards: components["schemas"]["LeaderboardSummary"][];
+            /**
+             * @description Where the player competes. Everybody is ranked on the OPEN boards; a player who chose WOMEN is ranked on the women's boards as well.
+             * @enum {string}
+             */
+            division: "OPEN" | "WOMEN";
+            /** @description A sanction leaves the player out of leaderboards: they are on none, and can hand in no video. */
+            leftOut: boolean;
+        };
+        /** @description One leaderboard as the player stands on it: one exercise, ranked by one measure, with the standard a video has to meet. */
+        LeaderboardSummary: {
+            /** @description The player's entry: the best of their sets that a reviewer accepted and whose workout still counts. Missing while they are not on the board. */
+            entry?: components["schemas"]["RecordSubmission"];
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description A name, such as `bench-press`. */
+            id: string;
+            /**
+             * @description What it ranks by. WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /** @description The player's personal record by this board's measure: the set they can hand in a video of, by sending its `workoutId`. Missing when they have never done the exercise. */
+            personalBest?: components["schemas"]["PersonalRecord"];
+            /** @description What the video has to show, a few sentences to show as they are. */
+            standard: string;
+            /** @description The last video the player handed in for this board. Missing before the first. */
+            submission?: components["schemas"]["RecordSubmission"];
         };
         LiftSanctionRequest: {
             /** @description Why. If an appeal is waiting, this is the answer the player reads. */
@@ -971,6 +1188,38 @@ export interface components {
         PasswordResetRequest: {
             /** Format: email */
             email: string;
+        };
+        /** @description The player's best set of an exercise by one measure. */
+        PersonalRecord: {
+            /**
+             * Format: date-time
+             * @description When that workout counted as done.
+             */
+            achievedAt: string;
+            /**
+             * @description WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /**
+             * Format: int32
+             * @description The reps of the set it is from. Missing for a hold.
+             */
+            reps?: number;
+            /**
+             * Format: int32
+             * @description How long that set was held. Missing for anything but a hold.
+             */
+            seconds?: number;
+            /** @description What the measure ranks by: kilograms, reps or seconds. */
+            value: number;
+            /** @description The weight of that set, or the weight added. Missing when there was none. */
+            weightKg?: number;
+            /**
+             * Format: uuid
+             * @description The workout the set is from.
+             */
+            workoutId: string;
         };
         PlanExercise: {
             /** Format: uuid */
@@ -1165,6 +1414,49 @@ export interface components {
             level: number;
             name: string;
         };
+        /** @description A video handed in to put one set on a leaderboard. */
+        RecordSubmission: {
+            /**
+             * Format: date-time
+             * @description When the workout it is from counted as done.
+             */
+            achievedAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @description What the reviewer wrote down, a sentence to show as it is. Missing without one. */
+            note?: string;
+            /**
+             * Format: int32
+             * @description The reps of the set. Missing for a hold.
+             */
+            reps?: number;
+            /**
+             * Format: int32
+             * @description How long the set was held. Missing for anything but a hold.
+             */
+            seconds?: number;
+            /**
+             * @description PENDING: it waits for a reviewer. APPROVED: accepted, the set is on the board. REJECTED: turned down; another video can be handed in.
+             * @enum {string}
+             */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+            /** @description What the board ranks the set by: kilograms, reps or seconds. */
+            value: number;
+            /**
+             * Format: uuid
+             * @description The video, to ask the media endpoints for.
+             */
+            videoId: string;
+            /** @description The weight of the set, or the weight added. Missing when there was none. */
+            weightKg?: number;
+            /**
+             * Format: uuid
+             * @description The workout the set is from.
+             */
+            workoutId: string;
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -1173,10 +1465,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest.
+             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest. RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving puts it there.
              * @enum {string}
              */
-            kind: "HELD_XP" | "APPEAL" | "QUEST_VIDEO";
+            kind: "HELD_XP" | "APPEAL" | "QUEST_VIDEO" | "RECORD_VIDEO";
             /** @description What is known about it, each a sentence to show as it is. */
             notes: string[];
             /**
@@ -1191,7 +1483,7 @@ export interface components {
             openedAt: string;
             /**
              * Format: uuid
-             * @description The workout, the sanction or the quest submission, depending on `kind`.
+             * @description The workout, the sanction, or the submission for a quest or a leaderboard, depending on `kind`.
              */
             subjectId: string;
             /** @description What it is, in a sentence to show as it is. */
@@ -1335,6 +1627,18 @@ export interface components {
              */
             videoId: string;
         };
+        SubmitRecordVideoRequest: {
+            /**
+             * Format: uuid
+             * @description A video of the player's own that was uploaded and has passed its check.
+             */
+            videoId: string;
+            /**
+             * Format: uuid
+             * @description A workout of the player's that counts. Its best set of the board's exercise is what is handed in.
+             */
+            workoutId: string;
+        };
         /** @description Fields left out stay as they are. */
         UpdateProfileRequest: {
             displayName?: string;
@@ -1472,6 +1776,35 @@ export interface components {
             name: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description A personal record a workout set when it was done: a set that beat everything the player had done before it. */
+        WorkoutRecord: {
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /**
+             * @description WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /** @description The record it beat, in the same unit as `value`. */
+            previous: number;
+            /**
+             * Format: int32
+             * @description The reps of the set. Missing for a hold.
+             */
+            reps?: number;
+            /**
+             * Format: int32
+             * @description How long the set was held. Missing for anything but a hold.
+             */
+            seconds?: number;
+            /** @description What the measure ranks by: kilograms, reps or seconds. */
+            value: number;
+            /** @description The weight of the set, or the weight added. Missing when there was none. */
+            weightKg?: number;
         };
         /** @description One set. Weights exercises need reps and weightKg; bodyweight exercises need reps, and weightKg is weight added; holds need durationSeconds, and weightKg is weight added. */
         WorkoutSet: {
@@ -2015,6 +2348,102 @@ export interface operations {
             };
         };
     };
+    listLeaderboards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOverview"];
+                };
+            };
+        };
+    };
+    chooseDivision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DivisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardOverview"];
+                };
+            };
+        };
+    };
+    getLeaderboard: {
+        parameters: {
+            query?: {
+                /** @description Left out, the open board. */
+                division?: "OPEN" | "WOMEN";
+            };
+            header?: never;
+            path: {
+                boardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Leaderboard"];
+                };
+            };
+        };
+    };
+    submitRecordVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: string;
+                submissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRecordVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaderboardSummary"];
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -2360,6 +2789,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Quest"];
+                };
+            };
+        };
+    };
+    listRecords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseRecords"][];
+                };
+            };
+        };
+    };
+    listWorkoutRecords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutRecord"][];
                 };
             };
         };
