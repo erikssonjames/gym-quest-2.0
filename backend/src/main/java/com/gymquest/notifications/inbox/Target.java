@@ -1,0 +1,18 @@
+package com.gymquest.notifications.inbox;
+
+/** Where a tap on a notification leads. The app knows the screen for each. */
+public enum Target {
+    /** A post, named by the notification. */
+    POST,
+    /** A player's page, named by the notification. */
+    PLAYER,
+    /** The requests to follow the player. */
+    FOLLOW_REQUESTS,
+    BADGES,
+    QUESTS,
+    LEADERBOARDS,
+    /** A session of the player's, named by the notification. */
+    SESSION,
+    /** The player's account standing. */
+    STANDING
+}

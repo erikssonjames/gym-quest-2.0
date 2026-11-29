@@ -9,5 +9,10 @@ public enum ReviewKind {
     /** A video a player handed in to prove a skill quest. The subject is the submission. */
     QUEST_VIDEO,
     /** A video a player handed in to put a set on a leaderboard. The subject is the submission. */
-    RECORD_VIDEO
+    RECORD_VIDEO,
+    /**
+     * Something a player wrote or posted, or a player, that another player reported. The subject is
+     * the post or the comment, or for a player the report itself. Approving upholds the report.
+     */
+    REPORT
 }

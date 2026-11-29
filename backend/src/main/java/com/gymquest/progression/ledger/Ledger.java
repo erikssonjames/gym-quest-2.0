@@ -532,7 +532,10 @@ public class Ledger {
 
         int level = current.overallCurve().levelAt(player.getTotalXp());
         if (level > levelBefore) {
-            publisher.publishEvent(new LevelReached(userId, level, player.getTotalXp()));
+            Rules.Rank rank = current.rules().rankAt(level);
+            boolean rankReached = !rank.equals(current.rules().rankAt(levelBefore));
+            publisher.publishEvent(new LevelReached(
+                    userId, levelBefore, level, player.getTotalXp(), rank.id(), rank.name(), rankReached));
             log.atInfo().addKeyValue("level", level).log("level reached");
         }
     }

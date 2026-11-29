@@ -130,6 +130,36 @@ gymquest:
     # installed, or these pointing at it.
     ffprobe: ${FFPROBE:ffprobe}
     ffmpeg: ${FFMPEG:ffmpeg}
+  social:
+    # How many posts one answer of a feed holds.
+    feed-page-size: 20
+    # How many players a list holds at most: a search, followers, requests to follow.
+    players-listed: 50
+    # How many comments of a post are listed, the latest ones.
+    comments-listed: 200
+    # What one player can write and report before being told to slow down.
+    comments-per-hour: 30
+    reports-per-day: 20
+    # A level-up is posted to the feed when it crosses a multiple of this, or reaches a rank.
+    level-post-every: 5
+    # How many exercises a shared session lists before it says "and 3 more".
+    workout-exercises-listed: 6
+  notifications:
+    push:
+      # Pushes go out through Expo's push service, which hands them to Apple and Google. Off, a
+      # notification is only in the app's list. Switch it on once the app has push credentials
+      # (an EAS project with an APNs key and an FCM key) and a build that registers phones.
+      enabled: ${PUSH_ENABLED:false}
+      url: ${EXPO_PUSH_URL:https://exp.host/--/api/v2/push}
+      # Only needed when the Expo project has "enhanced push security" switched on.
+      access-token: ${EXPO_ACCESS_TOKEN:}
+      timeout: 10s
+      # Expo knows what became of a push about a quarter of an hour after it took it, and keeps
+      # that answer for a day.
+      receipts-after: 15m
+      receipts-kept: 24h
+      # The phones of one player that are pushed to: the ones heard from last.
+      devices-per-player: 10
   training:
     # A workout that was started but never finished, and not heard from for this long, is removed.
     # The phone still has its own copy and sends it again if the player picks it back up.

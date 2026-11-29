@@ -6,6 +6,7 @@ import com.gymquest.records.leaderboard.Leaderboards;
 import com.gymquest.records.web.RecordDtos.BoardResponse;
 import com.gymquest.records.web.RecordDtos.DivisionRequest;
 import com.gymquest.records.web.RecordDtos.OverviewResponse;
+import com.gymquest.records.web.RecordDtos.RecordVideoResponse;
 import com.gymquest.records.web.RecordDtos.SubmitRequest;
 import com.gymquest.records.web.RecordDtos.TableResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -73,6 +74,17 @@ class LeaderboardController {
         return TableResponse.of(leaderboards.table(caller.userId(), boardId, division), caller.userId());
     }
 
+    @GetMapping("/{boardId}/submissions/{submissionId}/video")
+    @Operation(
+            operationId = "getRecordVideo",
+            summary = "The video a place on a leaderboard rests on",
+            description = "For anybody who can read the board: the video of a set that a reviewer accepted and "
+                    + "that stands on it. `video_not_found` for a video that still waits or was turned down, "
+                    + "and for a set that no longer stands.")
+    RecordVideoResponse video(@PathVariable String boardId, @PathVariable UUID submissionId) {
+        return RecordVideoResponse.of(leaderboards.video(boardId, submissionId));
+    }
+
     @PutMapping("/{boardId}/submissions/{submissionId}")
     @Operation(
             operationId = "submitRecordVideo",
@@ -85,7 +97,8 @@ class LeaderboardController {
                     + "hold it must run at least as long as the hold: `video_too_short`. One video per board "
                     + "waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards "
                     + "can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another "
-                    + "video can be handed in.")
+                    + "video can be handed in. Accepted, the video can be watched by everybody who reads "
+                    + "the board.")
     BoardResponse submit(
             @AuthenticationPrincipal CurrentUser caller,
             @PathVariable String boardId,

@@ -7,6 +7,7 @@ import { api } from '@/api/client';
 import { ApiError, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
+import { stopPushOnThisPhone } from '@/notifications/push';
 import { QUESTS } from '@/quests/keys';
 
 import { endSession, getSession, startSession, useSession } from './session';
@@ -113,6 +114,8 @@ export async function signOut(): Promise<void> {
   const session = getSession();
   if (session.status === 'signedIn') {
     const { refreshToken } = session.tokens;
+    // While the token still works: the phone takes itself off the list pushes go to.
+    await stopPushOnThisPhone();
     api.POST('/api/v1/auth/logout', { body: { refreshToken } }).catch(() => undefined);
   }
   await endSession();

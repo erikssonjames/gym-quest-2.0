@@ -44,22 +44,14 @@ in a test that modules only touch each other's public API.
 | `quests` | Quests and badges as data, which quests a day and a week have, what counts towards them, claims, videos handed in for skill quests |
 | `media` | Videos: upload in parts, the check, how long each is kept |
 | `records` | The best set of every exercise of every workout, personal records worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
-| `social` | Follow graph, feed, reactions, comments, reports and blocks |
-| `notifications` | Push tokens, delivery |
+| `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
+| `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
 
 Modules communicate through domain events stored in the Modulith event publication registry, which
 acts as a transactional outbox in Postgres ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
 A listener is an `@ApplicationModuleListener` method and has to cope with seeing an event twice.
 One that failed is handed its event again every minute for a day
-([decision 18](decisions/0018-failed-listeners-are-retried.md)). The chain a workout sets off, as
-planned:
-
-```
-WorkoutFinished → integrity scores it → progression awards XP → LevelReached
-                → social writes a feed item → notifications sends a push
-```
-
-Today it is `WorkoutFinished → integrity assesses → WorkoutAssessed → progression awards or holds
+([decision 18](decisions/0018-failed-listeners-are-retried.md)). The chain a workout sets off is `WorkoutFinished → integrity assesses → WorkoutAssessed → progression awards or holds
 the XP → LevelReached`. `WorkoutReviewed` follows a hold when an admin has decided it, and
 `WorkoutDeleted` goes to both: integrity takes the workout out of the player's history, progression
 reverses the XP ([decision 19](decisions/0019-a-workout-is-assessed-before-it-is-paid.md)).
@@ -106,6 +98,28 @@ reviewer decides → ReviewDecided → records: the set is on its leaderboard, o
 A personal record and a ranking are both worked out when they are read: the best set among the
 workouts that count, and the best accepted set of every player. A leaderboard asks
 `moderation.LeaderboardExclusions` who is left out, every time.
+
+The feed and the notifications sit at the end of every chain, and nothing depends on either
+([decision 28](decisions/0028-milestones-post-themselves-and-a-workout-is-shared.md),
+[decision 29](decisions/0029-a-notification-is-a-row-and-a-push-on-top.md)):
+
+```
+LevelReached, RewardEarned, RecordsBroken, LeaderboardEntered → social posts a milestone
+player shares a finished session → social asks training what it was, and posts it
+WorkoutDeleted, WorkoutRevoked, RewardWithdrawn → social writes down that the thing no longer holds
+
+player reports a post, a comment or a player → ReviewRequested (REPORT) → moderation queues it
+reviewer decides → ReviewDecided → social removes what was reported, or leaves it
+
+FollowStarted, FollowRequested, PostReacted, PostCommented,
+RewardEarned (a badge's tier), ReviewDecided, SanctionImposed, SanctionLifted
+    → notifications writes a row in the player's list → a push to the phones that are signed in
+```
+
+A feed is put together when it is read: the posts of the people a player follows, without what
+is withheld, as far as `social.graph.Graph` says the reader may read them
+([decision 27](decisions/0027-following-is-one-way-and-an-account-can-be-private.md)). Nothing is
+copied to a follower.
 
 A ban is the one effect between modules that is a call and not an event: `moderation` calls
 `identity.AccountAccess`, because identity is what every module builds on and cannot listen to any
@@ -155,7 +169,9 @@ it and issues its own tokens.
 - **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
   `/api/v1/admin/**` also needs the `ADMIN` role. A module keeps its admin endpoints itself
   (`/api/v1/admin/users`, `/api/v1/admin/integrity`, `/api/v1/admin/reviews`,
-  `/api/v1/admin/sanctions`). The first admins are the accounts whose address is in
+  `/api/v1/admin/sanctions`). Other players are under `/api/v1/players`, `/api/v1/feed` and
+  `/api/v1/social`, and are not under `/api/v1/me` on purpose: a banned account reaches none of
+  them. The first admins are the accounts whose address is in
   `ADMIN_EMAILS`; after that admins grant the role.
 - **A banned account** still signs in, and its access token says `banned`. With such a token only
   `/api/v1/me/**` and `/api/v1/sanctions/**` answer; everything else is refused with
@@ -175,9 +191,10 @@ it and issues its own tokens.
 same job at once. Running: session clean-up, account clean-up (erases accounts whose deletion
 grace period is over, removes expired email codes), abandoned-workout clean-up (removes workouts
 that were started and never finished), the retry of failed events, the check of uploaded videos
-(every few seconds, for the ones whose check did not run when the upload ended), and video
+(every few seconds, for the ones whose check did not run when the upload ended), video
 clean-up (hourly: uploads that were given up, videos nothing was made of, rejected ones that were
-kept long enough). Quests need none: a day's quests are drawn when the day is first asked about,
+kept long enough), and push receipts (every five minutes: asks Expo what became of the pushes
+sent a quarter of an hour ago, and forgets phones that are gone). Quests need none: a day's quests are drawn when the day is first asked about,
 and the streak is counted from the workouts
 ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). Records need none either:
 nothing about a record is stored that a job would have to keep right. Planned: data health checks
@@ -195,7 +212,7 @@ generated from that document.
 
 ## Mobile
 
-Expo with Expo Router. Signed in, the app is four tabs (Train, Workouts, Progress, Profile) inside a
+Expo with Expo Router. Signed in, the app is five tabs (Train, Workouts, Feed, Progress, Profile) inside a
 stack, so a screen such as Account opens over the tab bar. TanStack Query holds server state; the answers the app needs without a connection (account,
 catalog, plans, history, levels) are also kept on the phone and restored at launch
 (`src/api/persistence.ts`). TanStack Form handles forms.
@@ -244,6 +261,18 @@ division the player competes in, and `/leaderboards/[id]` one board: its standar
 best set with the video hand-in, and the ranking in either division. Getting a video and handing
 it in is one component for skill quests and leaderboards (`src/media/video-proof.tsx`).
 
+Other players are the backend's (`src/social`). The Feed tab shows the posts it is sent, each in
+the backend's own sentences, with the reader's reaction and the way to the comments. A player's
+page (`/players/[id]`) is their name, level and rank, the follow button and their posts; a post
+with its comments is `/posts/[id]`. None of it is kept on the phone. Who sees what is decided by
+the backend on every request, so the app never hides anything itself.
+
+Notifications are a list the backend keeps (`src/notifications`). The bell on Feed shows whether
+something is unread, asked for once a minute. On a phone, `push.ts` asks for permission, gets a
+token from Expo and registers the phone under a name it gives itself; a push that is tapped opens
+the screen its notification leads to. In the browser there is no push (`push.web.ts`). Signing
+out takes the phone off the list first.
+
 ## Media
 
 Private R2 bucket; S3Mock stands in for it locally and in tests. The app asks the API where to send
@@ -252,7 +281,10 @@ asks the store which parts arrived and joins them
 ([decision 23](decisions/0023-videos-go-to-the-object-store-in-parts.md)). A video moves through
 `uploading → uploaded → checking → ready` (or `failed`), and after a review to `approved` or
 `rejected`. The check copies the file out, validates it with ffprobe and takes a poster frame with
-ffmpeg. Playback uses signed addresses that work for fifteen minutes. A video is only kept while
+ffmpeg. Playback uses signed addresses that work for fifteen minutes. Media shows a video to its owner
+and to reviewers; the one video anybody else watches, that of a set on a leaderboard, is handed
+out by records, which asks media for the address
+([decision 27](decisions/0027-following-is-one-way-and-an-account-can-be-private.md)). A video is only kept while
 it is evidence for something: one that nothing is made of is removed after a day, a rejected one
 after thirty.
 

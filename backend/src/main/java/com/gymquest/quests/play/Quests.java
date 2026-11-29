@@ -235,7 +235,14 @@ public class Quests {
         Instant now = clock.instant();
         QuestClaim claim = claims.save(new QuestClaim(Ids.newId(), userId, questId, period, quest.getXp(), now));
         publisher.publishEvent(new RewardEarned(
-                claim.getId(), RewardKind.QUEST, userId, quest.getTitle(), quest.getXp(), quest.getRewardSkill(), now));
+                claim.getId(),
+                RewardKind.QUEST,
+                userId,
+                quest.getTitle(),
+                quest.getXp(),
+                quest.getRewardSkill(),
+                now,
+                !quest.getKind().periodic()));
         log.atInfo()
                 .addKeyValue("questId", questId)
                 .addKeyValue("period", period)

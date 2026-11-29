@@ -156,6 +156,7 @@ describe('recordView', () => {
 describe('entryView', () => {
   const entry: LeaderboardEntry = {
     rank: 2,
+    submissionId: 'submission-1',
     userId: 'user-1',
     username: 'iron_ida',
     value: 150,

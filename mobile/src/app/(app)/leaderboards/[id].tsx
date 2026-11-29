@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { Fragment, useState } from 'react';
 
 import { formatCount } from '@/lib/format';
@@ -11,6 +11,7 @@ import {
   useLeaderboard,
   useLeaderboards,
   type Division,
+  type LeaderboardEntry,
   type LeaderboardSummary,
 } from '@/records/api';
 import {
@@ -35,7 +36,7 @@ import { Text } from '@/ui/text';
 /**
  * One leaderboard: what a video has to show to get on it, the player's own set with the way to
  * hand in a video of it, and the ranking. The ranking opens in the player's own division and can
- * be switched to the other. A player's place is their best accepted set, so handing in is only
+ * be switched to the other, and each place opens the video it rests on. A player's place is their best accepted set, so handing in is only
  * offered for a set that beats it.
  */
 export default function LeaderboardScreen() {
@@ -76,6 +77,7 @@ export default function LeaderboardScreen() {
                 ? ['The video has to run at least as long as the hold.']
                 : []),
               'A reviewer watches the video and accepts it or turns it down.',
+              'Once it is accepted, everybody who reads this board can watch it.',
             ]}
           />
         </Card>
@@ -96,24 +98,32 @@ export default function LeaderboardScreen() {
           {entries.map((entry, index) => (
             <Fragment key={entry.userId}>
               {index > 0 && <Divider />}
-              <LeaderboardRow {...entryView(entry, board.measure)} />
+              <LeaderboardRow {...entryView(entry, board.measure)} href={videoOf(board.id, entry)} />
             </Fragment>
           ))}
           {below && (
             <>
               <Divider />
-              <LeaderboardRow {...entryView(below, board.measure)} />
+              <LeaderboardRow {...entryView(below, board.measure)} href={videoOf(board.id, below)} />
             </>
           )}
         </Card>
         {players > 0 && (
           <Text variant="muted" className="px-1">
-            {formatCount(players, 'player')} on this board
+            {formatCount(players, 'player')} on this board. A place opens the video it rests on.
           </Text>
         )}
       </Section>
     </Screen>
   );
+}
+
+/** The screen that plays the video a place rests on. */
+function videoOf(boardId: string, entry: LeaderboardEntry): Href {
+  return {
+    pathname: '/record-video',
+    params: { board: boardId, submission: entry.submissionId, player: entry.userId },
+  };
 }
 
 type YourSetProps = {

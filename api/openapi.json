@@ -217,7 +217,7 @@
     "/api/v1/admin/users" : {
       "get" : {
         "description" : "In the order of their names, 20 at most. An account without a username is not found this way; a review names its player by id.",
-        "operationId" : "findPlayers",
+        "operationId" : "findPlayers_1",
         "parameters" : [ {
           "description" : "How the username starts: 1 to 20 letters, digits or underscores.",
           "in" : "query",
@@ -251,7 +251,7 @@
     },
     "/api/v1/admin/users/{userId}" : {
       "get" : {
-        "operationId" : "getPlayer",
+        "operationId" : "getPlayer_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "userId",
@@ -604,6 +604,344 @@
         "tags" : [ "training" ]
       }
     },
+    "/api/v1/feed" : {
+      "get" : {
+        "description" : "The posts of everybody the player follows, and their own, 20 at a time. A milestone posts itself a moment after it happened; a session is only there when its player shared it. A post leaves the feed with the workout it rests on.",
+        "operationId" : "getFeed",
+        "parameters" : [ {
+          "description" : "The `next` of the stretch before. Left out, the newest posts.",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The player's feed, the newest post first",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/feed/posts/{postId}" : {
+      "delete" : {
+        "description" : "Any post can be taken off, also one that posted itself. Taking it off twice changes nothing. A shared session can be shared again afterwards.",
+        "operationId" : "removePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Take a post of the player's off the feed",
+        "tags" : [ "social" ]
+      },
+      "get" : {
+        "description" : "`post_not_found` for a post the reader may not read, or that is off the feed.",
+        "operationId" : "getPost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Post"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "One post",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/feed/posts/{postId}/comments" : {
+      "get" : {
+        "description" : "The latest 200. Comments of players on the other side of a block are left out.",
+        "operationId" : "listComments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Comment"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The comments under a post, the oldest first",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/feed/posts/{postId}/comments/{commentId}" : {
+      "delete" : {
+        "description" : "Whoever wrote it can, and so can the owner of the post. `comment_not_found` for anybody else. Removing it twice changes nothing.",
+        "operationId" : "removeComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "commentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Remove a comment",
+        "tags" : [ "social" ]
+      },
+      "put" : {
+        "description" : "The phone names the comment (UUIDv7), so sending it again writes it once. A comment is not edited. `comment_mismatch` for an id that is taken, and `too_many_comments` after 30 in an hour.",
+        "operationId" : "writeComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "commentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Write a comment under a post",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/feed/posts/{postId}/reaction" : {
+      "delete" : {
+        "description" : "Fine when there was none.",
+        "operationId" : "removeReaction",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Post"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Take the reaction to a post back",
+        "tags" : [ "social" ]
+      },
+      "put" : {
+        "description" : "A player has one reaction per post. The same one again changes nothing.",
+        "operationId" : "reactToPost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "postId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReactionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Post"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "React to a post, or change the reaction",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/feed/workouts/{workoutId}" : {
+      "get" : {
+        "description" : "A session is never posted by itself.",
+        "operationId" : "getWorkoutShare",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutShare"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Whether a session of the player's is on the feed",
+        "tags" : [ "social" ]
+      },
+      "put" : {
+        "description" : "The post says how long the session was, how much was done and which exercises. Sharing it again changes nothing. `workout_not_found` for a session that is not the player's or not finished, `workout_not_counted` for one a reviewer turned down, `post_removed` when a reviewer took the post off the feed.",
+        "operationId" : "shareWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "workoutId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutShare"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Share a finished session to the feed",
+        "tags" : [ "social" ]
+      }
+    },
     "/api/v1/integrity/workouts/{workoutId}" : {
       "get" : {
         "description" : "Says why a workout paid less than usual, or why its XP is held. A finished workout is assessed a moment after it was stored; until then this answers `check_not_found`.",
@@ -735,7 +1073,7 @@
     },
     "/api/v1/leaderboards/{boardId}/submissions/{submissionId}" : {
       "put" : {
-        "description" : "The phone names the submission (UUIDv7), so sending it again changes nothing. What is handed in is the best set of the board's exercise in the workout named: `workout_not_counted` when that workout does not count, `no_set_for_board` when it has no such set, `not_an_improvement` when the player is on the board with as much already. The video must be the player's own and have passed its check: `video_not_ready`. For a hold it must run at least as long as the hold: `video_too_short`. One video per board waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another video can be handed in.",
+        "description" : "The phone names the submission (UUIDv7), so sending it again changes nothing. What is handed in is the best set of the board's exercise in the workout named: `workout_not_counted` when that workout does not count, `no_set_for_board` when it has no such set, `not_an_improvement` when the player is on the board with as much already. The video must be the player's own and have passed its check: `video_not_ready`. For a hold it must run at least as long as the hold: `video_too_short`. One video per board waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another video can be handed in. Accepted, the video can be watched by everybody who reads the board.",
         "operationId" : "submitRecordVideo",
         "parameters" : [ {
           "in" : "path",
@@ -779,6 +1117,45 @@
           "accessToken" : [ ]
         } ],
         "summary" : "Hand in a video of a set, to put it on a leaderboard",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/leaderboards/{boardId}/submissions/{submissionId}/video" : {
+      "get" : {
+        "description" : "For anybody who can read the board: the video of a set that a reviewer accepted and that stands on it. `video_not_found` for a video that still waits or was turned down, and for a set that no longer stands.",
+        "operationId" : "getRecordVideo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "boardId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "submissionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecordVideo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The video a place on a leaderboard rests on",
         "tags" : [ "records" ]
       }
     },
@@ -1067,6 +1444,518 @@
         },
         "summary" : "Backend build and the oldest app version it supports",
         "tags" : [ "meta-controller" ]
+      }
+    },
+    "/api/v1/notifications" : {
+      "get" : {
+        "description" : "30 at a time. A notification is written a moment after what it is about happened. This list is the record: a push is the same sentence sent to the phone on top.",
+        "operationId" : "listNotifications",
+        "parameters" : [ {
+          "description" : "The `next` of the stretch before. Left out, the newest ones.",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The player's notifications, the newest first",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/notifications/devices/{deviceId}" : {
+      "delete" : {
+        "description" : "The app sends this before it signs out. Fine when the phone was not registered.",
+        "operationId" : "removePushDevice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "deviceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Stop pushing to a phone",
+        "tags" : [ "notifications" ]
+      },
+      "put" : {
+        "description" : "The phone names itself once (UUIDv7) and sends this whenever the app starts signed in, with the token Expo gave it. The phone then belongs to the player who is signed in on it, for as long as that sign-in lasts. `invalid_push_token` for anything that is not an Expo push token.",
+        "operationId" : "registerPushDevice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "deviceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushDeviceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Say which phone pushes go to",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/notifications/read" : {
+      "put" : {
+        "description" : "Everything up to the notification named counts as read from then on.",
+        "operationId" : "markNotificationsRead",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MarkNotificationsReadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnreadNotifications"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Mark notifications as read",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/notifications/settings" : {
+      "get" : {
+        "operationId" : "getNotificationSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Which notifications are pushed to the player's phones",
+        "tags" : [ "notifications" ]
+      },
+      "put" : {
+        "description" : "A group that is switched off is still listed in the app; it only stops reaching the phone.",
+        "operationId" : "updateNotificationSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NotificationSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Choose which notifications are pushed",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/notifications/unread" : {
+      "get" : {
+        "operationId" : "countUnreadNotifications",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnreadNotifications"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "How many notifications the player has not read",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/players" : {
+      "get" : {
+        "description" : "In the order of their names, 50 at most, without the reader. A player without a username is not found, and neither is a banned one or one on the other side of a block.",
+        "operationId" : "findPlayers",
+        "parameters" : [ {
+          "description" : "How the username starts: 1 to 20 letters, digits or underscores.",
+          "in" : "query",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlayerCard"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Find players by the start of their username",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}" : {
+      "get" : {
+        "description" : "Their name, level and rank, and how the reader stands to them. `player_not_found` for a player who is not there, who is banned, or who has blocked the reader.",
+        "operationId" : "getPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlayerPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "A player's page",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}/block" : {
+      "delete" : {
+        "description" : "The follows it ended do not come back. Fine when there was none.",
+        "operationId" : "unblockPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "End a block",
+        "tags" : [ "social" ]
+      },
+      "put" : {
+        "description" : "Neither sees the other from then on: not the page, not the posts, not the comments. Whatever follow there was between the two ends. Doing it again changes nothing. `cannot_block_self`, `player_not_found`.",
+        "operationId" : "blockPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Block a player",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}/follow" : {
+      "delete" : {
+        "description" : "Fine when there was nothing to end.",
+        "operationId" : "unfollowPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlayerPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Stop following a player, or take a request back",
+        "tags" : [ "social" ]
+      },
+      "put" : {
+        "description" : "A public account is followed at once. A private one is asked: the answer says REQUESTED until its owner accepts. Doing it again changes nothing. `cannot_follow_self`; `player_not_found` also for a player on the other side of a block.",
+        "operationId" : "followPlayer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlayerPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Follow a player, or ask to",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}/follower" : {
+      "delete" : {
+        "description" : "They are not told. Fine when they did not follow.",
+        "operationId" : "removeFollower",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Remove somebody who follows the reader, or turn their request down",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}/followers" : {
+      "get" : {
+        "description" : "The latest first, 50 at most. `account_private` when the reader may not know.",
+        "operationId" : "listFollowers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlayerCard"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Who follows a player",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}/following" : {
+      "get" : {
+        "description" : "The latest first, 50 at most. `account_private` when the reader may not know.",
+        "operationId" : "listFollowing",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlayerCard"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Whom a player follows",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/players/{userId}/posts" : {
+      "get" : {
+        "description" : "`account_private` for a private account the reader does not follow, and for a player the reader has blocked.",
+        "operationId" : "listPlayerPosts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The `next` of the stretch before. Left out, the newest posts.",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "A player's posts, the newest first",
+        "tags" : [ "social" ]
       }
     },
     "/api/v1/progression" : {
@@ -1370,6 +2259,170 @@
         } ],
         "summary" : "Appeal against a sanction",
         "tags" : [ "sanctions" ]
+      }
+    },
+    "/api/v1/social/blocks" : {
+      "get" : {
+        "operationId" : "listBlocks",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PlayerCard"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Whom the player has blocked, the latest first",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/social/follow-requests" : {
+      "get" : {
+        "description" : "The latest first, 50 at most. Only a private account gets requests.",
+        "operationId" : "listFollowRequests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FollowRequest"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Who has asked to follow the player",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/social/follow-requests/{userId}" : {
+      "put" : {
+        "description" : "Accepting twice changes nothing. `request_not_found` when they have not asked. To turn a request down, remove them as a follower.",
+        "operationId" : "acceptFollowRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Let somebody who asked follow",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/social/reports/{reportId}" : {
+      "put" : {
+        "description" : "The phone names the report (UUIDv7), so sending it again changes nothing, and neither does reporting the same thing twice. It waits for a reviewer; upheld, a post or a comment is removed. The reporter is not told how it went. `post_not_found`, `comment_not_found` or `player_not_found` for something the reporter cannot see, `cannot_report_self`, and `too_many_reports` after 20 in a day.",
+        "operationId" : "report",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "reportId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Report a post, a comment or a player",
+        "tags" : [ "social" ]
+      }
+    },
+    "/api/v1/social/settings" : {
+      "get" : {
+        "operationId" : "getSocialSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocialSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Who may see the player, and how many ask to",
+        "tags" : [ "social" ]
+      },
+      "put" : {
+        "description" : "Whoever follows the account keeps following. An account that becomes public lets in everybody who was waiting.",
+        "operationId" : "updateSocialSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SocialSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocialSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Make the account private or public",
+        "tags" : [ "social" ]
       }
     },
     "/api/v1/workout-plans" : {
@@ -1767,6 +2820,42 @@
         },
         "required" : [ "newPassword" ]
       },
+      "Comment" : {
+        "type" : "object",
+        "description" : "A comment under a post.",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/PlayerCard"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "removable" : {
+            "type" : "boolean",
+            "description" : "The reader can remove it: they wrote it, or it is under their post."
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "author", "createdAt", "id", "removable", "text" ]
+      },
+      "CommentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
+      },
       "ConfirmSignUpRequest" : {
         "type" : "object",
         "properties" : {
@@ -1888,6 +2977,38 @@
         },
         "required" : [ "exerciseId", "exerciseName", "kind", "records" ]
       },
+      "FeedPage" : {
+        "type" : "object",
+        "description" : "One stretch of a feed, the newest post first.",
+        "properties" : {
+          "next" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "What to pass as `before` for the stretch after this one. Missing at the end."
+          },
+          "posts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Post"
+            }
+          }
+        },
+        "required" : [ "posts" ]
+      },
+      "FollowRequest" : {
+        "type" : "object",
+        "description" : "Somebody who has asked to follow the reader.",
+        "properties" : {
+          "player" : {
+            "$ref" : "#/components/schemas/PlayerCard"
+          },
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "player", "requestedAt" ]
+      },
       "ImposeSanctionRequest" : {
         "type" : "object",
         "properties" : {
@@ -1972,6 +3093,11 @@
             "format" : "int32",
             "description" : "How long the set was held. Missing for anything but a hold."
           },
+          "submissionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The submission the place rests on. Its video can be asked for by anybody who reads the board."
+          },
           "userId" : {
             "type" : "string",
             "format" : "uuid"
@@ -1989,7 +3115,7 @@
             "description" : "The weight of the set, or the weight added. Missing when there was none."
           }
         },
-        "required" : [ "achievedAt", "me", "rank", "userId", "value" ]
+        "required" : [ "achievedAt", "me", "rank", "submissionId", "userId", "value" ]
       },
       "LeaderboardOverview" : {
         "type" : "object",
@@ -2092,6 +3218,17 @@
         },
         "required" : [ "refreshToken" ]
       },
+      "MarkNotificationsReadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "upTo" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The newest notification the player has seen. Everything up to it counts as read."
+          }
+        },
+        "required" : [ "upTo" ]
+      },
       "Me" : {
         "type" : "object",
         "properties" : {
@@ -2156,6 +3293,97 @@
           }
         },
         "required" : [ "commit", "minAppVersion", "version" ]
+      },
+      "Notification" : {
+        "type" : "object",
+        "description" : "One thing the player was told.",
+        "properties" : {
+          "actorId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The player who did it. Missing when nobody did."
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video or an appeal. SANCTION: a sanction was imposed or lifted.",
+            "enum" : [ "FOLLOW_REQUEST", "NEW_FOLLOWER", "FOLLOW_ACCEPTED", "REACTION", "COMMENT", "BADGE", "REVIEW", "SANCTION" ]
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "target" : {
+            "type" : "string",
+            "description" : "Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; the others are a screen of their own.",
+            "enum" : [ "POST", "PLAYER", "FOLLOW_REQUESTS", "BADGES", "QUESTS", "LEADERBOARDS", "SESSION", "STANDING" ]
+          },
+          "targetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "text" : {
+            "type" : "string",
+            "description" : "What it says, a sentence to show as it is."
+          }
+        },
+        "required" : [ "createdAt", "id", "kind", "read", "target", "text" ]
+      },
+      "NotificationPage" : {
+        "type" : "object",
+        "description" : "One stretch of the player's notifications, the newest first.",
+        "properties" : {
+          "next" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "What to pass as `before` for the stretch after this one. Missing at the end."
+          },
+          "notifications" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Notification"
+            }
+          },
+          "unread" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How many the player has not read, in the whole list."
+          }
+        },
+        "required" : [ "notifications", "unread" ]
+      },
+      "NotificationSettings" : {
+        "type" : "object",
+        "description" : "Which notifications are pushed to the player's phones. The list in the app holds every notification either way.",
+        "properties" : {
+          "comments" : {
+            "type" : "boolean",
+            "description" : "Somebody commented on a post of the player's."
+          },
+          "follows" : {
+            "type" : "boolean",
+            "description" : "Somebody follows the player, asks to, or accepted their request."
+          },
+          "reactions" : {
+            "type" : "boolean",
+            "description" : "Somebody reacted to a post of the player's."
+          },
+          "reviews" : {
+            "type" : "boolean",
+            "description" : "A reviewer decided about something of the player's, or sanctioned them."
+          },
+          "rewards" : {
+            "type" : "boolean",
+            "description" : "A badge tier was reached."
+          }
+        },
+        "required" : [ "comments", "follows", "reactions", "reviews", "rewards" ]
       },
       "PasswordResetConfirmRequest" : {
         "type" : "object",
@@ -2286,6 +3514,100 @@
         },
         "required" : [ "banned", "createdAt", "id" ]
       },
+      "PlayerCard" : {
+        "type" : "object",
+        "description" : "A player as other players see them in a list.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The overall level."
+          },
+          "me" : {
+            "type" : "boolean",
+            "description" : "It is the reader."
+          },
+          "rankId" : {
+            "type" : "string",
+            "description" : "The rank, by its stable name, for the app to pick the artwork by."
+          },
+          "rankName" : {
+            "type" : "string"
+          },
+          "relation" : {
+            "type" : "string",
+            "description" : "NONE: the reader does not follow them. REQUESTED: the reader has asked to, and their account is private. FOLLOWING: the reader follows them.",
+            "enum" : [ "NONE", "REQUESTED", "FOLLOWING" ]
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "The name the player goes by. Missing while they have not picked one."
+          }
+        },
+        "required" : [ "id", "level", "me", "rankId", "rankName", "relation" ]
+      },
+      "PlayerPage" : {
+        "type" : "object",
+        "description" : "A player's page as one reader sees it.",
+        "properties" : {
+          "blocked" : {
+            "type" : "boolean",
+            "description" : "The reader has blocked them. Nothing of them is shown until that ends."
+          },
+          "followers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "following" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "followsMe" : {
+            "type" : "boolean",
+            "description" : "They follow the reader."
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "me" : {
+            "type" : "boolean",
+            "description" : "It is the reader."
+          },
+          "privateAccount" : {
+            "type" : "boolean",
+            "description" : "Their account is private."
+          },
+          "rankId" : {
+            "type" : "string"
+          },
+          "rankName" : {
+            "type" : "string"
+          },
+          "relation" : {
+            "type" : "string",
+            "description" : "NONE: the reader does not follow them. REQUESTED: the reader has asked to, and their account is private. FOLLOWING: the reader follows them.",
+            "enum" : [ "NONE", "REQUESTED", "FOLLOWING" ]
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "The name the player goes by. Missing while they have not picked one."
+          },
+          "visible" : {
+            "type" : "boolean",
+            "description" : "Whether the reader may read their posts and see whom they follow. False for a private account the reader does not follow, and for a blocked player."
+          }
+        },
+        "required" : [ "blocked", "followers", "following", "followsMe", "id", "level", "me", "privateAccount", "rankId", "rankName", "relation", "visible" ]
+      },
       "PlayerRecord" : {
         "type" : "object",
         "description" : "How a player has fared with the plausibility rules.",
@@ -2304,6 +3626,88 @@
           }
         },
         "required" : [ "trust", "workouts" ]
+      },
+      "Post" : {
+        "type" : "object",
+        "description" : "A post on the feed as one reader sees it. What it says is written by the backend, in sentences to show as they are.",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/PlayerCard"
+          },
+          "boardId" : {
+            "type" : "string",
+            "description" : "The leaderboard. Only with LEADERBOARD."
+          },
+          "comments" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "headline" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "WORKOUT: a session its player shared. LEVEL: a rank or a round level reached. REWARD: a badge tier, a step of the journey or a skill quest. RECORD: personal records a workout set. LEADERBOARD: a set a reviewer accepted onto a leaderboard.",
+            "enum" : [ "WORKOUT", "LEVEL", "REWARD", "RECORD", "LEADERBOARD" ]
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The level reached. Only with LEVEL."
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "More about it, a sentence each.",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "mine" : {
+            "type" : "boolean",
+            "description" : "It is the reader's own."
+          },
+          "myReaction" : {
+            "type" : "string",
+            "description" : "The reader's own reaction. Missing without one.",
+            "enum" : [ "RESPECT", "FIRE", "STRONG" ]
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the thing happened."
+          },
+          "rankId" : {
+            "type" : "string",
+            "description" : "The rank the player was in then, by its stable name. Only with LEVEL."
+          },
+          "reactions" : {
+            "type" : "array",
+            "description" : "How many reactions of each kind it has. A kind nobody chose is left out.",
+            "items" : {
+              "$ref" : "#/components/schemas/ReactionCount"
+            }
+          },
+          "submissionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The submission whose video can be watched from the leaderboard endpoints. Only with LEADERBOARD."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The shared session. Only with WORKOUT, and only for its owner."
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What the reward paid. Only with REWARD."
+          }
+        },
+        "required" : [ "author", "comments", "headline", "id", "kind", "lines", "mine", "occurredAt", "reactions" ]
       },
       "Progression" : {
         "type" : "object",
@@ -2350,6 +3754,22 @@
           }
         },
         "required" : [ "level", "rank", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
+      },
+      "PushDeviceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "platform" : {
+            "type" : "string",
+            "enum" : [ "IOS", "ANDROID" ]
+          },
+          "token" : {
+            "type" : "string",
+            "description" : "The token Expo gave the phone: `ExponentPushToken[...]`.",
+            "maxLength" : 250,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "platform", "token" ]
       },
       "Quest" : {
         "type" : "object",
@@ -2544,6 +3964,30 @@
         },
         "required" : [ "id", "level", "name" ]
       },
+      "ReactionCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RESPECT", "FIRE", "STRONG" ]
+          }
+        },
+        "required" : [ "count", "kind" ]
+      },
+      "ReactionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RESPECT", "FIRE", "STRONG" ]
+          }
+        },
+        "required" : [ "kind" ]
+      },
       "RecordSubmission" : {
         "type" : "object",
         "description" : "A video handed in to put one set on a leaderboard.",
@@ -2601,6 +4045,26 @@
         },
         "required" : [ "achievedAt", "createdAt", "id", "status", "value", "videoId", "workoutId" ]
       },
+      "RecordVideo" : {
+        "type" : "object",
+        "description" : "Where the video of a set on a leaderboard can be watched. The addresses work for a few minutes.",
+        "properties" : {
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "playbackUrl" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "posterUrl" : {
+            "type" : "string",
+            "format" : "uri",
+            "description" : "One frame of it as a picture. Missing when there is none."
+          }
+        },
+        "required" : [ "playbackUrl" ]
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -2610,6 +4074,32 @@
           }
         },
         "required" : [ "refreshToken" ]
+      },
+      "ReportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "description" : "What the reporter has to say about it. A reviewer reads it.",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "SPAM", "HARASSMENT", "CHEATING", "INAPPROPRIATE", "OTHER" ]
+          },
+          "subject" : {
+            "type" : "string",
+            "description" : "What is reported: a POST, a COMMENT or a PLAYER.",
+            "enum" : [ "POST", "COMMENT", "PLAYER" ]
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The post, the comment or the player."
+          }
+        },
+        "required" : [ "reason", "subject", "subjectId" ]
       },
       "Review" : {
         "type" : "object",
@@ -2621,8 +4111,8 @@
           },
           "kind" : {
             "type" : "string",
-            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest. RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving puts it there.",
-            "enum" : [ "HELD_XP", "APPEAL", "QUEST_VIDEO", "RECORD_VIDEO" ]
+            "description" : "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest. RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving puts it there. REPORT: a post, a comment or a player that another player reported; approving upholds the report, which removes the post or the comment.",
+            "enum" : [ "HELD_XP", "APPEAL", "QUEST_VIDEO", "RECORD_VIDEO", "REPORT" ]
           },
           "notes" : {
             "type" : "array",
@@ -2644,7 +4134,7 @@
           "subjectId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "The workout, the sanction, or the submission for a quest or a leaderboard, depending on `kind`."
+            "description" : "The workout, the sanction, the submission for a quest or a leaderboard, or what was reported, depending on `kind`."
           },
           "summary" : {
             "type" : "string",
@@ -2879,6 +4369,31 @@
         },
         "required" : [ "skill", "xp" ]
       },
+      "SocialSettings" : {
+        "type" : "object",
+        "description" : "What the player has said about who may see them.",
+        "properties" : {
+          "followRequests" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How many requests to follow wait for an answer."
+          },
+          "privateAccount" : {
+            "type" : "boolean",
+            "description" : "A private account is only read by the followers its owner let in, and a follow of it is a request."
+          }
+        },
+        "required" : [ "followRequests", "privateAccount" ]
+      },
+      "SocialSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "privateAccount" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "privateAccount" ]
+      },
       "SocialSignInRequest" : {
         "type" : "object",
         "properties" : {
@@ -2955,6 +4470,16 @@
           }
         },
         "required" : [ "videoId", "workoutId" ]
+      },
+      "UnreadNotifications" : {
+        "type" : "object",
+        "properties" : {
+          "unread" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "unread" ]
       },
       "UpdateProfileRequest" : {
         "type" : "object",
@@ -3289,6 +4814,17 @@
           }
         },
         "required" : [ "exerciseId", "id", "performedAt" ]
+      },
+      "WorkoutShare" : {
+        "type" : "object",
+        "description" : "Whether a session of the player's is on the feed.",
+        "properties" : {
+          "postId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The post it was shared as. Missing while it is not shared."
+          }
+        }
       },
       "WorkoutSummary" : {
         "type" : "object",

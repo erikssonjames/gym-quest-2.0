@@ -1,6 +1,7 @@
 package com.gymquest.media;
 
 import com.gymquest.media.video.Videos;
+import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,20 @@ public class VideoEvidence {
      */
     public boolean canBeHandedIn(UUID videoId, UUID userId) {
         return videos.canBeHandedIn(videoId, userId);
+    }
+
+    /** Where a video can be watched for the next few minutes. */
+    public record Playback(URI playbackUrl, URI posterUrl, Integer durationMs) {}
+
+    /**
+     * Where a video a reviewer accepted can be watched. Empty for any other video. Media itself
+     * shows a video to its owner and to reviewers only; a module that shows an accepted video to
+     * anybody else asks here, and answers for who gets the addresses.
+     */
+    public Optional<Playback> ofAccepted(UUID videoId) {
+        return videos.viewAccepted(videoId)
+                .map(viewable -> new Playback(
+                        viewable.playbackUrl(), viewable.posterUrl(), viewable.video().getDurationMs()));
     }
 
     /** How long a video runs, for one that passed its check. Empty for any other. */

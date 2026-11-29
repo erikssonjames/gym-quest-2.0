@@ -8,13 +8,18 @@ import com.gymquest.integrity.WorkoutRevoked;
 import com.gymquest.moderation.ReviewDecided;
 import com.gymquest.moderation.ReviewKind;
 import com.gymquest.platform.LogKeys;
+import com.gymquest.records.RecordsBroken;
+import com.gymquest.records.personal.InWords;
+import com.gymquest.records.personal.PersonalRecords;
 import com.gymquest.records.personal.RecordBook;
 import com.gymquest.training.WorkoutDeleted;
 import com.gymquest.training.WorkoutFinished;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +32,8 @@ import org.springframework.stereotype.Component;
  * <p>Each of these can be heard twice and gives the same result the second time. Records are
  * worked out from the workouts that count when they are asked for, so a workout that starts or
  * stops counting needs nothing more done here, except for the videos of its sets that still wait
- * for a reviewer: those leave the queue with it.
+ * for a reviewer: those leave the queue with it. A workout that starts counting and set records is
+ * announced to the other modules.
  */
 @Component
 class RecordEvents {
@@ -35,26 +41,43 @@ class RecordEvents {
     private static final Logger log = LoggerFactory.getLogger(RecordEvents.class);
 
     private final RecordBook book;
+    private final PersonalRecords personal;
     private final Leaderboards leaderboards;
+    private final ApplicationEventPublisher publisher;
 
-    RecordEvents(RecordBook book, Leaderboards leaderboards) {
+    RecordEvents(
+            RecordBook book, PersonalRecords personal, Leaderboards leaderboards, ApplicationEventPublisher publisher) {
         this.book = book;
+        this.personal = personal;
         this.leaderboards = leaderboards;
+        this.publisher = publisher;
     }
 
     @ApplicationModuleListener
     void on(WorkoutFinished event) {
-        as(event.userId(), () -> book.finished(event));
+        as(event.userId(), () -> {
+            if (book.finished(event)) {
+                announce(event.userId(), event.workoutId());
+            }
+        });
     }
 
     @ApplicationModuleListener
     void on(WorkoutAssessed event) {
-        as(event.userId(), () -> book.assessed(event));
+        as(event.userId(), () -> {
+            if (book.assessed(event)) {
+                announce(event.userId(), event.workoutId());
+            }
+        });
     }
 
     @ApplicationModuleListener
     void on(WorkoutReviewed event) {
-        as(event.userId(), () -> book.review(event.userId(), event.workoutId(), event.approved()));
+        as(event.userId(), () -> {
+            if (book.review(event.userId(), event.workoutId(), event.approved())) {
+                announce(event.userId(), event.workoutId());
+            }
+        });
     }
 
     @ApplicationModuleListener
@@ -68,7 +91,11 @@ class RecordEvents {
 
     @ApplicationModuleListener
     void on(WorkoutReinstated event) {
-        as(event.userId(), () -> book.reinstate(event.userId(), event.workoutId()));
+        as(event.userId(), () -> {
+            if (book.reinstate(event.userId(), event.workoutId())) {
+                announce(event.userId(), event.workoutId());
+            }
+        });
     }
 
     @ApplicationModuleListener
@@ -97,6 +124,18 @@ class RecordEvents {
             book.eraseAllOf(event.userId());
             log.info("record data erased");
         });
+    }
+
+    /** A workout counts from now on. If it set records, the other modules hear of them. */
+    private void announce(UUID userId, UUID workoutId) {
+        List<String> broken =
+                personal.brokenBy(userId, workoutId).stream().map(InWords::broken).toList();
+        if (broken.isEmpty()) {
+            return;
+        }
+        book.counting(userId, workoutId)
+                .ifPresent(workout ->
+                        publisher.publishEvent(new RecordsBroken(workoutId, userId, workout.getOccurredAt(), broken)));
     }
 
     /** Runs the handling of an event with the user it is about in the log keys. */

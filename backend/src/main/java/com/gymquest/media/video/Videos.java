@@ -169,6 +169,17 @@ public class Videos {
                 video.hasPoster() ? store.readUrl(video.posterKey(), properties.playbackUrlTtl()) : null);
     }
 
+    /** A video a reviewer accepted, with addresses to watch it at, for whoever another module shows it to. */
+    @Transactional(readOnly = true)
+    public Optional<Viewable> viewAccepted(UUID videoId) {
+        return videos.findById(videoId)
+                .filter(video -> video.getStatus() == VideoStatus.APPROVED)
+                .map(video -> new Viewable(
+                        video,
+                        store.readUrl(video.key(), properties.playbackUrlTtl()),
+                        video.hasPoster() ? store.readUrl(video.posterKey(), properties.playbackUrlTtl()) : null));
+    }
+
     /**
      * Removes a video its owner no longer wants: an upload they gave up, or a video they made
      * nothing of. One that a reviewer is looking at, or has accepted, stays.

@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { View } from 'react-native';
@@ -16,6 +17,7 @@ import { describeCounting } from '@/integrity/labels';
 import { useWorkoutXp } from '@/progression/api';
 import { describeSkillXp } from '@/progression/labels';
 import { useWorkoutRecords } from '@/records/api';
+import { shareWorkout, useWorkoutShare } from '@/social/api';
 import { brokenRecordView } from '@/records/labels';
 import { useDeleteWorkout, useExerciseLookup, useWorkout } from '@/training/api';
 import { deleteFinished, retryFinished, useTraining } from '@/training/store';
@@ -35,7 +37,7 @@ import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
 import { RewardEarned, useEarnedMoment } from '@/ui/game/reward';
 import { HeldXpRow, RecordRow, XpRow } from '@/ui/game/rows';
-import { Stat } from '@/ui/list-row';
+import { ListRow, Stat } from '@/ui/list-row';
 import { NoteList } from '@/ui/note-list';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { SetRow } from '@/ui/set-row';
@@ -45,7 +47,8 @@ import { Text } from '@/ui/text';
 
 /**
  * One finished workout: its totals, what it paid, the personal records it set, anything there is
- * to know about how it was counted, then every set under its exercise. Shown from the phone's own copy until the backend has
+ * to know about how it was counted, then every set under its exercise, and at the foot the way to
+ * share it to the feed. Shown from the phone's own copy until the backend has
  * it, and from the backend's after that. A workout that was finished on this screen's watch gets its
  * earned moment when the backend pays it; one whose XP is held gets none.
  */
@@ -151,8 +154,48 @@ export default function SessionScreen() {
         );
       })}
 
+      {settled && <ShareSession id={workout.id} />}
+
       {!waiting && <DeleteSession id={workout.id} xp={paid?.xp} />}
     </Screen>
+  );
+}
+
+/**
+ * Whether the session is on the feed, and the way to put it there. A session is never posted by
+ * itself: the player shares the ones they want seen. Shared, the row leads to the post, where it
+ * can be taken off the feed again.
+ */
+function ShareSession({ id }: { id: string }) {
+  const shared = useWorkoutShare(id, true);
+  const share = useMutation({ mutationFn: () => shareWorkout(id) });
+  if (!shared.data) {
+    return null;
+  }
+  const postId = shared.data.postId;
+  return (
+    <Section label="Feed">
+      <ErrorNotice error={share.error} />
+      {postId ? (
+        <Card size="flush">
+          <ListRow
+            href={{ pathname: '/posts/[id]', params: { id: postId } }}
+            leading={<IconTile name="share" tone="primary" />}
+            title="On your feed"
+            subtitle="Your followers see this session"
+          />
+        </Card>
+      ) : (
+        <>
+          <SubmitButton variant="secondary" submitting={share.isPending} onPress={() => share.mutate()}>
+            Share to the feed
+          </SubmitButton>
+          <Text variant="muted" className="px-1">
+            Your followers see how long it was, how much you did and which exercises.
+          </Text>
+        </>
+      )}
+    </Section>
   );
 }
 

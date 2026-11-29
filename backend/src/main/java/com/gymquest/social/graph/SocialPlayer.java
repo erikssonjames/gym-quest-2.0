@@ -1,0 +1,36 @@
+package com.gymquest.social.graph;
+
+import com.gymquest.platform.AssignedIdEntity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * What a player has said about who may see them. Its id is the user's id. A player without a row
+ * has a public account.
+ */
+@Entity
+@Table(name = "social_player")
+public class SocialPlayer extends AssignedIdEntity {
+
+    private boolean privateAccount;
+    private Instant updatedAt;
+
+    protected SocialPlayer() {}
+
+    public SocialPlayer(UUID userId, boolean privateAccount, Instant now) {
+        super(userId);
+        this.privateAccount = privateAccount;
+        this.updatedAt = now;
+    }
+
+    public void setPrivateAccount(boolean privateAccount, Instant now) {
+        this.privateAccount = privateAccount;
+        this.updatedAt = now;
+    }
+
+    public boolean isPrivateAccount() {
+        return privateAccount;
+    }
+}

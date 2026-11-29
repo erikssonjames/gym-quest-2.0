@@ -8,6 +8,7 @@ import { signOut, useMe, useTimeZoneSync } from '@/auth/api';
 import { isAppSupported } from '@/lib/version';
 import { startVideoDrafts } from '@/media/video-drafts';
 import { BannedScreen } from '@/moderation/banned-screen';
+import { startPush } from '@/notifications/push';
 import { LevelUpWatcher } from '@/progression/level-up';
 import { startTrainingSync } from '@/training/sync';
 import { IconTile } from '@/ui/app-icon';
@@ -32,6 +33,9 @@ export default function AppLayout() {
   useEffect(() => (userId ? startTrainingSync(userId) : undefined), [userId]);
   // So are the videos they picked as proof of something and have not handed in yet.
   useEffect(() => (userId ? startVideoDrafts(userId) : undefined), [userId]);
+  // A phone is told what happens while the app is closed. A banned account is told in the app.
+  const pushed = userId !== undefined && me.data?.banned === false && Boolean(me.data.username);
+  useEffect(() => (pushed ? startPush() : undefined), [pushed, userId]);
   // Quests count in the player's own days, so the backend is told where the phone is.
   useTimeZoneSync(me.data);
 
@@ -94,6 +98,14 @@ export default function AppLayout() {
           <Stack.Screen name="leaderboards" />
           <Stack.Screen name="leaderboards/[id]" />
           <Stack.Screen name="standing" />
+          <Stack.Screen name="players" />
+          <Stack.Screen name="players/[id]" />
+          <Stack.Screen name="connections" />
+          <Stack.Screen name="posts/[id]" />
+          <Stack.Screen name="follow-requests" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="social-settings" />
+          <Stack.Screen name="record-video" />
           <Stack.Screen name="admin/reviews" />
           <Stack.Screen name="admin/players" />
           <Stack.Screen name="admin/player/[id]" />

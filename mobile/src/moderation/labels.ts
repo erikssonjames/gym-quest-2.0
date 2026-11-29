@@ -103,6 +103,18 @@ export function reviewActions(kind: Review['kind']): ReviewWords {
       playerReadsNote: true,
     };
   }
+  if (kind === 'REPORT') {
+    return {
+      name: 'Report',
+      icon: 'report',
+      approve: 'Uphold',
+      refuse: 'Dismiss',
+      refuseTitle: 'Dismiss this report?',
+      refusing: 'What was reported stays as it is.',
+      noteLabel: 'Note for other reviewers',
+      playerReadsNote: false,
+    };
+  }
   return {
     name: 'Held XP',
     icon: 'held',

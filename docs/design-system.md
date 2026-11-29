@@ -117,6 +117,18 @@ colour, `primary`, as the player's own things are. The connected pieces are outs
 the rows take, and `VideoProof` in `mobile/src/media` is the whole way from picking a video to
 handing it in, for a skill quest or a leaderboard.
 
+Added for other players, not (yet) in the design system artifact: the icons `feed`,
+`notifications`, `comment`, `follow`, `following`, `privacy`, `share`, `report`, `play`, and the
+three reactions `reactRespect`, `reactFire` and `reactStrong`; a `titleLines` on `ListRow`, for a
+row whose title is a sentence (a notification); and an `href` on `LeaderboardRow`, which opens
+the video a place rests on. The connected pieces are outside `ui`, in `mobile/src/social`:
+`PostCard` (one post, with the reactions and the way to the comments), `PlayerList` (the inside
+of a list card of players) and `ReportDialog`. A post about XP (a level, a reward) has an
+`xp`-coloured tile, a shared session a `primary` one, as the player's own things are, and the
+rest are neutral. The reader's own reaction is the one chip with colour, `primary`. An unread
+notification has a `primary` tile; reading it makes it neutral. Something that is switched on or
+off at once is a `Segmented` of two: `Public` and `Private`, `On` and `Off`.
+
 Where the code differs from the artifact: the `StreakChip` takes `weeks`, and the stat reads
 `Week streak`. The streak counts weeks, not days
 ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). No quest or

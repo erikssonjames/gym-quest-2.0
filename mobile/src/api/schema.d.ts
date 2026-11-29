@@ -135,7 +135,7 @@ export interface paths {
          * Find players by the start of their username
          * @description In the order of their names, 20 at most. An account without a username is not found this way; a review names its player by id.
          */
-        get: operations["findPlayers"];
+        get: operations["findPlayers_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -152,7 +152,7 @@ export interface paths {
             cookie?: never;
         };
         /** One account, as a reviewer sees it */
-        get: operations["getPlayer"];
+        get: operations["getPlayer_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -386,6 +386,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's feed, the newest post first
+         * @description The posts of everybody the player follows, and their own, 20 at a time. A milestone posts itself a moment after it happened; a session is only there when its player shared it. A post leaves the feed with the workout it rests on.
+         */
+        get: operations["getFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed/posts/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One post
+         * @description `post_not_found` for a post the reader may not read, or that is off the feed.
+         */
+        get: operations["getPost"];
+        put?: never;
+        post?: never;
+        /**
+         * Take a post of the player's off the feed
+         * @description Any post can be taken off, also one that posted itself. Taking it off twice changes nothing. A shared session can be shared again afterwards.
+         */
+        delete: operations["removePost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed/posts/{postId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The comments under a post, the oldest first
+         * @description The latest 200. Comments of players on the other side of a block are left out.
+         */
+        get: operations["listComments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed/posts/{postId}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write a comment under a post
+         * @description The phone names the comment (UUIDv7), so sending it again writes it once. A comment is not edited. `comment_mismatch` for an id that is taken, and `too_many_comments` after 30 in an hour.
+         */
+        put: operations["writeComment"];
+        post?: never;
+        /**
+         * Remove a comment
+         * @description Whoever wrote it can, and so can the owner of the post. `comment_not_found` for anybody else. Removing it twice changes nothing.
+         */
+        delete: operations["removeComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed/posts/{postId}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * React to a post, or change the reaction
+         * @description A player has one reaction per post. The same one again changes nothing.
+         */
+        put: operations["reactToPost"];
+        post?: never;
+        /**
+         * Take the reaction to a post back
+         * @description Fine when there was none.
+         */
+        delete: operations["removeReaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed/workouts/{workoutId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether a session of the player's is on the feed
+         * @description A session is never posted by itself.
+         */
+        get: operations["getWorkoutShare"];
+        /**
+         * Share a finished session to the feed
+         * @description The post says how long the session was, how much was done and which exercises. Sharing it again changes nothing. `workout_not_found` for a session that is not the player's or not finished, `workout_not_counted` for one a reviewer turned down, `post_removed` when a reviewer took the post off the feed.
+         */
+        put: operations["shareWorkout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrity/workouts/{workoutId}": {
         parameters: {
             query?: never;
@@ -476,9 +612,29 @@ export interface paths {
         get?: never;
         /**
          * Hand in a video of a set, to put it on a leaderboard
-         * @description The phone names the submission (UUIDv7), so sending it again changes nothing. What is handed in is the best set of the board's exercise in the workout named: `workout_not_counted` when that workout does not count, `no_set_for_board` when it has no such set, `not_an_improvement` when the player is on the board with as much already. The video must be the player's own and have passed its check: `video_not_ready`. For a hold it must run at least as long as the hold: `video_too_short`. One video per board waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another video can be handed in.
+         * @description The phone names the submission (UUIDv7), so sending it again changes nothing. What is handed in is the best set of the board's exercise in the workout named: `workout_not_counted` when that workout does not count, `no_set_for_board` when it has no such set, `not_an_improvement` when the player is on the board with as much already. The video must be the player's own and have passed its check: `video_not_ready`. For a hold it must run at least as long as the hold: `video_too_short`. One video per board waits at a time: `already_submitted`. A player a sanction leaves out of leaderboards can hand in none: `left_out_of_leaderboards`. A reviewer decides; turned down, another video can be handed in. Accepted, the video can be watched by everybody who reads the board.
          */
         put: operations["submitRecordVideo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leaderboards/{boardId}/submissions/{submissionId}/video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The video a place on a leaderboard rests on
+         * @description For anybody who can read the board: the video of a set that a reviewer accepted and that stands on it. `video_not_found` for a video that still waits or was turned down, and for a set that no longer stands.
+         */
+        get: operations["getRecordVideo"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -619,6 +775,276 @@ export interface paths {
         };
         /** Backend build and the oldest app version it supports */
         get: operations["getMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's notifications, the newest first
+         * @description 30 at a time. A notification is written a moment after what it is about happened. This list is the record: a push is the same sentence sent to the phone on top.
+         */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/devices/{deviceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which phone pushes go to
+         * @description The phone names itself once (UUIDv7) and sends this whenever the app starts signed in, with the token Expo gave it. The phone then belongs to the player who is signed in on it, for as long as that sign-in lasts. `invalid_push_token` for anything that is not an Expo push token.
+         */
+        put: operations["registerPushDevice"];
+        post?: never;
+        /**
+         * Stop pushing to a phone
+         * @description The app sends this before it signs out. Fine when the phone was not registered.
+         */
+        delete: operations["removePushDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark notifications as read
+         * @description Everything up to the notification named counts as read from then on.
+         */
+        put: operations["markNotificationsRead"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which notifications are pushed to the player's phones */
+        get: operations["getNotificationSettings"];
+        /**
+         * Choose which notifications are pushed
+         * @description A group that is switched off is still listed in the app; it only stops reaching the phone.
+         */
+        put: operations["updateNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many notifications the player has not read */
+        get: operations["countUnreadNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find players by the start of their username
+         * @description In the order of their names, 50 at most, without the reader. A player without a username is not found, and neither is a banned one or one on the other side of a block.
+         */
+        get: operations["findPlayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A player's page
+         * @description Their name, level and rank, and how the reader stands to them. `player_not_found` for a player who is not there, who is banned, or who has blocked the reader.
+         */
+        get: operations["getPlayer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Block a player
+         * @description Neither sees the other from then on: not the page, not the posts, not the comments. Whatever follow there was between the two ends. Doing it again changes nothing. `cannot_block_self`, `player_not_found`.
+         */
+        put: operations["blockPlayer"];
+        post?: never;
+        /**
+         * End a block
+         * @description The follows it ended do not come back. Fine when there was none.
+         */
+        delete: operations["unblockPlayer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Follow a player, or ask to
+         * @description A public account is followed at once. A private one is asked: the answer says REQUESTED until its owner accepts. Doing it again changes nothing. `cannot_follow_self`; `player_not_found` also for a player on the other side of a block.
+         */
+        put: operations["followPlayer"];
+        post?: never;
+        /**
+         * Stop following a player, or take a request back
+         * @description Fine when there was nothing to end.
+         */
+        delete: operations["unfollowPlayer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/follower": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove somebody who follows the reader, or turn their request down
+         * @description They are not told. Fine when they did not follow.
+         */
+        delete: operations["removeFollower"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/followers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who follows a player
+         * @description The latest first, 50 at most. `account_private` when the reader may not know.
+         */
+        get: operations["listFollowers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/following": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whom a player follows
+         * @description The latest first, 50 at most. `account_private` when the reader may not know.
+         */
+        get: operations["listFollowing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/players/{userId}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A player's posts, the newest first
+         * @description `account_private` for a private account the reader does not follow, and for a player the reader has blocked.
+         */
+        get: operations["listPlayerPosts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -807,6 +1233,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/social/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whom the player has blocked, the latest first */
+        get: operations["listBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/follow-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who has asked to follow the player
+         * @description The latest first, 50 at most. Only a private account gets requests.
+         */
+        get: operations["listFollowRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/follow-requests/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let somebody who asked follow
+         * @description Accepting twice changes nothing. `request_not_found` when they have not asked. To turn a request down, remove them as a follower.
+         */
+        put: operations["acceptFollowRequest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report a post, a comment or a player
+         * @description The phone names the report (UUIDv7), so sending it again changes nothing, and neither does reporting the same thing twice. It waits for a reviewer; upheld, a post or a comment is removed. The reporter is not told how it went. `post_not_found`, `comment_not_found` or `player_not_found` for something the reporter cannot see, `cannot_report_self`, and `too_many_reports` after 20 in a day.
+         */
+        put: operations["report"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who may see the player, and how many ask to */
+        get: operations["getSocialSettings"];
+        /**
+         * Make the account private or public
+         * @description Whoever follows the account keeps following. An account that becomes public lets in everybody who was waiting.
+         */
+        put: operations["updateSocialSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workout-plans": {
         parameters: {
             query?: never;
@@ -988,6 +1512,20 @@ export interface components {
             currentPassword?: string;
             newPassword: string;
         };
+        /** @description A comment under a post. */
+        Comment: {
+            author: components["schemas"]["PlayerCard"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @description The reader can remove it: they wrote it, or it is under their post. */
+            removable: boolean;
+            text: string;
+        };
+        CommentRequest: {
+            text: string;
+        };
         ConfirmSignUpRequest: {
             code: string;
             /** @description What the user will see in their list of signed-in devices, e.g. "Pixel 9". */
@@ -1048,6 +1586,21 @@ export interface components {
             /** @description One per measure the player has a set for. */
             records: components["schemas"]["PersonalRecord"][];
         };
+        /** @description One stretch of a feed, the newest post first. */
+        FeedPage: {
+            /**
+             * Format: uuid
+             * @description What to pass as `before` for the stretch after this one. Missing at the end.
+             */
+            next?: string;
+            posts: components["schemas"]["Post"][];
+        };
+        /** @description Somebody who has asked to follow the reader. */
+        FollowRequest: {
+            player: components["schemas"]["PlayerCard"];
+            /** Format: date-time */
+            requestedAt: string;
+        };
         ImposeSanctionRequest: {
             /** @enum {string} */
             kind: "XP_REVERSAL" | "LEADERBOARD_EXCLUSION" | "BAN";
@@ -1103,6 +1656,11 @@ export interface components {
              * @description How long the set was held. Missing for anything but a hold.
              */
             seconds?: number;
+            /**
+             * Format: uuid
+             * @description The submission the place rests on. Its video can be asked for by anybody who reads the board.
+             */
+            submissionId: string;
             /** Format: uuid */
             userId: string;
             /** @description The name the player goes by. Missing while they have not picked one. */
@@ -1156,6 +1714,13 @@ export interface components {
         LogoutRequest: {
             refreshToken: string;
         };
+        MarkNotificationsReadRequest: {
+            /**
+             * Format: uuid
+             * @description The newest notification the player has seen. Everything up to it counts as read.
+             */
+            upTo: string;
+        };
         Me: {
             /** @description The account is banned. Only the account's own endpoints and its sanctions answer; everything else is refused with `account_banned`. */
             banned: boolean;
@@ -1178,6 +1743,60 @@ export interface components {
             commit: string;
             minAppVersion: string;
             version: string;
+        };
+        /** @description One thing the player was told. */
+        Notification: {
+            /**
+             * Format: uuid
+             * @description The player who did it. Missing when nobody did.
+             */
+            actorId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video or an appeal. SANCTION: a sanction was imposed or lifted.
+             * @enum {string}
+             */
+            kind: "FOLLOW_REQUEST" | "NEW_FOLLOWER" | "FOLLOW_ACCEPTED" | "REACTION" | "COMMENT" | "BADGE" | "REVIEW" | "SANCTION";
+            read: boolean;
+            /**
+             * @description Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; the others are a screen of their own.
+             * @enum {string}
+             */
+            target: "POST" | "PLAYER" | "FOLLOW_REQUESTS" | "BADGES" | "QUESTS" | "LEADERBOARDS" | "SESSION" | "STANDING";
+            /** Format: uuid */
+            targetId?: string;
+            /** @description What it says, a sentence to show as it is. */
+            text: string;
+        };
+        /** @description One stretch of the player's notifications, the newest first. */
+        NotificationPage: {
+            /**
+             * Format: uuid
+             * @description What to pass as `before` for the stretch after this one. Missing at the end.
+             */
+            next?: string;
+            notifications: components["schemas"]["Notification"][];
+            /**
+             * Format: int64
+             * @description How many the player has not read, in the whole list.
+             */
+            unread: number;
+        };
+        /** @description Which notifications are pushed to the player's phones. The list in the app holds every notification either way. */
+        NotificationSettings: {
+            /** @description Somebody commented on a post of the player's. */
+            comments: boolean;
+            /** @description Somebody follows the player, asks to, or accepted their request. */
+            follows: boolean;
+            /** @description Somebody reacted to a post of the player's. */
+            reactions: boolean;
+            /** @description A reviewer decided about something of the player's, or sanctioned them. */
+            reviews: boolean;
+            /** @description A badge tier was reached. */
+            rewards: boolean;
         };
         PasswordResetConfirmRequest: {
             code: string;
@@ -1248,6 +1867,58 @@ export interface components {
             /** @description Missing until the user has picked one. */
             username?: string;
         };
+        /** @description A player as other players see them in a list. */
+        PlayerCard: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description The overall level.
+             */
+            level: number;
+            /** @description It is the reader. */
+            me: boolean;
+            /** @description The rank, by its stable name, for the app to pick the artwork by. */
+            rankId: string;
+            rankName: string;
+            /**
+             * @description NONE: the reader does not follow them. REQUESTED: the reader has asked to, and their account is private. FOLLOWING: the reader follows them.
+             * @enum {string}
+             */
+            relation: "NONE" | "REQUESTED" | "FOLLOWING";
+            /** @description The name the player goes by. Missing while they have not picked one. */
+            username?: string;
+        };
+        /** @description A player's page as one reader sees it. */
+        PlayerPage: {
+            /** @description The reader has blocked them. Nothing of them is shown until that ends. */
+            blocked: boolean;
+            /** Format: int64 */
+            followers: number;
+            /** Format: int64 */
+            following: number;
+            /** @description They follow the reader. */
+            followsMe: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            level: number;
+            /** @description It is the reader. */
+            me: boolean;
+            /** @description Their account is private. */
+            privateAccount: boolean;
+            rankId: string;
+            rankName: string;
+            /**
+             * @description NONE: the reader does not follow them. REQUESTED: the reader has asked to, and their account is private. FOLLOWING: the reader follows them.
+             * @enum {string}
+             */
+            relation: "NONE" | "REQUESTED" | "FOLLOWING";
+            /** @description The name the player goes by. Missing while they have not picked one. */
+            username?: string;
+            /** @description Whether the reader may read their posts and see whom they follow. False for a private account the reader does not follow, and for a blocked player. */
+            visible: boolean;
+        };
         /** @description How a player has fared with the plausibility rules. */
         PlayerRecord: {
             /**
@@ -1257,6 +1928,60 @@ export interface components {
             trust: number;
             /** @description Their latest workouts that still stand, the latest first. */
             workouts: components["schemas"]["AssessedWorkout"][];
+        };
+        /** @description A post on the feed as one reader sees it. What it says is written by the backend, in sentences to show as they are. */
+        Post: {
+            author: components["schemas"]["PlayerCard"];
+            /** @description The leaderboard. Only with LEADERBOARD. */
+            boardId?: string;
+            /** Format: int64 */
+            comments: number;
+            headline: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description WORKOUT: a session its player shared. LEVEL: a rank or a round level reached. REWARD: a badge tier, a step of the journey or a skill quest. RECORD: personal records a workout set. LEADERBOARD: a set a reviewer accepted onto a leaderboard.
+             * @enum {string}
+             */
+            kind: "WORKOUT" | "LEVEL" | "REWARD" | "RECORD" | "LEADERBOARD";
+            /**
+             * Format: int32
+             * @description The level reached. Only with LEVEL.
+             */
+            level?: number;
+            /** @description More about it, a sentence each. */
+            lines: string[];
+            /** @description It is the reader's own. */
+            mine: boolean;
+            /**
+             * @description The reader's own reaction. Missing without one.
+             * @enum {string}
+             */
+            myReaction?: "RESPECT" | "FIRE" | "STRONG";
+            /**
+             * Format: date-time
+             * @description When the thing happened.
+             */
+            occurredAt: string;
+            /** @description The rank the player was in then, by its stable name. Only with LEVEL. */
+            rankId?: string;
+            /** @description How many reactions of each kind it has. A kind nobody chose is left out. */
+            reactions: components["schemas"]["ReactionCount"][];
+            /**
+             * Format: uuid
+             * @description The submission whose video can be watched from the leaderboard endpoints. Only with LEADERBOARD.
+             */
+            submissionId?: string;
+            /**
+             * Format: uuid
+             * @description The shared session. Only with WORKOUT, and only for its owner.
+             */
+            workoutId?: string;
+            /**
+             * Format: int64
+             * @description What the reward paid. Only with REWARD.
+             */
+            xp?: number;
         };
         /** @description Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one. */
         Progression: {
@@ -1290,6 +2015,12 @@ export interface components {
              * @description XP earned since reaching `level`.
              */
             xpIntoLevel: number;
+        };
+        PushDeviceRequest: {
+            /** @enum {string} */
+            platform: "IOS" | "ANDROID";
+            /** @description The token Expo gave the phone: `ExponentPushToken[...]`. */
+            token: string;
         };
         /** @description One quest as the player stands in it. */
         Quest: {
@@ -1414,6 +2145,16 @@ export interface components {
             level: number;
             name: string;
         };
+        ReactionCount: {
+            /** Format: int64 */
+            count: number;
+            /** @enum {string} */
+            kind: "RESPECT" | "FIRE" | "STRONG";
+        };
+        ReactionRequest: {
+            /** @enum {string} */
+            kind: "RESPECT" | "FIRE" | "STRONG";
+        };
         /** @description A video handed in to put one set on a leaderboard. */
         RecordSubmission: {
             /**
@@ -1457,18 +2198,46 @@ export interface components {
              */
             workoutId: string;
         };
+        /** @description Where the video of a set on a leaderboard can be watched. The addresses work for a few minutes. */
+        RecordVideo: {
+            /** Format: int32 */
+            durationMs?: number;
+            /** Format: uri */
+            playbackUrl: string;
+            /**
+             * Format: uri
+             * @description One frame of it as a picture. Missing when there is none.
+             */
+            posterUrl?: string;
+        };
         RefreshRequest: {
             refreshToken: string;
+        };
+        ReportRequest: {
+            /** @description What the reporter has to say about it. A reviewer reads it. */
+            note?: string;
+            /** @enum {string} */
+            reason: "SPAM" | "HARASSMENT" | "CHEATING" | "INAPPROPRIATE" | "OTHER";
+            /**
+             * @description What is reported: a POST, a COMMENT or a PLAYER.
+             * @enum {string}
+             */
+            subject: "POST" | "COMMENT" | "PLAYER";
+            /**
+             * Format: uuid
+             * @description The post, the comment or the player.
+             */
+            subjectId: string;
         };
         /** @description One thing that waits for a reviewer to decide. */
         Review: {
             /** Format: uuid */
             id: string;
             /**
-             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest. RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving puts it there.
+             * @description HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video handed in to prove a skill quest; approving lets the player claim the quest. RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving puts it there. REPORT: a post, a comment or a player that another player reported; approving upholds the report, which removes the post or the comment.
              * @enum {string}
              */
-            kind: "HELD_XP" | "APPEAL" | "QUEST_VIDEO" | "RECORD_VIDEO";
+            kind: "HELD_XP" | "APPEAL" | "QUEST_VIDEO" | "RECORD_VIDEO" | "REPORT";
             /** @description What is known about it, each a sentence to show as it is. */
             notes: string[];
             /**
@@ -1483,7 +2252,7 @@ export interface components {
             openedAt: string;
             /**
              * Format: uuid
-             * @description The workout, the sanction, or the submission for a quest or a leaderboard, depending on `kind`.
+             * @description The workout, the sanction, the submission for a quest or a leaderboard, or what was reported, depending on `kind`.
              */
             subjectId: string;
             /** @description What it is, in a sentence to show as it is. */
@@ -1600,6 +2369,19 @@ export interface components {
             /** Format: int64 */
             xp: number;
         };
+        /** @description What the player has said about who may see them. */
+        SocialSettings: {
+            /**
+             * Format: int64
+             * @description How many requests to follow wait for an answer.
+             */
+            followRequests: number;
+            /** @description A private account is only read by the followers its owner let in, and a follow of it is a request. */
+            privateAccount: boolean;
+        };
+        SocialSettingsRequest: {
+            privateAccount: boolean;
+        };
         SocialSignInRequest: {
             deviceName?: string;
             /** @description Apple only shares the name with the app, and only on the first sign-in. */
@@ -1638,6 +2420,10 @@ export interface components {
              * @description A workout of the player's that counts. Its best set of the board's exercise is what is handed in.
              */
             workoutId: string;
+        };
+        UnreadNotifications: {
+            /** Format: int64 */
+            unread: number;
         };
         /** @description Fields left out stay as they are. */
         UpdateProfileRequest: {
@@ -1826,6 +2612,14 @@ export interface components {
             reps?: number;
             weightKg?: number;
         };
+        /** @description Whether a session of the player's is on the feed. */
+        WorkoutShare: {
+            /**
+             * Format: uuid
+             * @description The post it was shared as. Missing while it is not shared.
+             */
+            postId?: string;
+        };
         /** @description A finished workout as a line in the history. */
         WorkoutSummary: {
             /** Format: date-time */
@@ -2009,7 +2803,7 @@ export interface operations {
             };
         };
     };
-    findPlayers: {
+    findPlayers_1: {
         parameters: {
             query: {
                 /** @description How the username starts: 1 to 20 letters, digits or underscores. */
@@ -2032,7 +2826,7 @@ export interface operations {
             };
         };
     };
-    getPlayer: {
+    getPlayer_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2326,6 +3120,233 @@ export interface operations {
             };
         };
     };
+    getFeed: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the stretch before. Left out, the newest posts. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+        };
+    };
+    getPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+        };
+    };
+    removePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listComments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+        };
+    };
+    writeComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
+    removeComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reactToPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+        };
+    };
+    removeReaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post"];
+                };
+            };
+        };
+    };
+    getWorkoutShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutShare"];
+                };
+            };
+        };
+    };
+    shareWorkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutShare"];
+                };
+            };
+        };
+    };
     getWorkoutCheck: {
         parameters: {
             query?: never;
@@ -2440,6 +3461,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaderboardSummary"];
+                };
+            };
+        };
+    };
+    getRecordVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: string;
+                submissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordVideo"];
                 };
             };
         };
@@ -2678,6 +3722,379 @@ export interface operations {
             };
         };
     };
+    listNotifications: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the stretch before. Left out, the newest ones. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+        };
+    };
+    registerPushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removePushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkNotificationsReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadNotifications"];
+                };
+            };
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
+    updateNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
+    countUnreadNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadNotifications"];
+                };
+            };
+        };
+    };
+    findPlayers: {
+        parameters: {
+            query: {
+                /** @description How the username starts: 1 to 20 letters, digits or underscores. */
+                username: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerCard"][];
+                };
+            };
+        };
+    };
+    getPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerPage"];
+                };
+            };
+        };
+    };
+    blockPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unblockPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    followPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerPage"];
+                };
+            };
+        };
+    };
+    unfollowPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerPage"];
+                };
+            };
+        };
+    };
+    removeFollower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listFollowers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerCard"][];
+                };
+            };
+        };
+    };
+    listFollowing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerCard"][];
+                };
+            };
+        };
+    };
+    listPlayerPosts: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the stretch before. Left out, the newest posts. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+        };
+    };
     getProgression: {
         parameters: {
             query?: never;
@@ -2877,6 +4294,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sanction"];
+                };
+            };
+        };
+    };
+    listBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerCard"][];
+                };
+            };
+        };
+    };
+    listFollowRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowRequest"][];
+                };
+            };
+        };
+    };
+    acceptFollowRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSocialSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialSettings"];
+                };
+            };
+        };
+    };
+    updateSocialSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialSettings"];
                 };
             };
         };

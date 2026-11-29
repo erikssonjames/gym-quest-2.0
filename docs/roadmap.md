@@ -18,7 +18,7 @@ Status values: `not started`, `in progress`, `done`.
 | 6 | Media & review | R2 upload pipeline, video processing, admin review queue, sanctions | 1 | done, except the real bucket and a run on a real phone (see below) |
 | 7 | Quests & badges | Quest engine (daily, weekly, milestone, streak, skill, quest lines), rewards, video-verified quests | 4, 5, 6 | done, except a run on a real phone (see below) |
 | 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | done, except a run on a real phone (see below) |
-| 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | not started |
+| 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | done, except push on a real phone (see below) |
 | 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | not started |
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | not started |
 | 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | not started |
@@ -356,6 +356,59 @@ Left, or left out on purpose:
 - **No history of an exercise.** The records screen shows the best, not the way there.
 - **Kilograms only**, as everywhere.
 
+## Section 9: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **Following, one-way, with private accounts** ([decision 27](decisions/0027-following-is-one-way-and-an-account-can-be-private.md)).
+  A public account is followed at once, a private one is asked and its owner accepts or turns the
+  request down. Who may read whom is asked every time something is read.
+- **Blocks.** Neither player sees the other from then on, and the follows between them end.
+- **The feed** ([decision 28](decisions/0028-milestones-post-themselves-and-a-workout-is-shared.md)).
+  Milestones post themselves: a rank or a round level, a badge tier, a journey step or skill quest,
+  the personal records a workout set, a place on a leaderboard. A session is only on the feed when
+  its player shares it. A post leaves the feed with the workout or the reward it rests on, and its
+  owner can take any post off.
+- **Reactions and comments.** Three reactions, one per player and post. A comment is named by the
+  phone and never edited; whoever wrote it or owns the post can remove it.
+- **Reports.** A post, a comment or a player can be reported. Reports wait in the review queue as a
+  fifth kind; upholding one removes the post or the comment.
+- **A leaderboard's videos are public.** Each place on a board opens the video it rests on, for
+  everybody who reads the board.
+- **Notifications** ([decision 29](decisions/0029-a-notification-is-a-row-and-a-push-on-top.md)).
+  A list of what the player was told: followers and requests, reactions, comments, a badge tier,
+  what a reviewer decided, a sanction imposed or lifted. Each is told once and opens what it is
+  about. This is where sections 6, 7 and 8 said their news would be announced.
+- **Push, built and not yet run.** Phones register an Expo push token, the backend sends through
+  Expo's push service to phones that are still signed in, asks for the receipts and forgets phones
+  that are gone, and five groups can be switched off. Tested against a sender that records.
+- **In the app.** A fifth tab, `Feed`, with the bell for notifications and the way to find
+  players; a player's page (`/players/[id]`) with follow, report and block; a post with its
+  comments (`/posts/[id]`); follow requests; `Privacy and notifications` from Profile;
+  `Share to the feed` on a session's screen; and reports in the review queue.
+
+Left, or left out on purpose:
+
+- **Push on a real phone.** Nothing has been pushed to a phone. It needs an EAS project (its id in
+  `app.json` under `extra.eas.projectId`), push credentials from `eas credentials` (an APNs key,
+  an FCM key and `google-services.json`), a development build, and `PUSH_ENABLED=true` in
+  `apps/gymquest2`. `ExpoPushSender` follows Expo's documentation and has never talked to Expo.
+  On that first run, also look at when the app asks for permission to notify: today it is when a
+  signed-in player first opens the app.
+- **A run on a real phone**, shared with the sections before. New here besides push: nothing that
+  only a phone has.
+- **A leaderboard video was not played in the browser.** The endpoint is tested; playing one
+  locally needs ffmpeg and a reviewer's decision.
+- **No switch for the automatic posts.** A player removes a post, or makes the account private.
+- **No leaderboard of the people one follows.** It is the same ranking over a list of players.
+- **No feed ranking, no mentions, no sharing outside the app, no profile picture or bio.** A
+  player's page is their name, level, rank and posts.
+- **A streak says nothing on the feed.** Nothing publishes an event for it.
+- **A reporter is not told how a report went,** and a player whose post was removed is not told
+  either, unless a sanction follows.
+- **No email for a notification.**
+- **The comments of a post are its latest 200,** without paging.
+
 ## Notes that shape specific sections
 
 **4 — Levels.** RuneScape's curve, with the three constants taken from the rules:
@@ -394,6 +447,14 @@ section 9 to settle with the rest of privacy; media only shows a video to its ow
 reviewers. A leaderboard of the people one follows is the same ranking over a list of players.
 The health check "PR rows match their source sets" has become: every `record_workout` that counts
 has a finished workout in training, and every accepted `record_submission` a `record_workout`.
+
+**11 and 12 — What section 9 leaves them.** Health checks that belong to it: every `feed_post`
+has an account behind it, every `push_ticket` is younger than a day, and no `notification` names
+an actor who is gone. The export of a player's data (section 12) has six more tables to read:
+`social_follow`, `social_block`, `feed_post`, `feed_comment`, `feed_reaction` and `notification`.
+Report and block are what the stores ask of an app with content made by its users; the review
+queue is where reports are answered, and nothing yet promises how fast. A minimum age, once
+decided, is also a question for private accounts as the default for the youngest players.
 
 **9 — Feed.** Read-time fan-out (query by followed ids, cursor paging) is enough at this scale. The
 event model allows write-time fan-out later.
@@ -436,8 +497,14 @@ event model allows write-time fan-out later.
   age groups are left out until section 12 has decided what is collected. Twelve exercises have a
   leaderboard, each with a written standard that a reviewer checks the video against
   ([decision 26](decisions/0026-a-record-is-counted-and-a-leaderboard-takes-a-video.md)).
-- **9** — Asymmetric follow with optional private accounts, or mutual friends only. Which events post
-  automatically and which ask first.
+- **9** — Settled. Following is one-way and an account can be private; a block cuts both ways; a
+  report goes into the review queue; the video of a set on a leaderboard can be watched by
+  everybody who reads the board
+  ([decision 27](decisions/0027-following-is-one-way-and-an-account-can-be-private.md)).
+  Milestones post themselves and a workout is only posted when its player shares it
+  ([decision 28](decisions/0028-milestones-post-themselves-and-a-workout-is-shared.md)). A
+  notification is a row in a list, and a push through Expo on top of it
+  ([decision 29](decisions/0029-a-notification-is-a-row-and-a-push-on-top.md)).
 - **11** — Whether a staging environment on the single-node cluster is worth its resources. Crash
   reporting for the app (Sentry or self-hosted GlitchTip). Log aggregation is settled: the cluster
   already runs Loki + Grafana, and the backend's JSON logs can be filtered there by the log keys.

@@ -25,10 +25,12 @@ final class ModerationDtos {
                                     + "appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video "
                                     + "handed in to prove a skill quest; approving lets the player claim the quest. "
                                     + "RECORD_VIDEO: a video handed in to put a set on a leaderboard; approving "
-                                    + "puts it there.")
+                                    + "puts it there. REPORT: a post, a comment or a player that another player "
+                                    + "reported; approving upholds the report, which removes the post or the "
+                                    + "comment.")
                     @NotNull
                     ReviewKind kind,
-            @Schema(description = "The workout, the sanction, or the submission for a quest or a leaderboard, depending on `kind`.") @NotNull UUID subjectId,
+            @Schema(description = "The workout, the sanction, the submission for a quest or a leaderboard, or what was reported, depending on `kind`.") @NotNull UUID subjectId,
             @Schema(description = "The player it is about.") @NotNull UUID userId,
             @Schema(description = "The name the player goes by. Missing while they have not picked one.") String username,
             @Schema(description = "When the thing happened. Missing when it has no one moment.") Instant occurredAt,
