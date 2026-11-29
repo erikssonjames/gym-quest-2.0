@@ -22,10 +22,11 @@ final class ModerationDtos {
             @NotNull UUID id,
             @Schema(
                             description = "HELD_XP: a workout whose XP is held; approving pays it. APPEAL: a player's "
-                                    + "appeal against a sanction; approving lifts the sanction.")
+                                    + "appeal against a sanction; approving lifts the sanction. QUEST_VIDEO: a video "
+                                    + "handed in to prove a skill quest; approving lets the player claim the quest.")
                     @NotNull
                     ReviewKind kind,
-            @Schema(description = "The workout, or the sanction, depending on `kind`.") @NotNull UUID subjectId,
+            @Schema(description = "The workout, the sanction or the quest submission, depending on `kind`.") @NotNull UUID subjectId,
             @Schema(description = "The player it is about.") @NotNull UUID userId,
             @Schema(description = "The name the player goes by. Missing while they have not picked one.") String username,
             @Schema(description = "When the thing happened. Missing when it has no one moment.") Instant occurredAt,

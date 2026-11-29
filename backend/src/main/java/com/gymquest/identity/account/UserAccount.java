@@ -30,6 +30,7 @@ public class UserAccount extends AssignedIdEntity {
     private String passwordHash;
     private String username;
     private String displayName;
+    private String timeZone;
     private int failedLogins;
     private Instant lockedUntil;
     private Instant deletionRequestedAt;
@@ -101,6 +102,16 @@ public class UserAccount extends AssignedIdEntity {
 
     public void setDisplayName(String displayName, Instant now) {
         this.displayName = displayName;
+        this.updatedAt = now;
+    }
+
+    /** The time zone the user's phone last named, as an IANA id, or null while none has. */
+    public String getTimeZone() {
+        return timeZone;
+    }
+
+    public void setTimeZone(String timeZone, Instant now) {
+        this.timeZone = timeZone;
         this.updatedAt = now;
     }
 

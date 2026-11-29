@@ -32,7 +32,7 @@ export default function GalleryScreen() {
         title="Gallery"
         subtitle="Game components with made-up data."
         backTo="/"
-        accessory={<StreakChip days={3} />}
+        accessory={<StreakChip weeks={3} />}
       />
       <ThemeSwitch />
 
@@ -46,8 +46,8 @@ export default function GalleryScreen() {
             <HeldChip />
             <TierChip tier={2} />
             <TierChip tier={0} />
-            <StreakChip days={3} />
-            <StreakChip days={0} />
+            <StreakChip weeks={3} />
+            <StreakChip weeks={0} />
           </View>
         </Card>
       </Section>
@@ -169,7 +169,7 @@ export default function GalleryScreen() {
           <View className="flex-row gap-3">
             <Stat value="12" label="Workouts" />
             <Stat value="12.4k" label="Kg lifted" />
-            <Stat value="3" label="Day streak" />
+            <Stat value="3" label="Week streak" />
           </View>
         </Card>
         <Card size="flush">

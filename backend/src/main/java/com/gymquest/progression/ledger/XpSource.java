@@ -9,5 +9,9 @@ public enum XpSource {
      * lifted. The id is the workout's. The workout's own rows stay as they were, awards and
      * reversals both.
      */
-    RESTORATION
+    RESTORATION,
+    /** A quest the player finished and claimed. The id is the claim's, as quests name it. */
+    QUEST,
+    /** A tier of a badge. The id is the award's, as quests name it. */
+    BADGE
 }

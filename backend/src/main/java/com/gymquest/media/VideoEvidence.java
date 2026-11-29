@@ -1,0 +1,29 @@
+package com.gymquest.media;
+
+import com.gymquest.media.video.Videos;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+/**
+ * What a module that asks for a video as evidence may ask media about it. A module checks here
+ * before it publishes a {@code ReviewRequested} that names a video: media ignores a request that
+ * names somebody else's video, or one that is not ready, and the review would then wait in the
+ * queue with nothing to watch.
+ */
+@Service
+public class VideoEvidence {
+
+    private final Videos videos;
+
+    VideoEvidence(Videos videos) {
+        this.videos = videos;
+    }
+
+    /**
+     * Whether this video can be handed in for a review by this player: it is theirs, it passed its
+     * check, and it is not evidence for anything yet.
+     */
+    public boolean canBeHandedIn(UUID videoId, UUID userId) {
+        return videos.canBeHandedIn(videoId, userId);
+    }
+}

@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { acknowledgeRestored, useSession } from '@/auth/session';
 import { formatCount, formatLongDate, formatTime, joinMeta } from '@/lib/format';
 import { PlayerLevelCard } from '@/progression/player-level-card';
+import { useQuests } from '@/quests/api';
+import { TodaysQuests } from '@/quests/todays-quests';
 import { useSessions } from '@/training/sessions';
 import { startWorkout, useTraining } from '@/training/store';
 import type { LocalWorkout } from '@/training/workout';
@@ -12,6 +14,7 @@ import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
+import { StreakChip } from '@/ui/game/chips';
 import { ListRow } from '@/ui/list-row';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { SessionList } from '@/ui/session-list';
@@ -23,18 +26,22 @@ const RECENT = 5;
 /**
  * Train: where a workout starts. The order is fixed by the design system: header with the date and
  * the streak, level card, `Start workout`, today's quests, recent sessions. The streak and the
- * quests join when there is something to show in them (section 7); until then they are left out
- * rather than shown empty.
+ * quests are the backend's to count, so they are left out until it has answered once.
  */
 export default function TrainScreen() {
   const session = useSession();
   const training = useTraining();
   const { sessions, history } = useSessions();
   const hasMore = sessions.length > RECENT || history.hasNextPage;
+  const quests = useQuests();
 
   return (
     <Screen>
-      <ScreenHeader title="Train" subtitle={formatLongDate(new Date())} />
+      <ScreenHeader
+        title="Train"
+        subtitle={formatLongDate(new Date())}
+        accessory={quests.data && <StreakChip weeks={quests.data.streakWeeks} />}
+      />
 
       <PlayerLevelCard />
 
@@ -67,6 +74,8 @@ export default function TrainScreen() {
           <ButtonText>Start workout</ButtonText>
         </Button>
       )}
+
+      <TodaysQuests />
 
       <Section label="Recent sessions">
         {/* A failed refresh is only worth mentioning when there is nothing older to show. */}

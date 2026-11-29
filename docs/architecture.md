@@ -36,12 +36,12 @@ in a test that modules only touch each other's public API.
 | Module | Owns |
 |---|---|
 | `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info |
-| `identity` | Users, credentials, social logins, auth sessions, roles, and refusing a banned account |
+| `identity` | Users, credentials, social logins, auth sessions, roles, the user's time zone, and refusing a banned account |
 | `training` | Exercise catalog (with the skill each exercise trains and the bounds of a set), workout plans, workouts, sets |
 | `progression` | The rules of the game as data, XP ledger, levels, skills, ranks, the day's limit |
 | `integrity` | Plausibility rules as data, the assessment of every workout, flags, XP holds, trust score, revoking a paid workout |
 | `moderation` | The review queue, sanctions, appeals |
-| `quests` | Quest definitions, progress, rewards, badges |
+| `quests` | Quests and badges as data, which quests a day and a week have, what counts towards them, claims, videos handed in for skill quests |
 | `media` | Videos: upload in parts, the check, how long each is kept |
 | `records` | Personal and global PRs, leaderboards |
 | `social` | Follow graph, feed, reactions, comments, reports and blocks |
@@ -76,6 +76,21 @@ reviewer sanctions → SanctionImposed → integrity revokes → WorkoutRevoked 
 sanction lifted    → SanctionLifted  → integrity restores → WorkoutReinstated → progression gives back
 ```
 
+Quests hang off the same chain, next to progression
+([decision 24](decisions/0024-quests-count-workouts-and-are-claimed.md)):
+
+```
+WorkoutAssessed → quests takes the workout in → a badge tier is reached → RewardEarned → progression pays
+player claims a finished quest → RewardEarned → progression pays
+WorkoutDeleted, WorkoutRevoked → quests stops counting it → RewardWithdrawn → progression takes back
+
+player hands in a video → ReviewRequested (QUEST_VIDEO) → moderation queues it, media keeps the video
+reviewer decides → ReviewDecided → quests: the skill quest can be claimed, or another video handed in
+```
+
+Quests store what a workout was (its day, its sets per exercise) and what was paid. Where a player
+stands in a quest is counted from those rows each time it is asked.
+
 A ban is the one effect between modules that is a call and not an event: `moderation` calls
 `identity.AccountAccess`, because identity is what every module builds on and cannot listen to any
 of them ([decision 22](decisions/0022-sanctions-and-the-one-appeal.md)).
@@ -97,6 +112,11 @@ of them ([decision 22](decisions/0022-sanctions-and-the-one-appeal.md)).
   plausibility thresholds, quest definitions. Changing a number must not need an app release. The
   progression rules are rows of `progression_rules`, and every ledger row names the version that set
   its amount. The plausibility thresholds are rows of `integrity_rules`, named by every assessment.
+  A quest is a row of `quest` and a badge a row of `badge`; neither is edited once players have
+  been paid on it, so new numbers are a new row under a new id.
+- **A day is the player's own where the game counts in days.** The account has a time zone, which
+  the app keeps up to date. Quests and the streak use it. The day's limit on workout XP does not:
+  it stays on the UTC day.
 - **Schema changes go through Flyway and follow expand/contract**, because old app versions stay
   installed on phones.
 - **Anything that changes XP or a moderation state writes an audit row.** For XP the ledger row is
@@ -141,9 +161,12 @@ grace period is over, removes expired email codes), abandoned-workout clean-up (
 that were started and never finished), the retry of failed events, the check of uploaded videos
 (every few seconds, for the ones whose check did not run when the upload ended), and video
 clean-up (hourly: uploads that were given up, videos nothing was made of, rejected ones that were
-kept long enough). Planned: quest rotation, streak evaluation, and data health checks (ledger sum equals kept total,
-PR rows match their source sets, feed items point at live entities, stuck outbox events). Health checks report and
-alert; they never repair data on their own.
+kept long enough). Quests need none: a day's quests are drawn when the day is first asked about,
+and the streak is counted from the workouts
+([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). Planned: data
+health checks (ledger sum equals kept total, PR rows match their source sets, feed items point at
+live entities, stuck outbox events). Health checks report and alert; they never repair data on
+their own.
 
 ### API
 
@@ -186,8 +209,17 @@ account sees one screen and nothing else. A request that is refused because the 
 "banned" is tried once more with a new token, so a lifted ban is over at once.
 
 A video is sent to the object store in parts by `src/media/upload.ts`, which asks the backend
-where each part goes and where to go on after an interruption. No screen a player sees uploads
-one yet; `/video-trial`, in development builds, sends one through the whole pipeline.
+where each part goes and where to go on after an interruption. A player uploads one on the screen
+of a skill quest; `/video-trial`, in development builds, sends one through the pipeline without
+handing it in.
+
+Quests are the backend's (`src/quests`). The app shows the board it is sent: the streak and
+today's quests on Train, every quest with its claim on `/quests`, a skill quest with its video on
+`/quests/[id]`, the badges on Progress. It asks again a moment after a workout was sent or a quest
+claimed, as it does for XP. The one thing the phone keeps itself is a video picked for a skill
+quest and not handed in yet (`src/quests/video-drafts.ts`): the ids it will be sent under and
+where the file is, so an upload that was cut off goes on where it stopped. The app also tells the
+backend the phone's time zone when it differs from the one on the account.
 
 ## Media
 

@@ -48,6 +48,14 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   part of the totals until a `RELEASE` row pays it.
 - A workout is paid on integrity's word (`integrity.WorkoutAssessed`), never for being finished
   (`docs/decisions/0019`). Anything new that pays for self-reported data listens to that event.
+- A quest or a badge is paid by publishing `quests.RewardEarned`, never by touching the ledger from
+  `quests`. What earned a reward can go away again (a deleted workout), so whatever pays one also
+  publishes `RewardWithdrawn` when it no longer holds (`docs/decisions/0024`).
+- Quest progress is counted from `quest_activity` every time, never stored or incremented. A quest
+  and a badge are rows added by migration and never edited: new numbers are a new row with a new id.
+- Where the game counts in days or weeks it is the player's own, by
+  `identity.UserDirectory.timeZoneOf`. The streak counts weeks (`docs/decisions/0025`). The day's
+  limit on workout XP is the exception and stays on the UTC day.
 - Whatever needs a person to decide it goes into the one review queue: publish
   `moderation.ReviewRequested`, describe the thing in sentences, and act on
   `moderation.ReviewDecided` (`docs/decisions/0021`). `moderation` depends on `identity` only;
@@ -58,7 +66,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Game numbers (XP rules, caps, thresholds, quest definitions) are versioned data, not constants.
   The progression rules are rows of `progression_rules`: new numbers are a new version in a new
   migration, and the same JSON in `backend/src/test/resources/progression/rules.json`. The
-  plausibility thresholds are rows of `integrity_rules` in the same way.
+  plausibility thresholds are rows of `integrity_rules` in the same way, and what quests run on
+  besides the quests themselves is `quest_rules` (`backend/src/test/resources/quests/rules.json`).
 - What a set can be at most (`max_weight_kg`, `max_reps`, `max_seconds`) is a fact of the exercise
   catalog. The app checks it when a set is logged, the backend when the workout is stored.
 - A level is worked out by the backend from XP and the rules in force. It is not stored, and the
@@ -99,6 +108,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   how to copy a component in by hand.
 - `pnpm typecheck` checks links against the routes the Expo dev server last wrote to `.expo/types`.
   After adding or renaming a screen, start the dev server once before trusting it.
+- A list screen with detail screens under it is `quests.tsx` next to `quests/[id].tsx`, not
+  `quests/index.tsx`. The typed routes spell an index file in a folder `/quests/index`, so a link
+  to `/quests` fails `pnpm typecheck` on a developer machine. CI has no route types and passes
+  either way.
 - JPA writes rows in the order they were saved, not in the order foreign keys need: save the parent
   (`workout`) before its children (`workout_set`) when they are separate entities.
 - Stop the Expo dev server before installing or removing packages. On Windows Metro holds files in
@@ -127,6 +140,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A workout in a test must have ended recently and have its sets minutes apart. Sets that share one
   timestamp count as typed in afterwards and pay half; a fixed date in the past ends up too late
   to pay at all. A test that compares workouts waits for each to be paid before sending the next.
+- Which quests today has depends on the date. A test reads the board and works with what is on
+  it (the first of today's quests is always done by five sets of eight reps), and gives its player
+  a time zone in which it is midday, so that no test runs across a midnight.
+- A badge tier or a quest claim reaches the XP a moment later, through progression's listener. A
+  test waits for the total, as for a workout.
 - The Browser pane can already be signed in to somebody's local account. Leave it: seed an account
   of your own and open the app with the `mobile-web-local-backend-second-account` launch
   configuration, which is another origin and so another sign-in.

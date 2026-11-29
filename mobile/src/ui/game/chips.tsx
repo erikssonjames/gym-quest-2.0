@@ -49,18 +49,22 @@ function TierChip({ tier }: { tier: number }) {
   );
 }
 
-/** The current streak in days, in a screen header. With no streak it turns neutral and shows 0. */
-function StreakChip({ days }: { days: number }) {
-  const active = days > 0;
+/**
+ * The current streak in weeks, in a screen header. With no streak it turns neutral and shows 0.
+ * The streak counts weeks, not days: training needs rest days, and a streak of days would punish
+ * taking them.
+ */
+function StreakChip({ weeks }: { weeks: number }) {
+  const active = weeks > 0;
   const colour = active ? 'text-primary' : 'text-muted-foreground';
   return (
     <View
       accessible
-      accessibilityLabel={`${formatNumber(days)} day streak`}
+      accessibilityLabel={`${formatNumber(weeks)} week streak`}
       className={`h-9 flex-row items-center gap-1 rounded-full px-3 ${active ? 'bg-primary-soft' : 'bg-secondary'}`}>
       <AppIcon name="streak" className={`h-[18px] w-[18px] ${colour}`} />
       <Text variant="strong" className={`font-extrabold tabular-nums ${colour}`}>
-        {formatNumber(days)}
+        {formatNumber(weeks)}
       </Text>
     </View>
   );

@@ -5,5 +5,7 @@ public enum ReviewKind {
     /** A workout whose XP the plausibility rules hold. The subject is the workout. */
     HELD_XP,
     /** A player's appeal against a sanction. The subject is the sanction. */
-    APPEAL
+    APPEAL,
+    /** A video a player handed in to prove a skill quest. The subject is the submission. */
+    QUEST_VIDEO
 }

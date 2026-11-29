@@ -184,6 +184,15 @@ public class Videos {
         remove(video);
     }
 
+    /** Whether {@link #handIn} would take this video from this player: theirs, checked, and not handed in yet. */
+    @Transactional(readOnly = true)
+    public boolean canBeHandedIn(UUID videoId, UUID userId) {
+        return videos.findById(videoId)
+                .filter(video -> video.getUserId().equals(userId))
+                .filter(video -> video.getStatus() == VideoStatus.READY && !video.isUnderReview())
+                .isPresent();
+    }
+
     /**
      * A video was handed in with something a reviewer will decide. From now on it is kept until
      * the decision. Only its owner's checked video can be handed in, and only for one thing.

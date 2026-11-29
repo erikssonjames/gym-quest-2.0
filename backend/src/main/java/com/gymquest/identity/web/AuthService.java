@@ -248,6 +248,7 @@ class AuthService {
                 user.hasPassword(),
                 providers,
                 user.isBanned(),
+                user.getTimeZone(),
                 user.getCreatedAt());
     }
 
