@@ -15,6 +15,7 @@ import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.Customizer;
@@ -31,6 +32,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -57,6 +59,7 @@ class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             AccessTokens accessTokens,
+            Environment environment,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver)
             throws Exception {
         // Refusals are passed to the API's exception handling, so they leave as problem documents like every other error.
@@ -70,7 +73,9 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests.requestMatchers(PUBLIC)
                         .permitAll()
-                        .requestMatchers("/api/v1/admin/**")
+                        .requestMatchers(metricsOnTheManagementPort(environment))
+                        .permitAll()
+                        .requestMatchers("/api/v1/admin/**", "/actuator/**")
                         .hasRole(Role.ADMIN.name())
                         .anyRequest()
                         .authenticated())
@@ -83,6 +88,24 @@ class SecurityConfig {
                 .addFilterAfter(new SignedInLogContextFilter(), BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new BannedAccountFilter(exceptionResolver), SignedInLogContextFilter.class)
                 .build();
+    }
+
+    /**
+     * The metrics are given out without a token on the management port, and only when that is a
+     * port of its own: in production the ingress routes the API's port and not that one, so
+     * Prometheus inside the cluster reaches them and nobody outside does. Where one port serves
+     * both, as on a developer machine, they need an admin's token like the rest of /actuator.
+     */
+    private static RequestMatcher metricsOnTheManagementPort(Environment environment) {
+        return request -> {
+            if (!"/actuator/prometheus".equals(request.getRequestURI())) {
+                return false;
+            }
+            // The ports as they turned out, which is what counts when either was left to chance.
+            Integer api = environment.getProperty("local.server.port", Integer.class);
+            Integer management = environment.getProperty("local.management.port", Integer.class);
+            return api != null && management != null && !api.equals(management) && request.getLocalPort() == management;
+        };
     }
 
     /** The access-token decoder is also the application's JwtDecoder, so Spring Boot does not look for another. */

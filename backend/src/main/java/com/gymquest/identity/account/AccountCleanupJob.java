@@ -1,6 +1,7 @@
 package com.gymquest.identity.account;
 
-import com.gymquest.platform.jobs.JobLogContext;
+import com.gymquest.platform.jobs.JobRunner;
+import java.time.Duration;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,8 +16,10 @@ class AccountCleanupJob {
 
     private final AccountPurger purger;
     private final EmailCodes emailCodes;
+    private final JobRunner jobs;
 
-    AccountCleanupJob(AccountPurger purger, EmailCodes emailCodes) {
+    AccountCleanupJob(AccountPurger purger, EmailCodes emailCodes, JobRunner jobs) {
+        this.jobs = jobs;
         this.purger = purger;
         this.emailCodes = emailCodes;
     }
@@ -24,13 +27,13 @@ class AccountCleanupJob {
     @Scheduled(cron = "${gymquest.identity.jobs.account-cleanup-cron:0 20 3 * * *}")
     @SchedulerLock(name = "account-cleanup")
     public void run() {
-        try (var ignored = JobLogContext.open("account-cleanup")) {
+        jobs.run("account-cleanup", Duration.ofDays(1), () -> {
             int purged = purger.purgeDue();
             int codes = emailCodes.deleteExpired();
             log.atInfo()
                     .addKeyValue("accountsPurged", purged)
                     .addKeyValue("emailCodesDeleted", codes)
                     .log("job completed");
-        }
+        });
     }
 }

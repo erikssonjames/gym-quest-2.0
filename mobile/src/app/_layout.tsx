@@ -1,18 +1,49 @@
 import '../global.css';
 
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  SplashScreen,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useCSSVariable, useUniwind } from 'uniwind';
 
+import { clientSessionId } from '@/api/context';
 import { persistOptions } from '@/api/persistence';
 import { queryClient } from '@/api/query-client';
 import { restoreSession, useSession } from '@/auth/session';
+import { identifyReporter, reportError, reportingEnabled, startReporting } from '@/lib/reporting';
+import { CrashScreen } from '@/ui/crash-screen';
 import { GluestackUIProvider } from '@/ui/gluestack-ui-provider';
+
+// Errors are reported from the first line on, also the ones of starting up.
+startReporting();
 
 // The splash screen stays up until it is known whether this device is signed in.
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * What the router shows in place of the app when a screen failed to draw. An error that is caught
+ * here would not report itself, so this does. The reference is the id of this launch, which the
+ * report and the backend's log lines both carry.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error, 'render');
+    // Without this the splash screen would cover a failure of the very first screen.
+    SplashScreen.hide();
+  }, [error]);
+  return (
+    <GluestackUIProvider>
+      <CrashScreen reported={reportingEnabled} reference={clientSessionId} onRetry={retry} />
+    </GluestackUIProvider>
+  );
+}
 
 /**
  * React Navigation paints the area behind and between screens itself, so it needs the colours as
@@ -58,6 +89,14 @@ export default function RootLayout() {
   useEffect(() => {
     if (session.status !== 'loading') {
       SplashScreen.hide();
+    }
+  }, [session.status]);
+
+  // Once nobody is signed in, crash reports are nobody's. Who is signed in is said further in,
+  // where the account is known, and is kept while a failing screen is taken down.
+  useEffect(() => {
+    if (session.status === 'signedOut') {
+      identifyReporter(undefined);
     }
   }, [session.status]);
 

@@ -1,4 +1,5 @@
 import {
+  Activity,
   Award,
   Ban,
   Bell,
@@ -11,8 +12,10 @@ import {
   CircleArrowUp,
   CircleCheck,
   ClipboardList,
+  Clock,
   CloudOff,
   Crown,
+  Database,
   Dumbbell,
   Eye,
   EyeOff,
@@ -53,6 +56,7 @@ import {
   Users,
   Video,
   Weight,
+  Workflow,
   X,
   Zap,
   createLucideIcon,
@@ -153,6 +157,14 @@ const ICONS = {
   appeal: MessageSquareText,
   /** The players, for the people who review them. */
   players: Users,
+
+  // Operations: how the service itself is doing, for the people who run it.
+  operations: Activity,
+  /** A scheduled job. */
+  job: Clock,
+  /** The events one module publishes for another. */
+  events: Workflow,
+  database: Database,
 
   // Other players.
   /** The feed: what the people a player follows have done. */

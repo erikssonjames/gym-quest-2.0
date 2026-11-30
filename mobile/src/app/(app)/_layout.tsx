@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { signOut, useMe, useTimeZoneSync } from '@/auth/api';
+import { identifyReporter } from '@/lib/reporting';
 import { isAppSupported } from '@/lib/version';
 import { startVideoDrafts } from '@/media/video-drafts';
 import { BannedScreen } from '@/moderation/banned-screen';
@@ -36,6 +37,13 @@ export default function AppLayout() {
   // A phone is told what happens while the app is closed. A banned account is told in the app.
   const pushed = userId !== undefined && me.data?.banned === false && Boolean(me.data.username);
   useEffect(() => (pushed ? startPush() : undefined), [pushed, userId]);
+  // A crash report says whose it is, by the account's id. It is not taken back when this layout
+  // goes: a screen that fails to draw takes the layout with it before the report is written.
+  useEffect(() => {
+    if (userId) {
+      identifyReporter(userId);
+    }
+  }, [userId]);
   // Quests count in the player's own days, so the backend is told where the phone is.
   useTimeZoneSync(me.data);
 
@@ -110,9 +118,12 @@ export default function AppLayout() {
           <Stack.Screen name="admin/reviews" />
           <Stack.Screen name="admin/players" />
           <Stack.Screen name="admin/player/[id]" />
-          {/* Tries the video upload against the backend. Not reachable in a release build. */}
+          <Stack.Screen name="admin/operations" />
+          {/* Tries the video upload against the backend, and fails on purpose to try the crash
+              report. Not reachable in a release build. */}
           <Stack.Protected guard={__DEV__}>
             <Stack.Screen name="video-trial" />
+            <Stack.Screen name="crash-trial" />
           </Stack.Protected>
         </Stack.Protected>
         <Stack.Protected guard={!hasUsername}>

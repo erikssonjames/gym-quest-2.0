@@ -1,6 +1,7 @@
 package com.gymquest.identity.session;
 
-import com.gymquest.platform.jobs.JobLogContext;
+import com.gymquest.platform.jobs.JobRunner;
+import java.time.Duration;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,17 +15,19 @@ class SessionCleanupJob {
     private static final Logger log = LoggerFactory.getLogger(SessionCleanupJob.class);
 
     private final SessionService sessions;
+    private final JobRunner jobs;
 
-    SessionCleanupJob(SessionService sessions) {
+    SessionCleanupJob(SessionService sessions, JobRunner jobs) {
+        this.jobs = jobs;
         this.sessions = sessions;
     }
 
     @Scheduled(cron = "${gymquest.identity.jobs.session-cleanup-cron:0 10 3 * * *}")
     @SchedulerLock(name = "session-cleanup")
     public void run() {
-        try (var ignored = JobLogContext.open("session-cleanup")) {
+        jobs.run("session-cleanup", Duration.ofDays(1), () -> {
             int deleted = sessions.deleteEnded();
             log.atInfo().addKeyValue("sessionsDeleted", deleted).log("job completed");
-        }
+        });
     }
 }

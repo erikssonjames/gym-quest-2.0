@@ -4,11 +4,13 @@ A mobile app that turns gym training into a quest game. Spring Boot backend, Exp
 
 The project is built in sections. **Read `docs/roadmap.md` first**: it says which section is in progress
 and lists the open questions each section must settle before work starts. `docs/architecture.md`
-describes the system; `docs/decisions/` holds the reasoning.
+describes the system; `docs/decisions/` holds the reasoning; `docs/operations.md` is the runbook:
+what is watched in production, what each alert means, how to restore.
 
 ## Layout
 
 - `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
+  `backend/load/` holds the load check, a k6 script.
 - `mobile/` — Expo app (TypeScript, Expo Router, gluestack-ui on Uniwind, TanStack Query and Form).
 - `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
 - `docker-compose.yml` — local PostgreSQL on port 5433, Mailpit, which catches the emails the
@@ -25,6 +27,9 @@ Backend, from `backend/` (Docker must be running; tests start their own PostgreS
 ./gradlew bootRun                  # run on :8080 against docker compose (run `docker compose up -d` first)
 ./gradlew simulateProgression      # play made-up players through the XP rules and the level curve
 ```
+
+The load check runs with k6 against the built image, never against production:
+`docs/operations.md` has the commands.
 
 Mobile, from `mobile/` (use pnpm; add Expo packages with `pnpm expo install <name>`):
 
@@ -92,7 +97,20 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   app never computes one (`docs/decisions/0016`).
 - Schema changes are Flyway migrations and must work with app versions already installed on phones.
 - Every entry point sets the log keys in `com.gymquest.platform.LogKeys` that it knows: the HTTP filter
-  does it for requests, `JobLogContext` for jobs.
+  does it for requests, `JobRunner` for jobs.
+- A scheduled job runs its body through `platform.jobs.JobRunner.run(name, how often, body)`,
+  which logs a failure with the job's name and writes down how the run went. That row is what
+  the Operations screen and the alerts read.
+- `operations` is the one module that reads other modules' tables, and it only reads. A data
+  health check (`operations.checks.DataChecks`) is a query for rows that should not exist; it
+  reports and never repairs (`docs/decisions/0031`). No other module looks into another's tables.
+- A table that keeps rows about an account, without a foreign key to it, is listed in
+  `DataChecks.ACCOUNT_COLUMNS`, and its module erases those rows on `identity.AccountPurged`. A
+  test finds the columns in the schema and fails for one that is missing.
+- A line is logged at ERROR only when a person should look at it: each one is a report in
+  GlitchTip and an alert (`docs/decisions/0033`). A request that was refused is not an error.
+- The app talks to the crash reporter in one place, `mobile/src/lib/reporting.ts`. Only errors
+  are sent, with the account's id and nothing else about a person.
 - Errors leave the API as problem documents carrying `requestId`. The app shows that id to the user.
   A failure the app reacts to is thrown as `platform.ApiException` with a `code`.
 - A module reacts to another module's event in an `@ApplicationModuleListener` method. The event is
@@ -189,3 +207,20 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   phone and the backend's `PUSH_ENABLED` stays off. Neither exists yet.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
   older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.
+- In production health and metrics are on port 8081 (`MANAGEMENT_SERVER_PORT` in `k3s-config`),
+  which the ingress does not route: `/actuator/health` answers 404 from outside, and
+  `/api/v1/meta` is what to ask instead. Do not give `management.server.port` a default in
+  `application.yaml`: with the random ports of the tests it puts health on a port of its own for
+  every test. On the API's own port everything under `/actuator` but health and info needs an
+  admin's token.
+- A metric's label must not be called `job` or `instance`: Prometheus keeps those for the thing
+  it scrapes and renames yours. The jobs are labelled `job_name`.
+- A data health check only counts a gap that is an hour old, and only follows a workout from the
+  moment the later module's migration ran in that database. A test that wants a check to find
+  something makes the row old by hand, and `OperationsApiTests` makes the migrations a day old.
+- The alerts' rules, the backup CronJobs and GlitchTip are in `k3s-config` (`apps/gymquest2`,
+  `apps/glitchtip`, `infra/observability`), not in this repository. Alertmanager's routes are in
+  an encrypted Secret there, because it holds the address the mail goes to.
+- Under heavy load the first thing requests wait for is a database connection (ten,
+  `DATABASE_POOL_SIZE`). More of them is not the fix: the load check tried twenty, and the
+  processor and the memory limit were the next thing in the way (`docs/operations.md`).

@@ -5,6 +5,7 @@ import { appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { useMe } from '@/auth/api';
 import { formatCount } from '@/lib/format';
+import { reportingEnabled } from '@/lib/reporting';
 import { useSanctions } from '@/moderation/api';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
@@ -114,6 +115,13 @@ export default function ProfileScreen() {
               title="Players"
               subtitle="Sessions, trust and sanctions of one player"
             />
+            <Divider />
+            <ListRow
+              href="/admin/operations"
+              leading={<IconTile name="operations" tone="primary" />}
+              title="Operations"
+              subtitle="Data health, jobs and what is waiting"
+            />
           </Card>
         </Section>
       )}
@@ -168,6 +176,17 @@ export default function ProfileScreen() {
               leading={<IconTile name="video" />}
               title="Video upload trial"
               subtitle="Sends a video through the real pipeline"
+            />
+            <Divider />
+            <ListRow
+              href="/crash-trial"
+              leading={<IconTile name="error" />}
+              title="Crash trial"
+              subtitle={
+                reportingEnabled
+                  ? 'Fails on purpose, to see the report arrive'
+                  : 'Fails on purpose. Not reported: no DSN is set'
+              }
             />
           </Card>
         </Section>

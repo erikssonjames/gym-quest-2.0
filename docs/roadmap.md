@@ -20,8 +20,9 @@ Status values: `not started`, `in progress`, `done`.
 | 8 | PRs | Automatic personal PRs; global PR submissions with video, leaderboards | 3, 6 | done, except a run on a real phone (see below) |
 | 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | done, except push on a real phone (see below) |
 | 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | done, except a run on a real phone (see below) |
-| 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | not started |
+| 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | done, except a bucket for the backups and a build with source maps (see below) |
 | 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | not started |
+| 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | not started: see below |
 
 ## Section 1: where it stands
 
@@ -172,7 +173,7 @@ Left, or left out on purpose:
   paid later shows its XP in the lists without a moment; the level-up screen still comes.
 - **Ranks had names, no art.** Section 10 drew them.
 - **Nothing listens to `LevelReached` yet.** The feed and push notifications will (section 9).
-- **The ledger health check** (ledger sum equals the kept total) is still section 11's.
+- **The ledger health check** (ledger sum equals the kept total) came with section 11.
 
 ## Section 5: where it stands
 
@@ -445,6 +446,170 @@ Left, or left out on purpose:
 - **A rank reached comes with the level-up screen and a post, not with a push.**
 - **No art for the quest lines or for single quests.** A quest leads with what it counts.
 
+## Section 13: what it must do
+
+Every section so far was checked by whoever built it, one screen at a time, in the browser. Nobody
+has yet used the app from the first screen to the last as a player would. In this section James
+does, by hand, along a written script. The section is done when every flow has been walked through
+and what was found is written down; fixing what was found is work of its own.
+
+It delivers three things:
+
+- **The script.** Every flow a player, a reviewer or an admin can take through the app, each with
+  where it starts (which prepared player, which screen), the steps, and what must be seen at the
+  end. The areas below are the first inventory, taken from "where it stands" of every section; the
+  script is written against the screens as they are when the section starts, and a screen no flow
+  passes through is a finding.
+- **Prepared players.** Accounts that are already in the state a flow starts from, so that a
+  quest can be finished or a rank reached in one sitting instead of after weeks of training.
+- **A way to put them there, again.** Most of these states are used up by the flow they are for
+  (a rank is reached once) or go stale by themselves (today's quests are tomorrow's), so preparing
+  them has to be a command that can be run before every sitting, not a state made once.
+
+**The flows to cover**, by area:
+
+- **Account.** Sign up with the emailed code, a wrong and an expired code, choosing a username,
+  signing in, a wrong password, resetting the password, the profile, changing the password, the
+  signed-in devices and signing one of them out, signing out, deleting the account and coming back
+  within the grace period.
+- **The shell.** Every tab, in the light and the dark theme and with reduce motion on, and the app
+  opened without a connection.
+- **Training.** The catalog, making and changing a plan, a freestyle session and one from a plan,
+  a set of each kind (weight, bodyweight, hold), a set beyond the bounds, finishing, logging
+  without a connection and catching up, the history a page at a time, a session's screen, and
+  deleting a session.
+- **Progression.** The earned moment, a level reached, a rank reached, the skills and the ranks on
+  Progress, the day's limit, and a workout typed in afterwards.
+- **Integrity and standing.** A workout whose XP is held, what its screen says while it waits and
+  after it was paid or turned down, `Account standing`, the one appeal, and the screen a banned
+  account gets.
+- **Quests and badges.** Today's and the week's quests, finishing one, claiming it, claiming one
+  from a day that has ended, a journey step that brings the next, a badge tier, the streak, a
+  skill quest handed in with a video, accepted, and turned down and tried again, and a deleted
+  workout taking a claim with it.
+- **Records and leaderboards.** New records on a session, the personal records, the boards in
+  both divisions, choosing a division, handing in a video, a place on a board and its video, a
+  hand-in turned down, and a player who is left out.
+- **Social.** Finding a player, following a public account, asking a private one, accepting and
+  turning down a request, unfollowing, blocking, the feed with what posts itself, sharing a
+  session, taking a post off, reacting, commenting and removing a comment, reporting a post, a
+  comment and a player, the notifications and what each opens, and `Privacy and notifications`.
+- **Reviewing, as an admin.** The queue with one item of each of its five kinds (held XP, a skill
+  quest's video, a leaderboard's video, an appeal, a report), deciding each both ways, a player's
+  page, taking XP back, leaving a player out of leaderboards, a ban, and lifting each of them.
+- **Whatever sections 11 and 12 have added by then**: the operations screen and the crash screen,
+  the export of a player's data, the privacy policy.
+
+**The prepared players**, each named by the state it is in when a sitting starts. Several states
+can share one account where they do not get in each other's way:
+
+- an email address with no account, and an account that has no username yet;
+- a player who has never trained;
+- a player one set short of today's first quest, one with a finished quest not yet claimed, and
+  one with a finished quest from yesterday;
+- a player one workout short of the next level, and one a workout short of the next rank;
+- a player at the day's limit;
+- a player with a streak of several weeks that this week has not yet kept;
+- a player one workout short of a badge tier, and one with a journey step to claim;
+- a player with enough history for a baseline, so that one heavy set gets the workout held, and a
+  player with trust below 30;
+- a player with a best set good enough for a board and no video handed in, and boards that
+  already list several players in both divisions;
+- a player with a skill quest's video waiting, and one whose video was turned down;
+- a player with each sanction in place (XP taken back, left out of leaderboards, banned), and one
+  whose appeal is used up;
+- a private account, a public one with followers and posts, two players who follow each other,
+  and a list of notifications with one of every kind;
+- an account in its grace period after deletion;
+- a player with enough sessions to page through;
+- an admin, with a queue that holds one item of each kind.
+
+**What the game's own rules make hard.** The rules that hold everywhere are what stands between a
+script and a prepared player, and the plan has to say how each state is reached without breaking
+them:
+
+- **A total cannot be set.** XP is ledger rows, a level is worked out from them, quest progress is
+  counted from `quest_activity`, a record from `record_workout`, a baseline from assessed
+  workouts. A player "a workout short of a rank" is a player with the workouts behind it, in every
+  module that counts them.
+- **History cannot be sent in afterwards.** A workout pays in full only when it ended recently
+  with its sets minutes apart; typed in afterwards it pays half, after a week nothing, and one UTC
+  day pays 4,500 XP at most. A streak needs workouts in weeks that are over. None of this can be
+  made in a day through the API.
+- **Prepared state is shared.** A leaderboard and the feed are everybody's, so prepared players
+  show up for every other account in the same database.
+- **Prepared state must still be sound.** Section 11's health checks (the ledger's sum equals the
+  kept total, every record has its workout) must pass on a database that holds prepared players.
+
+**What this test cannot reach, as things stand:**
+
+- **Video against the real bucket.** Production has none (section 6). Locally the backend must
+  run from the container image, or with `ffprobe` and `ffmpeg` on the path.
+- **Push.** It needs the EAS project and credentials (section 9).
+- **The Google and Apple buttons.** They are not in the app (section 1).
+- **Everything "left: a run on a real phone"**, unless the test is run on one. Those lists, one
+  per section above, say what has never been seen outside the browser; a sitting on a phone
+  should take them into the script.
+
+## Section 11: where it stands
+
+Done, tested on the backend, checked in the browser in both themes, and running on the cluster:
+
+- **The service checks its own data** ([decision 31](decisions/0031-the-service-checks-its-own-data.md)).
+  Eleven data health checks, each a query for rows that should not exist: XP that does not add
+  up, a workout one module knows and the next never heard of, a reward never paid, a decision
+  that did not arrive, something left of an erased account. They run once an hour in a module of
+  their own, `operations`, which reads every table and repairs nothing.
+- **Every job writes down how it went.** All nine jobs run through one place, which logs a
+  failure with the job's name and keeps each job's last success and last failure. The full set:
+  the eight there were, and the data health checks.
+- **An Operations screen for admins** (`/admin/operations`, from Profile): the checks with what
+  each found, the jobs, the events still waiting between modules, the review queue, the size of
+  the database, and a button to run the checks now.
+- **Metrics and alerts.** The API serves its numbers to Prometheus on a port the ingress does not
+  route. Seventeen rules turn them into alerts, and Alertmanager, which had no receiver until
+  now, mails them through Resend, for every app on the cluster. A Grafana dashboard shows
+  traffic, response times, memory, the checks, the jobs and the backups.
+- **A backup every night, and a restore every week**
+  ([decision 32](decisions/0032-no-staging-a-restore-drill-instead.md)). The database is dumped
+  to a volume of its own, and on Sundays the newest dump is restored into a scratch PostgreSQL
+  and compared with what was dumped. Both ran on the cluster on the day they were built.
+- **Crash reports** ([decision 33](decisions/0033-crash-reports-go-to-glitchtip.md)). GlitchTip
+  runs on the cluster. The backend reports every line it logs at ERROR, the app every error
+  nothing caught, each with the ids that find the matching log lines. A screen that fails to draw
+  shows a plain screen with `Try again` and a reference.
+- **A load check** (`backend/load/training-day.js`, with k6): made-up players who sign up, log a
+  workout set by set and look at what it earned, against the built image under production's
+  memory limit. [operations.md](operations.md) has the numbers.
+- **A runbook**, [operations.md](operations.md): where to look, what each check and each alert
+  means and what to do, how to restore.
+
+Left, or left out on purpose:
+
+- **The backups are on the node's own disk.** They survive a dropped table, not the disk. The
+  job copies every dump to an S3 bucket once it has one: a private R2 bucket and four values in
+  the namespace's secrets ([operations.md](operations.md)). The same Cloudflare account that
+  sections 6 to 8 still need a bucket from for videos.
+- **Nobody has a login to GlitchTip yet.** One command on the server makes one, with a password
+  only its owner types ([operations.md](operations.md)). Until then reports arrive and are kept,
+  and GlitchTip mails nobody about a new one.
+- **No source maps.** A report from a release build of the app shows minified code until a build
+  uploads them. That belongs to the first EAS build, like push.
+- **A run on a real phone**, shared with the sections before. New here: the Sentry SDK's native
+  half, which no build has contained yet. In Expo Go and in the browser only JavaScript errors
+  are reported.
+- **No staging environment.** See decision 32, and section 12's beta rollout.
+- **Nothing outside the node watches the node.** Prometheus, Alertmanager and GlitchTip run on
+  it. When it is down, or its connection, nothing is sent.
+- **A check repairs nothing,** and the screen offers no way to. A finding is acted on with
+  `psql` and the runbook.
+- **The checks scan whole tables.** At today's size that takes milliseconds. One that outgrows
+  its thirty seconds reports itself as broken.
+- **The load check does not play videos, quests' claims or other players' feeds,** and it ran on
+  a developer machine, not on the node.
+- **Workouts from before integrity, quests or records existed** are left alone by the checks, as
+  they are by everything else.
+
 ## Notes that shape specific sections
 
 **4 — Levels.** RuneScape's curve, with the three constants taken from the rules:
@@ -497,6 +662,17 @@ rules and an entry in `mobile/src/ui/art/ranks.ts`; until an app with the entry 
 rank shows the plain shield. A test in the app compares the emblems with the ranks in
 `backend/src/test/resources/progression/rules.json`, so the two change together. The store
 listings (section 12) can take their pictures from `pnpm art`.
+
+**12 — What section 11 leaves it.** The privacy policy has two more things to say: crash
+reports (the error, the device's model and system, the account's id; kept 90 days on our own
+server, with no third party), and backups (the whole database, fourteen days on the server and
+thirty in the bucket, which is what "deleted" has to wait out: an erased account is still in the
+dumps taken before it was erased). The export of a player's data reads tables; the list of every
+table that keeps rows about an account is `ACCOUNT_COLUMNS` in
+`operations.checks.DataChecks`, which a test keeps honest. The check
+`erased-accounts-forgotten` is the proof that deletion reached every module. Before the beta:
+the bucket for backups, a login for GlitchTip with its email switched on, source maps with the
+first build, and the staging question again.
 
 **9 — Feed.** Read-time fan-out (query by followed ids, cursor paging) is enough at this scale. The
 event model allows write-time fan-out later.
@@ -552,7 +728,23 @@ event model allows write-time fan-out later.
   ring of its tiers; a quest leads with what it counts, in an icon of GymQuest's own where no
   icon set has one
   ([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)).
-- **11** — Whether a staging environment on the single-node cluster is worth its resources. Crash
-  reporting for the app (Sentry or self-hosted GlitchTip). Log aggregation is settled: the cluster
-  already runs Loki + Grafana, and the backend's JSON logs can be filtered there by the log keys.
+- **11** — Settled. No staging environment: the node has the room, but before release
+  production is where a section is proven, and a weekly restore of the nightly backup gives what
+  staging would be wanted for
+  ([decision 32](decisions/0032-no-staging-a-restore-drill-instead.md)). Crash reports go to a
+  self-hosted GlitchTip through Sentry's SDKs, so no third party holds them
+  ([decision 33](decisions/0033-crash-reports-go-to-glitchtip.md)). The data health checks live
+  in one module that reads every table and repairs nothing
+  ([decision 31](decisions/0031-the-service-checks-its-own-data.md)). Logs were settled before:
+  Loki and Grafana on the cluster, filtered by the log keys.
 - **12** — Minimum age. Whether bodyweight is collected (health-adjacent data under GDPR).
+- **13** — How a prepared player is made: by a seeder that writes the rows of every module with
+  dates in the past, by sending workouts through the API and a way to move the clock, or by a
+  ledger source of its own for test XP. Nothing seeds data today; the tests make their players
+  through the API, which is bound by the day's limit and the late rules. Where the test runs: a
+  local stack, production (which holds only test data until the release), or a staging
+  environment, which is section 11's question too. On what: the browser, or a development build
+  on a phone, which would also settle the runs on a real phone that every section left open.
+  Whether the seeding is kept out of a production build, and how. Where the script lives and where
+  findings go (a file in `docs/`, or issues). Whether it runs before section 12, so that what it
+  finds is fixed before the beta rollout, or once more after it.

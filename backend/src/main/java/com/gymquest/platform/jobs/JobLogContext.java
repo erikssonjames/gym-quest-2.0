@@ -5,8 +5,9 @@ import java.util.UUID;
 import org.slf4j.MDC;
 
 /**
- * Tags the log lines of one job run with the job's name and a run id.
- * Use in try-with-resources around the body of a scheduled method.
+ * Tags the log lines of one job run with the job's name and a run id. {@link JobRunner} does this
+ * for a scheduled job; use it directly, in try-with-resources, only around work on a schedule
+ * that is not a job of its own.
  */
 public final class JobLogContext implements AutoCloseable {
 

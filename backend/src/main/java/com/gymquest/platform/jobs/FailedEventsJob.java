@@ -2,6 +2,7 @@ package com.gymquest.platform.jobs;
 
 import com.gymquest.platform.GymQuestProperties;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
@@ -29,8 +30,10 @@ public class FailedEventsJob {
     private final FailedEventPublications publications;
     private final GymQuestProperties.Events settings;
     private final Clock clock;
+    private final JobRunner jobs;
 
-    FailedEventsJob(FailedEventPublications publications, GymQuestProperties properties, Clock clock) {
+    FailedEventsJob(FailedEventPublications publications, GymQuestProperties properties, Clock clock, JobRunner jobs) {
+        this.jobs = jobs;
         this.publications = publications;
         this.settings = properties.events();
         this.clock = clock;
@@ -39,12 +42,12 @@ public class FailedEventsJob {
     @Scheduled(fixedDelayString = "${gymquest.jobs.failed-events-delay:PT1M}")
     @SchedulerLock(name = "failed-events")
     public void run() {
-        try (var ignored = JobLogContext.open("failed-events")) {
+        jobs.run("failed-events", Duration.ofMinutes(1), () -> {
             Instant oldest = clock.instant().minus(settings.giveUpAfter());
             publications.resubmit(ResubmissionOptions.defaults()
                     .withMinAge(settings.retryAfter())
                     .withFilter(publication -> publication.getPublicationDate().isAfter(oldest)));
             log.debug("job completed");
-        }
+        });
     }
 }

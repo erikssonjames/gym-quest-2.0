@@ -8,12 +8,14 @@ feel rewarding, the way progress in a game does.
 
 ## Status
 
-Accounts, the exercise catalog, workout logging, progression and the checks behind it are in place:
-you can sign up, plan and log workouts offline, and earn XP for them in four skills, with levels
-and ranks. Unlikely numbers wait for a reviewer, who can also sanction an account; a player can
-appeal. The pipeline for videos of lifts is built and waits for the features that ask for one.
-Quests, badges, records and the social side are still to come. [docs/roadmap.md](docs/roadmap.md) lists
-the sections that follow and [docs/architecture.md](docs/architecture.md) describes how it fits together.
+Eleven of the twelve sections of the roadmap are built: accounts, the exercise catalog, workout
+logging that works offline, XP in four skills with levels and ranks, the checks that keep it
+honest and the reviewers behind them, quests and badges, personal records and leaderboards with
+a video as proof, following, a feed and notifications, the game's own art, and what it takes to
+run it: health checks on its own data, alerts, backups and crash reports. What is left before a
+release is section 12: the privacy policy, the store listings and a beta. Nothing has run on a
+real phone yet. [docs/roadmap.md](docs/roadmap.md) says where each section stands and
+[docs/architecture.md](docs/architecture.md) describes how it fits together.
 
 ## Run it locally
 
@@ -52,10 +54,14 @@ The backend runs on the home k3s cluster at <https://gymquest-api.jameseriksson.
   `infra/SECRETS.md` in that repo. Besides the database password the backend needs `AUTH_TOKEN_SECRET`
   (it does not start without it) and the SMTP settings for email; `application.yaml` lists them all.
 - **Videos** go to a Cloudflare R2 bucket (`MEDIA_S3_ENDPOINT`, `MEDIA_S3_BUCKET`,
-  `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY`). It is not set up yet; nothing a player can reach
-  uploads one so far.
+  `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY`). It is not set up yet, so handing in a video for
+  a skill quest or a leaderboard ends in an error in production.
 - **Logs.** `kubectl -n gymquest2 logs deploy/gymquest-api`, or Grafana (Loki) on the cluster. Lines are
   JSON, so filter on `requestId`, `clientSessionId`, `userId` or `sessionId`.
+- **Watching it.** The database is dumped every night and the dump restored every week, alerts
+  come by email, crash reports go to GlitchTip on the cluster, and admins have an Operations
+  screen in the app. [docs/operations.md](docs/operations.md) is the runbook: what each alert
+  means, how to restore, how to run the load check.
 
 ## Checks
 

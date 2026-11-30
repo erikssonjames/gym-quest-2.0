@@ -4,3 +4,5 @@ nodeLinker: hoisted
 # @parcel/watcher ships prebuilt binaries, so its install script is not needed.
 allowBuilds:
   '@parcel/watcher': false
+  # The binary comes with the package for the platform it is installed on, without the script.
+  '@sentry/cli': false

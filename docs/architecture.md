@@ -15,6 +15,9 @@ The reasoning behind each choice is in [decisions/](decisions/). This page descr
 ```
 
 One backend deployable, one database, one object store. Media never travels through the API.
+Beside it on the cluster: Prometheus, Alertmanager, Grafana and Loki, which every app there
+shares, a nightly backup of the database, and GlitchTip for crash reports
+([operations.md](operations.md)).
 
 ## Repository
 
@@ -22,11 +25,13 @@ One backend deployable, one database, one object store. Media never travels thro
 backend/      Spring Boot API (Gradle, Java 25)
 mobile/       Expo React Native app (TypeScript)
 docs/         this folder
-deploy/       reference k8s manifests (the live ones are in erikssonjames/k3s-config)
 .github/      CI workflows
 api/          openapi.json, the API contract generated from the backend
 docker-compose.yml   local PostgreSQL, Mailpit to catch email, S3Mock in place of R2
 ```
+
+The manifests the cluster runs are not here: they are in `erikssonjames/k3s-config`
+(`apps/gymquest2`, `apps/glitchtip`, `infra/observability`).
 
 ## Backend
 
@@ -46,6 +51,7 @@ in a test that modules only touch each other's public API.
 | `records` | The best set of every exercise of every workout, personal records worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
 | `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
+| `operations` | How the service itself is doing: the data health checks, how the jobs last fared, the numbers the alerts are made of. Reads every module's tables and writes to none of them |
 
 Modules communicate through domain events stored in the Modulith event publication registry, which
 acts as a transactional outbox in Postgres ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
@@ -167,9 +173,9 @@ it and issues its own tokens.
   minutes, because a phone with poor reception can lose the reply and has only the old token to retry
   with. An old token arriving later than that means it was copied, and ends the session.
 - **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
-  `/api/v1/admin/**` also needs the `ADMIN` role. A module keeps its admin endpoints itself
-  (`/api/v1/admin/users`, `/api/v1/admin/integrity`, `/api/v1/admin/reviews`,
-  `/api/v1/admin/sanctions`). Other players are under `/api/v1/players`, `/api/v1/feed` and
+  `/api/v1/admin/**` also needs the `ADMIN` role, and so does the rest of `/actuator`. A module
+  keeps its admin endpoints itself (`/api/v1/admin/users`, `/api/v1/admin/integrity`,
+  `/api/v1/admin/reviews`, `/api/v1/admin/sanctions`, `/api/v1/admin/operations`). Other players are under `/api/v1/players`, `/api/v1/feed` and
   `/api/v1/social`, and are not under `/api/v1/me` on purpose: a banned account reaches none of
   them. The first admins are the accounts whose address is in
   `ADMIN_EMAILS`; after that admins grant the role.
@@ -194,13 +200,30 @@ that were started and never finished), the retry of failed events, the check of 
 (every few seconds, for the ones whose check did not run when the upload ended), video
 clean-up (hourly: uploads that were given up, videos nothing was made of, rejected ones that were
 kept long enough), and push receipts (every five minutes: asks Expo what became of the pushes
-sent a quarter of an hour ago, and forgets phones that are gone). Quests need none: a day's quests are drawn when the day is first asked about,
+sent a quarter of an hour ago, and forgets phones that are gone). The data health checks run every hour, and a heartbeat every five minutes says that the scheduler is alive. Quests need none: a day's quests are drawn when the day is first asked about,
 and the streak is counted from the workouts
 ([decision 25](decisions/0025-the-streak-counts-weeks-in-the-players-own-time.md)). Records need none either:
-nothing about a record is stored that a job would have to keep right. Planned: data health checks
-(ledger sum equals kept total, record rows match the workouts they are from, feed items point at
-live entities, stuck outbox events). Health checks report and alert; they never repair data on
-their own.
+nothing about a record is stored that a job would have to keep right.
+
+Every job runs its body through `platform.jobs.JobRunner`, which tags the log lines, catches and
+logs a failure, and writes down in `job_run` how the run went. A job that fails, or that has
+stopped running, shows on the admin's Operations screen and in an alert.
+
+### The service checks its own data
+
+Once an hour the job `data-health` runs the data health checks
+([decision 31](decisions/0031-the-service-checks-its-own-data.md)). A check is a query for rows
+that should not exist, and most of them look for the gap a lost event leaves between two
+modules: a finished workout integrity never assessed, an assessed one the ledger, quests or
+records never heard of, a claimed quest that was never paid, a decision that did not reach the
+module that asked, something left of an erased account. Two are about one module's own books:
+the ledger adds up to the totals kept next to it, and no event has outlived its day in the
+outbox.
+
+They live in `operations`, the one module that reads the tables of all the others, because a
+gap between two modules can only be seen from outside both. It writes to none of them. A finding
+is kept with its first few rows as sentences, shown, counted in a metric and alerted on. It is
+never repaired by the service: a person decides.
 
 ### API
 
@@ -235,7 +258,8 @@ gluestack-ui in `mobile/src/ui`, and game components on top (level card, quest c
 are Tailwind CSS 4, turned into styles by Uniwind. The app follows the device's light or dark setting.
 Icons are Lucide, drawn with `react-native-svg` and named by meaning. [design-system.md](design-system.md)
 maps the design system to the code. Admin screens are part of the app, gated by role: the review
-queue (`/admin/reviews`) and a player's page (`/admin/player/[id]`).
+queue (`/admin/reviews`), a player's page (`/admin/player/[id]`) and how the service itself is
+doing (`/admin/operations`).
 
 Moderation is the backend's too (`src/moderation`). A player reads the sanctions on their account
 and appeals under `Account standing`, which Profile only shows to somebody who has one. A banned
@@ -303,6 +327,23 @@ Logs are JSON. Every line written while handling a request carries:
 
 The response echoes `X-Request-Id`, and the app tags its own error reports with the same ids, so one
 person's session can be followed across phone and server.
+
+**Errors** are reported to GlitchTip on the cluster, through Sentry's SDKs
+([decision 33](decisions/0033-crash-reports-go-to-glitchtip.md)). In the backend every line
+logged at ERROR is a report, with the log keys as tags. In the app an error nothing caught
+reports itself, and a screen that fails to draw is caught by the router's error boundary
+(`src/app/_layout.tsx`), which reports it and shows `CrashScreen` with the id of this launch.
+`src/lib/reporting.ts` is the one place the app talks to the SDK. Only errors are sent, and
+nothing at all without `SENTRY_DSN` or `EXPO_PUBLIC_SENTRY_DSN`.
+
+**Metrics** are served at `/actuator/prometheus`: what Spring Boot measures (requests by
+endpoint and status, the JVM, the connection pool) and the service's own numbers
+(`operations.status.OperationsMetrics`: findings per data check, each job's last success,
+unhandled events by age, the review queue, the database's size). In production health and
+metrics are on a port of their own (`MANAGEMENT_SERVER_PORT`) that the ingress does not route,
+and only there are the metrics given out without a token. Prometheus reads them, its rules make
+the alerts, and Alertmanager mails them. [operations.md](operations.md) lists every alert and
+what to do about it.
 
 ## Versioning and deployment
 
