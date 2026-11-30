@@ -24,5 +24,8 @@ public final class LogKeys {
     public static final String JOB_NAME = "jobName";
     public static final String JOB_RUN_ID = "jobRunId";
 
+    /** The data health check a line is about. */
+    public static final String CHECK_NAME = "checkName";
+
     private LogKeys() {}
 }

@@ -1,6 +1,7 @@
 package com.gymquest.media.video;
 
-import com.gymquest.platform.jobs.JobLogContext;
+import com.gymquest.platform.jobs.JobRunner;
+import java.time.Duration;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,8 +21,10 @@ class VideoJobs {
 
     private final VideoChecks checks;
     private final Videos videos;
+    private final JobRunner jobs;
 
-    VideoJobs(VideoChecks checks, Videos videos) {
+    VideoJobs(VideoChecks checks, Videos videos, JobRunner jobs) {
+        this.jobs = jobs;
         this.checks = checks;
         this.videos = videos;
     }
@@ -29,20 +32,20 @@ class VideoJobs {
     @Scheduled(fixedDelayString = "${gymquest.media.jobs.video-check-delay:PT15S}")
     @SchedulerLock(name = "video-check")
     public void check() {
-        try (var ignored = JobLogContext.open("video-check")) {
+        jobs.run("video-check", Duration.ofSeconds(15), () -> {
             int checked = checks.checkWaiting();
             if (checked > 0) {
                 log.atInfo().addKeyValue("videosChecked", checked).log("job completed");
             }
-        }
+        });
     }
 
     @Scheduled(cron = "${gymquest.media.jobs.video-cleanup-cron:0 10 * * * *}")
     @SchedulerLock(name = "video-cleanup")
     public void cleanUp() {
-        try (var ignored = JobLogContext.open("video-cleanup")) {
+        jobs.run("video-cleanup", Duration.ofHours(1), () -> {
             int removed = videos.removeDue();
             log.atInfo().addKeyValue("videosRemoved", removed).log("job completed");
-        }
+        });
     }
 }

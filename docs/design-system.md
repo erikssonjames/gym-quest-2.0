@@ -65,6 +65,15 @@ and bars `rounded-full`. Buttons and inputs are `h-13` (52px); list rows are at 
 - What cannot be used yet is disabled or left out. No placeholder or "coming soon" text.
 - Check a new screen in both themes.
 
+Added for operations, not (yet) in the design system artifact: the icons `operations`, `job`,
+`events` and `database`, and `CrashScreen` (`crash-screen.tsx`), which the router shows in place
+of the whole app when a screen failed to draw. It is neutral like every error that is not the
+person's own doing, stands without anything the app sets up around its screens, and offers one
+thing, `Try again`, with the id of this launch as the reference. On the admin's Operations
+screen a check or a job that is well has a `success` tile, and one that needs a look a `danger`
+one: there `danger` is the reading of an instrument, not an action. The connected pieces are in
+`mobile/src/operations`: `labels.ts` turns what the API sends into the lines the rows show.
+
 ## Game components
 
 | Design system | In the code |

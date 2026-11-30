@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the service itself is doing
+         * @description What the data health checks found when they last ran, how every scheduled job last fared, the events between modules that are still unhandled, and the size of the review queue and of the database. Nothing here is repaired by the service: a finding is for a person to look at.
+         */
+        get: operations["getOperations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/operations/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the data health checks now
+         * @description Runs every check, which otherwise happens once an hour, and answers with how the service is doing afterwards. It reads a lot and changes nothing but what the checks found.
+         */
+        post: operations["runDataChecks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -1534,6 +1574,37 @@ export interface components {
             email: string;
             password: string;
         };
+        /** @description A data health check: a search for rows that should not exist, run once an hour. */
+        DataCheck: {
+            /**
+             * Format: date-time
+             * @description When it last ran. Missing when it never has.
+             */
+            checkedAt?: string;
+            /** @description Why it could not run, as a sentence. Only with ERROR. */
+            error?: string;
+            /** @description The first few of them, each a sentence to show as it is. */
+            examples: string[];
+            /**
+             * Format: date-time
+             * @description Since when it has found something. Missing while it finds nothing.
+             */
+            failingSince?: string;
+            /** @description What is true while the check finds nothing, as a sentence to show as it is. */
+            holds: string;
+            /** @description Names the check, also in the logs and the alerts. */
+            name: string;
+            /**
+             * @description OK: it ran and found nothing. FAILING: it found rows that should not exist. ERROR: it could not run; `violations` and `examples` are then those of its last run that worked. NOT_RUN: it has not run yet.
+             * @enum {string}
+             */
+            status: "OK" | "FAILING" | "ERROR" | "NOT_RUN";
+            /**
+             * Format: int64
+             * @description How many rows it found.
+             */
+            violations: number;
+        };
         DivisionRequest: {
             /** @enum {string} */
             division: "OPEN" | "WOMEN";
@@ -1616,6 +1687,39 @@ export interface components {
              * @description The workout whose XP is taken back. Needed for XP_REVERSAL, and only for that.
              */
             workoutId?: string;
+        };
+        /** @description How a scheduled job last fared. */
+        JobRun: {
+            /**
+             * Format: int64
+             * @description How often it is meant to run, in seconds.
+             */
+            expectedEverySeconds: number;
+            /**
+             * Format: int64
+             * @description How long its last run took, in milliseconds.
+             */
+            lastDurationMs: number;
+            /** @description What the last failure was. */
+            lastError?: string;
+            /**
+             * Format: date-time
+             * @description When it last failed, also after it has recovered. Missing when it never has.
+             */
+            lastFailedAt?: string;
+            /** Format: date-time */
+            lastStartedAt: string;
+            /**
+             * Format: date-time
+             * @description Missing when it has never succeeded.
+             */
+            lastSucceededAt?: string;
+            name: string;
+            /**
+             * @description OK. FAILING: its last run failed. OVERDUE: it has not succeeded for more than twice its interval, so it fails every time or no longer runs.
+             * @enum {string}
+             */
+            state: "OK" | "FAILING" | "OVERDUE";
         };
         /** @description One leaderboard in one division. */
         Leaderboard: {
@@ -1797,6 +1901,32 @@ export interface components {
             reviews: boolean;
             /** @description A badge tier was reached. */
             rewards: boolean;
+        };
+        /** @description How the service itself is doing. */
+        Operations: {
+            /**
+             * Format: int64
+             * @description How many accounts exist.
+             */
+            accounts: number;
+            /**
+             * Format: date-time
+             * @description When this was put together.
+             */
+            at: string;
+            /** @description The data health checks, in a fixed order. */
+            checks: components["schemas"]["DataCheck"][];
+            /**
+             * Format: int64
+             * @description The size of the database, in bytes.
+             */
+            databaseBytes: number;
+            events: components["schemas"]["UnhandledEvents"];
+            /** @description True when no check finds anything or failed to run, no job fails or is overdue, and no event is late or abandoned. */
+            healthy: boolean;
+            /** @description The scheduled jobs that have run at least once, by name. */
+            jobs: components["schemas"]["JobRun"][];
+            reviews: components["schemas"]["ReviewQueueSize"];
         };
         PasswordResetConfirmRequest: {
             code: string;
@@ -2278,6 +2408,18 @@ export interface components {
             /** @description Why. For an appeal this is the answer the player reads; otherwise it is for whoever looks at the review later. */
             note?: string;
         };
+        ReviewQueueSize: {
+            /**
+             * Format: date-time
+             * @description Since when the one that has waited longest waits. Missing when none does.
+             */
+            oldestOpenedAt?: string;
+            /**
+             * Format: int64
+             * @description How many things wait for a reviewer.
+             */
+            open: number;
+        };
         /** @description Something a reviewer did about a player, and what became of it. */
         Sanction: {
             /** @description The player's appeal. Missing while they have not appealed. */
@@ -2422,6 +2564,29 @@ export interface components {
              * @description A workout of the player's that counts. Its best set of the board's exercise is what is handed in.
              */
             workoutId: string;
+        };
+        /** @description Events one module published for another that no listener has finished handling. */
+        UnhandledEvents: {
+            /**
+             * Format: int64
+             * @description Unhandled for more than a day and no longer retried. Somebody has to look.
+             */
+            abandoned: number;
+            /**
+             * Format: int64
+             * @description Unhandled for more than an hour, and still retried.
+             */
+            late: number;
+            /**
+             * Format: date-time
+             * @description When the oldest of them was published. Missing when there is none.
+             */
+            oldestPublishedAt?: string;
+            /**
+             * Format: int64
+             * @description Published within the last hour: on their way, or being retried.
+             */
+            waiting: number;
         };
         UnreadNotifications: {
             /** Format: int64 */
@@ -2684,6 +2849,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerRecord"];
+                };
+            };
+        };
+    };
+    getOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Operations"];
+                };
+            };
+        };
+    };
+    runDataChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Operations"];
                 };
             };
         };

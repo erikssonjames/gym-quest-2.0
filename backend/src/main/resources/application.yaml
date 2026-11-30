@@ -8,6 +8,12 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/gymquest}
     username: ${DATABASE_USERNAME:gymquest}
     password: ${DATABASE_PASSWORD:gymquest}
+    hikari:
+      # How many database connections the service keeps. A request holds one for about fifteen
+      # milliseconds, so ten are far more than everyday use needs. The load check tried twenty at
+      # 300 players at once: a little more got through, each connection was held twice as long,
+      # and the service used 110 MB more memory (docs/operations.md). So it stays at ten.
+      maximum-pool-size: ${DATABASE_POOL_SIZE:10}
   jpa:
     # Flyway owns the schema. Hibernate only checks that the entities still match it.
     hibernate:
@@ -37,11 +43,22 @@ spring:
 server:
   port: ${PORT:8080}
 
+# Health, info and the metrics are served on the API's port unless MANAGEMENT_SERVER_PORT names
+# another. Production does: a port of its own that the ingress does not route, and only there are
+# the metrics given out without a token (identity.session.SecurityConfig).
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: gymquest-api
+    distribution:
+      # Response times are counted in these steps, which is what "95% of requests" is worked out
+      # from. A few steps, because every one is a series per endpoint and status.
+      slo:
+        "[http.server.requests]": 25ms,50ms,100ms,200ms,400ms,800ms,1500ms,3s
   endpoint:
     health:
       probes:
@@ -63,6 +80,20 @@ logging:
       service:
         version: "@version@+@commit@"
         environment: ${APP_ENV:local}
+
+# Error reports. Every line logged at ERROR (an exception no handler expected, a job that failed)
+# goes to GlitchTip on the cluster, which speaks Sentry's protocol, with the log keys as tags so
+# that a report leads to the request's lines in Loki. Empty SENTRY_DSN: nothing is sent. Only
+# errors are reported: no tracing, no profiling, no logs, no request bodies, no IP addresses.
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENV:local}
+  release: "gymquest-api@@version@+@commit@"
+  send-default-pii: false
+  context-tags: requestId,clientSessionId,sessionId,userId,appVersion,platform,jobName,jobRunId,checkName
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
 
 springdoc:
   writer-with-order-by-keys: true
@@ -160,6 +191,15 @@ gymquest:
       receipts-kept: 24h
       # The phones of one player that are pushed to: the ones heard from last.
       devices-per-player: 10
+  operations:
+    # How long the modules get to follow an event before a gap between them counts as one: a
+    # workout that integrity has not assessed after this long was not merely slow. A failed
+    # listener is retried every minute, so anything still missing by then is worth a look.
+    settle-after: 1h
+    # A data health check that takes longer than this is stopped and reported as not having run.
+    check-timeout: 30s
+    # How many of the rows a check found are kept, as sentences to read.
+    examples-kept: 5
   training:
     # A workout that was started but never finished, and not heard from for this long, is removed.
     # The phone still has its own copy and sends it again if the player picks it back up.

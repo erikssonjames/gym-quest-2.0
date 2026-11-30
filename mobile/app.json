@@ -42,6 +42,15 @@
       "expo-secure-store",
       "expo-video",
       [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://glitchtip.jameseriksson.com/",
+          "organization": "gymquest",
+          "project": "gymquest-app",
+          "disableAutoUpload": true
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#D0450B",

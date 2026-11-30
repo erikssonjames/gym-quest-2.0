@@ -23,11 +23,14 @@ val shedlockVersion = "7.12.0"
 val springdocVersion = "3.2.1"
 val awsSdkVersion = "2.59.11"
 val s3MockVersion = "5.2.3"
+val sentryVersion = "8.66.0"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    // Metrics in the format Prometheus reads, at /actuator/prometheus.
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
@@ -46,6 +49,11 @@ dependencies {
         // The service uses the blocking client only.
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
+    // Error reports to GlitchTip, which speaks Sentry's protocol. Every line logged at ERROR becomes
+    // one, with the log keys as tags. Nothing is sent while SENTRY_DSN is empty.
+    implementation(platform("io.sentry:sentry-bom:$sentryVersion"))
+    implementation("io.sentry:sentry-spring-boot-4")
+    implementation("io.sentry:sentry-logback")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

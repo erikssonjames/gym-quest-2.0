@@ -1,5 +1,12 @@
 # Settings for integration tests (profile "test", switched on by @ApiIntegrationTest).
 gymquest:
+  operations:
+    jobs:
+      # Tests run the data health checks themselves: some tests take a table away for a moment.
+      data-health-cron: "-"
+      # A test reads a number from the metrics right after causing it.
+      metrics-initial-delay: 1s
+      metrics-delay: 2s
   events:
     # A failed event is retried the next time the job runs, so a test does not have to wait.
     retry-after: 0s

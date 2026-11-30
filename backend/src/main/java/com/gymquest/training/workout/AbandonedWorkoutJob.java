@@ -1,6 +1,7 @@
 package com.gymquest.training.workout;
 
-import com.gymquest.platform.jobs.JobLogContext;
+import com.gymquest.platform.jobs.JobRunner;
+import java.time.Duration;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,17 +15,19 @@ class AbandonedWorkoutJob {
     private static final Logger log = LoggerFactory.getLogger(AbandonedWorkoutJob.class);
 
     private final WorkoutService workouts;
+    private final JobRunner jobs;
 
-    AbandonedWorkoutJob(WorkoutService workouts) {
+    AbandonedWorkoutJob(WorkoutService workouts, JobRunner jobs) {
+        this.jobs = jobs;
         this.workouts = workouts;
     }
 
     @Scheduled(cron = "${gymquest.training.jobs.abandoned-workout-cron:0 40 3 * * *}")
     @SchedulerLock(name = "abandoned-workout-cleanup")
     public void run() {
-        try (var ignored = JobLogContext.open("abandoned-workout-cleanup")) {
+        jobs.run("abandoned-workout-cleanup", Duration.ofDays(1), () -> {
             int removed = workouts.removeAbandoned();
             log.atInfo().addKeyValue("workoutsRemoved", removed).log("job completed");
-        }
+        });
     }
 }

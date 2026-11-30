@@ -1,0 +1,278 @@
+# Operations
+
+How GymQuest is watched in production, what each alert means, and what to do when something is
+wrong. The reasoning is in decisions [31](decisions/0031-the-service-checks-its-own-data.md),
+[32](decisions/0032-no-staging-a-restore-drill-instead.md) and
+[33](decisions/0033-crash-reports-go-to-glitchtip.md). The cluster itself is described in
+`erikssonjames/k3s-config`; this app is `apps/gymquest2` there, and GlitchTip `apps/glitchtip`.
+
+## Where to look
+
+| What | Where |
+|---|---|
+| Is the data in order, did the jobs run, is anything waiting | The app: Profile, Admin, **Operations** (`/admin/operations`). The same as JSON: `GET /api/v1/admin/operations` |
+| An alert | Your inbox. Alertmanager mails every `warning` and `critical` alert of the cluster |
+| Traffic, response times, memory, backups | Grafana, dashboard **GymQuest** (`https://grafana.jameseriksson.com`) |
+| The exception behind an error | GlitchTip, `https://glitchtip.jameseriksson.com`, projects `gymquest-api` and `gymquest-app` |
+| The log lines of one request or one launch of the app | Grafana, Explore, Loki: `{namespace="gymquest2"} \| json \| requestId="..."`, or `clientSessionId`, `userId`, `jobName` |
+| The deployed build | `https://gymquest-api.jameseriksson.com/api/v1/meta` |
+
+Health and metrics are on port 8081 inside the cluster (`MANAGEMENT_SERVER_PORT`), which the
+ingress does not route: `/actuator/health` is not reachable from outside, on purpose.
+
+## The data health checks
+
+Eleven checks, each a query for rows that should not exist, run once an hour (the job
+`data-health`) and on demand with `Run the checks now`. A check that finds something shows its
+first five findings as sentences. **Nothing is repaired automatically.**
+
+| Check | What it means when it finds something | What to do |
+|---|---|---|
+| `events-handled` | An event between modules was not handled within a day and is no longer retried. What it was about did not happen: a workout not paid, an account not erased somewhere | Read the listener's error in GlitchTip or in Loki (`jobName="failed-events"`, or the listener's class). Fix the cause, then hand the event in again: set its `publication_date` to now in `event_publication`, and `FailedEventsJob` retries it within a minute |
+| `ledger-adds-up` | A player's kept XP total differs from the sum of their ledger rows. This should be impossible: both change in one transaction | Do not edit the total. Find what wrote to `player_progress` or `skill_progress` outside `Ledger`. The ledger is the truth; the total is corrected to it by hand once the cause is known |
+| `workouts-assessed` | A finished workout has no assessment after an hour: integrity never heard `WorkoutFinished` | Look for the event in `event_publication` (see `events-handled`). If it is gone, the workout can be deleted by its player and logged again, or the event published again by hand |
+| `workouts-settled` | An assessed workout is missing from the ledger, from quests or from records | As above, for `WorkoutAssessed` and the module named in the finding |
+| `deleted-workouts-forgotten` | A workout is gone and a module still counts it: `WorkoutDeleted` did not arrive there | As above, for `WorkoutDeleted` |
+| `rewards-paid` | A claimed quest or a badge tier has no ledger row, or a withdrawn one was never taken back | As above, for `RewardEarned` or `RewardWithdrawn` and progression |
+| `reviews-asked-and-answered` | Something waits for a reviewer and is not in the queue, or a decision did not reach the module that asked | As above, for `ReviewRequested` or `ReviewDecided` |
+| `leaderboard-places-rest-on-workouts` | An accepted leaderboard video names a workout records do not know | Should be impossible. The place is not shown (a ranking only lists workouts that count); find how the row went |
+| `erased-accounts-forgotten` | A module still has rows of an account that no longer exists: `AccountPurged` did not arrive there. **This is personal data that should be gone** | As above, for `AccountPurged` and the table named. Treat it as urgent |
+| `videos-move-on` | A video has waited more than an hour for its check, or is kept hours past its time | Look at the jobs `video-check` and `video-cleanup` on the Operations screen, and at whether the object store answers |
+| `push-receipts-asked` | Expo was not asked what became of a push within a day | Look at the job `push-receipts` |
+
+A check with the status `ERROR` could not run: it took longer than thirty seconds, or a
+migration changed a column it reads. Until it runs again nothing watches what it watched.
+
+To see every row a check finds, not only the first five, run its query from
+`backend/src/main/java/com/gymquest/operations/checks/DataChecks.java` in `psql`, replacing
+`:settled` with `now() - interval '1 hour'`.
+
+## The jobs
+
+Every job writes down how its last run went (`job_run`). The Operations screen lists them.
+
+| Job | How often | Does |
+|---|---|---|
+| `heartbeat` | 5 minutes | Nothing. While it runs, the scheduler is alive |
+| `failed-events` | 1 minute | Hands events whose listener failed to it again, for a day |
+| `data-health` | 1 hour | Runs the data health checks |
+| `video-check` | 15 seconds | Checks uploaded videos whose check did not run |
+| `video-cleanup` | 1 hour | Removes videos whose time is up |
+| `push-receipts` | 5 minutes | Asks Expo what became of the pushes it took |
+| `session-cleanup` | daily, 03:10 UTC | Removes ended sign-in sessions |
+| `account-cleanup` | daily, 03:20 UTC | Erases accounts whose grace period is over, and expired email codes |
+| `abandoned-workout-cleanup` | daily, 03:40 UTC | Removes workouts that were started and never finished |
+
+Outside the service, as CronJobs in the namespace: `postgres-backup` (02:30 Stockholm time,
+nightly) and `restore-drill` (Sunday 04:30).
+
+## The alerts
+
+Rules: `apps/gymquest2/monitoring.yaml` in `k3s-config`. Mail: `infra/observability` there. A
+group of alerts is mailed a minute after it starts, once a day while it lasts, and when it ends.
+
+| Alert | Severity | Means |
+|---|---|---|
+| `GymQuestApiDown` | critical | Prometheus has not reached the API for five minutes. `kubectl -n gymquest2 get pods`, then the pod's log |
+| `PublicEndpointDown` (cluster-wide) | critical | The API does not answer from outside. If the pod is well, it is the tunnel, Traefik or the certificate |
+| `GymQuestEventsAbandoned` | critical | See `events-handled` above |
+| `GymQuestBackupMissing` | critical | No backup succeeded for 26 hours. `kubectl -n gymquest2 get jobs`, then `kubectl -n gymquest2 logs job/<name> -c dump` |
+| `GymQuestDataCheckFailing` | warning | A check has found something for two runs in a row. The Operations screen says what |
+| `GymQuestDataCheckBroken`, `GymQuestDataChecksStale` | warning | A check cannot run, or none has run for three hours |
+| `GymQuestEventsLate` | warning | Events have waited over an hour and are still retried: a listener keeps failing. GlitchTip has the exception |
+| `GymQuestJobOverdue`, `GymQuestJobFailing` | warning | A job has not succeeded in twice its interval, or failed three times in a row |
+| `GymQuestServerErrors`, `GymQuestErrorsLogged` | warning | Requests end in 5xx, or a line was logged at ERROR. GlitchTip has each one |
+| `GymQuestSlow` | warning | 95% of requests take over a second for fifteen minutes |
+| `GymQuestDatabaseConnectionsWaiting`, `GymQuestHeapNearlyFull` | warning | The connection pool or the memory limit is the bottleneck |
+| `GymQuestReviewsWaiting` | warning | Something has waited in the review queue for three days |
+| `GymQuestRestoreDrillMissing` | warning | No backup was proven to restore for eight days. `kubectl -n gymquest2 logs job/<name>` of the last `restore-drill` |
+| `GymQuestDatabaseLarge` | warning | The database passed 14 GB of a 20 GiB volume that cannot be resized: time to move it |
+
+Alertmanager, Prometheus and Grafana run on the node they watch. When the node or its
+connection is down, nothing is sent.
+
+## Backup and restore
+
+**What is backed up.** The whole `gymquest` database, every night, as
+`/backups/gymquest-<UTC time>.dump` on the volume `gymquest2-backups`, with a `.manifest` next
+to it that lists what the dump holds. Fourteen days are kept, and never fewer than three dumps.
+Videos are not in it: they are in the object store.
+
+**The backup is on the node's own disk** until a bucket is configured. To add one: create a
+private R2 bucket and an API token that can read and write it, then on the server
+
+```
+sops apps/gymquest2/secrets.sops.yaml
+```
+
+and add `BACKUP_S3_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`),
+`BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`. Commit and push. The next
+backup copies every dump it has to `gymquest2/` in the bucket and keeps thirty days there. Its
+log says so; until then it says `No copy off the node`.
+
+**A backup now:**
+
+```
+kubectl -n gymquest2 create job --from=cronjob/postgres-backup backup-$(date +%s)
+```
+
+**The restore drill** runs every Sunday and can be run at any time:
+
+```
+kubectl -n gymquest2 create job --from=cronjob/restore-drill drill-$(date +%s)
+kubectl -n gymquest2 logs -f job/drill-<the number>
+```
+
+It starts an empty PostgreSQL inside its own pod, restores the newest dump, and compares what
+it holds with the manifest. It touches nothing else. `Restore drill passed.` is its last line.
+
+**Restoring production for real.** Decide first which dump (`kubectl -n gymquest2 exec` into a
+pod that mounts the volume, or read the backup jobs' logs). Then, on the server:
+
+```
+# 1. Stop the API, so that nothing writes.
+kubectl -n gymquest2 scale deployment/gymquest-api --replicas=0
+
+# 2. Keep what is there now, whatever state it is in.
+kubectl -n gymquest2 create job --from=cronjob/postgres-backup before-restore-$(date +%s)
+
+# 3. Restore into a fresh database, from a pod that has the volume.
+kubectl -n gymquest2 run restore --rm -it --restart=Never --image=postgres:18-alpine \
+  --overrides='{"spec":{"containers":[{"name":"restore","image":"postgres:18-alpine","stdin":true,"tty":true,
+    "command":["sh"],"env":[{"name":"PGPASSWORD","valueFrom":{"secretKeyRef":{"name":"gymquest2-secrets","key":"POSTGRES_PASSWORD"}}}],
+    "volumeMounts":[{"name":"b","mountPath":"/backups"}]}],
+    "volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"gymquest2-backups"}}]}}'
+#    and in that shell:
+psql -h postgres -U gymquest -d postgres -c 'DROP DATABASE gymquest' -c 'CREATE DATABASE gymquest'
+pg_restore -h postgres -U gymquest -d gymquest --no-owner --exit-on-error /backups/gymquest-<time>.dump
+cat /backups/gymquest-<time>.manifest                       # what the dump held ...
+psql -h postgres -U gymquest -d gymquest -Atc 'select count(*) from app_user' -c 'select count(*) from workout'   # ... and what is there now
+
+# 4. Start the API. Flyway finds the schema at the version the dump had and migrates from there.
+kubectl -n gymquest2 scale deployment/gymquest-api --replicas=1
+```
+
+Everything written between the dump and the restore is lost, and the phones do not know: a
+workout that was synced in that time is on its phone as synced. Tell the players, or accept it.
+
+**What the drills showed.**
+
+| When | Database | Dump | Restore | Result |
+|---|---|---|---|---|
+| 2026-11-30, the first, by hand | 10 MB, 1 account, test data | 100 kB, under a second | under a second | passed: the restored database held what the manifest listed |
+
+The numbers say little while production is nearly empty. Read them again from the job's log
+once there is data: the restore time is how long production would be down.
+
+## Crash reports
+
+GlitchTip takes the reports of the backend (`SENTRY_DSN` on the API's deployment) and of the
+app (`EXPO_PUBLIC_SENTRY_DSN` when the app is built). The organization `gymquest` and the two
+projects were made from GlitchTip's Django shell, since nobody can sign up:
+
+```
+kubectl -n glitchtip exec -i deploy/glitchtip -- ./manage.py shell   # Organization, Project, ProjectKey
+```
+
+- `gymquest-api`: `https://cfb808e79e0147f899b25754e49cd659@glitchtip.jameseriksson.com/1`
+- `gymquest-app`: `https://e2697f95ec844852bd11498bc79ddc06@glitchtip.jameseriksson.com/2`
+
+An address like these is not a secret: every build of the app carries its own. The API's
+deployment uses the first with GlitchTip's address inside the cluster
+(`glitchtip.glitchtip.svc.cluster.local`), so its reports do not leave and come back in.
+
+**A login**, to read the reports in the browser. It asks for an email address and a password,
+and then joins every such login to the organization:
+
+```
+kubectl -n glitchtip exec -it deploy/glitchtip -- ./manage.py createsuperuser
+kubectl -n glitchtip exec -i deploy/glitchtip -- ./manage.py shell -c "
+from apps.organizations_ext.constants import OrganizationUserRole
+from apps.organizations_ext.models import Organization
+from apps.users.models import User
+org = Organization.objects.get(slug='gymquest')
+for user in User.objects.filter(is_superuser=True):
+    org.users.filter(pk=user.pk).exists() or org.add_user(user, role=OrganizationUserRole.OWNER)
+"
+```
+
+**Trying it.** In a development build of the app, Profile, Development, `Crash trial` fails on
+purpose in two ways. With `EXPO_PUBLIC_SENTRY_DSN` set, both show up in `gymquest-app` within
+seconds, tagged with the reference the crash screen showed.
+
+**What a report holds:** the error and its stack, the build, the platform and device model, the
+account's id, and the ids that find the matching log lines. No name, no email address, no IP
+address, no request body. GlitchTip keeps it for 90 days.
+
+## The load check
+
+`backend/load/training-day.js` plays made-up players with [k6](https://k6.io): each signs up,
+opens the app, logs a workout of nine sets the way the app sends it (the whole workout after
+every set), waits for the XP, and looks at quests, records, the feed and a leaderboard. One
+round is about thirty requests in fourteen seconds.
+
+**Never against production.** It signs up accounts by reading the codes from Mailpit, so it
+needs a backend whose mail goes there. Against the built image, with production's memory limit:
+
+```
+docker build -t gymquest-api:load backend
+docker exec gym-quest-20-postgres-1 psql -U gymquest -d postgres -c "create database gymquest_load"
+docker run -d --name gq-load-api --memory=768m --cpus=2 -p 8080:8080 \
+  --add-host=host.docker.internal:host-gateway -e SPRING_PROFILES_ACTIVE=local -e APP_ENV=local \
+  -e DATABASE_URL=jdbc:postgresql://host.docker.internal:5433/gymquest_load \
+  -e MEDIA_S3_ENDPOINT=http://host.docker.internal:9090 -e SPRING_MAIL_HOST=host.docker.internal \
+  gymquest-api:load
+docker run --rm -i --add-host=host.docker.internal:host-gateway -e PLAYERS=50 -e HOLD=3m \
+  grafana/k6 run - < backend/load/training-day.js
+```
+
+Afterwards remove the container, the image and the database, and empty Mailpit.
+
+**What it showed** (2026-11-30, on a developer machine: the API in a container with two
+processors and 768 MB, PostgreSQL and k6 next to it on the same machine).
+
+| Players at once | Requests a second | 95% of reads within | 95% of writes within | Failed | XP shown after finishing |
+|---|---|---|---|---|---|
+| 50 | 85 | 19 ms | 29 ms | none of 23,120 | 0.5 s, the first time the script asks |
+| 300, after a warm-up | 331 | 549 ms | 581 ms | 3 of 75,511 | 0.7 s for half, 1.7 s for 95% |
+
+Fifty players logging at the same moment is what several thousand players a day look like, and
+the service has a wide margin there: memory at 475 of 768 MB, no errors, nothing waiting, a
+request holding a database connection for about fifteen milliseconds.
+
+Three hundred at once is where it bends, at about 330 requests a second. Nothing breaks: the
+backend logged no error, and the few failed requests were the load generator's own connections
+timing out. What gives is time. A request then waits 157 ms on average for one of the ten
+database connections, while the processor is at 80%.
+
+**What was tried and left.** Twenty connections instead of ten, same run: 360 requests a second
+and half the requests twice as fast, but the slowest 5% a little slower, every connection held
+twice as long, and 110 MB more memory (710 of 768 MB). The pool is the first queue, not the
+limit; the two processors and PostgreSQL next to them are. So the pool stays at ten
+(`DATABASE_POOL_SIZE` changes it), and more capacity means more processor for the API.
+
+**What to take from it for production.**
+
+- A JVM that has just started is much slower under this load than one that has run for a few
+  minutes (1.4 s for 95% of requests, against 0.55 s), and uses all of its memory: a run against
+  a fresh container sat at 767 of 768 MB. Nothing was killed, but there is no room. The
+  deployment's memory limit is raised to 1 GiB for that reason: with 1 GiB the same 300 players
+  got 369 requests a second, 95% within about half a second, none failed, at 604 MB.
+- The numbers are from a laptop where the database and the load generator share the processors
+  with the API. They say where the service bends and what bends first, not what the node does.
+- The script's own limits show first at 300 players: sign-up codes arrive late in Mailpit, and
+  Docker's network drops a few connections.
+- The health checks were run on the database such a run leaves behind (thousands of workouts
+  that went through the whole chain), with no hour of grace: 350 accounts, 3,182 workouts and
+  9,916 ledger rows, every check clean, all eleven in 0.3 seconds, and no event left in the
+  outbox.
+
+## Adding to this
+
+- **A check:** add a `DataCheck` to `DataChecks`, with a test in `OperationsApiTests` that breaks
+  the data the way the check should notice and puts it right again. Its name is in alerts and
+  dashboards from then on: never reuse one.
+- **A job:** run its body through `JobRunner.run(name, how often, body)`. It shows on the
+  Operations screen and in the alerts after its first run.
+- **A table that keeps rows about an account:** add it to `ACCOUNT_COLUMNS` in `DataChecks`.
+- **An alert:** a rule in `apps/gymquest2/monitoring.yaml`, and a row in the table above.

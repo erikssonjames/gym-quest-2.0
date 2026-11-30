@@ -1,6 +1,7 @@
 package com.gymquest.notifications.push;
 
-import com.gymquest.platform.jobs.JobLogContext;
+import com.gymquest.platform.jobs.JobRunner;
+import java.time.Duration;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,19 +18,21 @@ class PushReceiptsJob {
     private static final Logger log = LoggerFactory.getLogger(PushReceiptsJob.class);
 
     private final PushDelivery delivery;
+    private final JobRunner jobs;
 
-    PushReceiptsJob(PushDelivery delivery) {
+    PushReceiptsJob(PushDelivery delivery, JobRunner jobs) {
+        this.jobs = jobs;
         this.delivery = delivery;
     }
 
     @Scheduled(fixedDelayString = "${gymquest.notifications.jobs.push-receipts-delay:PT5M}")
     @SchedulerLock(name = "push-receipts")
     public void run() {
-        try (var ignored = JobLogContext.open("push-receipts")) {
+        jobs.run("push-receipts", Duration.ofMinutes(5), () -> {
             int checked = delivery.checkReceipts();
             if (checked > 0) {
                 log.atInfo().addKeyValue("receiptsChecked", checked).log("job completed");
             }
-        }
+        });
     }
 }
