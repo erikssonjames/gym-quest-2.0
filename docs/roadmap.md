@@ -21,7 +21,7 @@ Status values: `not started`, `in progress`, `done`.
 | 9 | Social | Follow, privacy, feed, reactions, comments, push, report/block | 4, 7, 8 | done, except push on a real phone (see below) |
 | 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | done, except a run on a real phone (see below) |
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | done, except a bucket for the backups and a build with source maps (see below) |
-| 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | not started |
+| 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | done, except what needs the store accounts and a lawyer's reading (see below) |
 | 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | not started: see below |
 
 ## Section 1: where it stands
@@ -38,7 +38,10 @@ Left before the section is done:
 - **Google and Apple buttons in the app.** The backend endpoints exist. The app side needs OAuth client
   ids from Google Cloud, Sign in with Apple enabled for the bundle id, the native libraries
   (`expo-apple-authentication`, a Google sign-in library) and a development build on a phone to test on.
-  Set `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` on the backend at the same time.
+  Set `GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS` on the backend at the same time. Since section 12 a
+  first sign-in this way is a sign-up: the backend answers `sign_up_details_required` until the
+  request carries a date of birth and the terms' version, so the buttons need the same two
+  questions the sign-up screen asks. Apple asks for its own button wherever Google's is offered.
 - **Changing the email address** of an account. Nothing needs it yet.
 
 ## Step 1.1: what it covered
@@ -207,8 +210,8 @@ Left, or left out on purpose:
 
 - **A run on a real phone**, shared with the sections before. New here: nothing that only a phone
   has, but logging offline and syncing a day later is what the late rules judge.
-- **No bodyweight ratios.** Bodyweight is not collected (section 12 decides whether it is). A new
-  player's first weights are only checked against the hard bounds.
+- **No bodyweight ratios.** Since section 12 a player can tell their body weight, and no rule
+  uses it yet. A new player's first weights are only checked against the hard bounds.
 - **The day is the UTC day**, not the player's own. Streaks (section 7) need the player's time
   zone and can bring it.
 - **A turned-down hold is final.** Section 6 brought the sanctions above a hold and an appeal
@@ -345,8 +348,8 @@ Left, or left out on purpose:
   there ends in an error.
 - **A hold longer than a video can be.** A video is three minutes at most, so a longer hold cannot
   be handed in, and the plank board ends there. `gymquest.media.max-video-duration` raises it.
-- **No bodyweight classes and no age groups.** They wait for section 12 to decide whether
-  bodyweight and a birth date are collected at all.
+- **No bodyweight classes and no age groups.** Section 12 decided: a birth date is not kept, so
+  no age groups; body weight can be told, so classes can come once there are players to fill them.
 - **Records pay no XP,** and no quest counts them.
 - **Workouts from before this section have no records.**
 - **Nobody else can watch the video of a record.** That is section 9's question of privacy.
@@ -610,7 +613,83 @@ Left, or left out on purpose:
 - **Workouts from before integrity, quests or records existed** are left alone by the checks, as
   they are by everything else.
 
+## Section 12: where it stands
+
+Done, tested on the backend and checked in the browser in both themes:
+
+- **Sixteen or older, and the terms agreed to**
+  ([decision 34](decisions/0034-sixteen-or-older-and-the-terms-are-agreed-to.md)). Sign-up asks
+  for the date of birth, checks it and does not keep it, and takes the person's agreement to the
+  terms by version. An account from before the question, and every account when the terms
+  change, is asked by one screen before anything else.
+- **The privacy policy, the terms, how to delete an account, and help**, as pages the backend
+  serves under `/legal`, for the stores, for people without the app, and opened by the app. They
+  name James Eriksson in Sweden as the one who answers for the data.
+- **A player's copy of their data**
+  ([decision 37](decisions/0037-a-players-copy-of-their-data-and-how-erasure-stands.md)): one
+  file with every row kept about the account, from Profile, `Your data`. A test compares what it
+  reads with every column of the schema that names an account.
+- **Erasure, checked.** The thirty days of grace stay. An admin can start a deletion for
+  somebody who asked by email, or erase an account at once, from the player's page. The pages
+  say what stays in backups and for how long.
+- **Body weight, for a player who chooses to tell it**
+  ([decision 35](decisions/0035-body-weight-is-the-players-to-tell.md)): kept by consent, erased
+  when the consent is taken back, shown to nobody else. Personal records say how many times the
+  player's weight a lift is.
+- **What players post**
+  ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)):
+  the terms forbid objectionable content, names and comments are checked against a list of words
+  nobody may post, and a report is promised an answer within a day, with a number and a line on
+  the Operations screen for how long one has waited.
+- **The store listings**, as a document: the words, the age rating, the privacy answers of both
+  stores, what a reviewer is told ([store-listing.md](store-listing.md)).
+- **The beta**, as a plan: three steps with a way in and out of each, against production, and
+  the list of what has to exist before the first build ([beta.md](beta.md)). `mobile/eas.json`
+  has the two build profiles.
+- **In the app.** The date of birth and the agreement on the sign-up screen, the screen that
+  asks an older account, `Your data` on Profile (the download, the body weight, the documents,
+  `Write to us`), the body-weight multiple on Personal records, deleting an account on a
+  player's page for admins, and the waiting reports on Operations.
+
+Left, or left out on purpose:
+
+- **Nothing has been submitted or built.** There is no Apple or Google developer account behind
+  the app and no EAS project. [beta.md](beta.md) lists what only their owner can do; the build
+  profiles have never run.
+- **The texts were not read by a lawyer.** They say what the service does, and
+  `LegalPagesTests` keeps their numbers honest. Whether they say it the way the law wants is a
+  lawyer's to judge, before the open beta.
+- **The alert for a report that waits** is a rule to add in `k3s-config`. The metric is there;
+  until the rule is, the 24 hours are kept by looking.
+- **A mailbox that is read.** The policy, the terms and the stores send people to
+  `gymquest@jameseriksson.com`.
+- **Screenshots and the reviewer's account** wait for section 13's prepared players and a build.
+- **Production's test data** is to be deleted before the first tester signs up
+  ([beta.md](beta.md)). Until then the accounts there are asked the two questions like any other.
+- **The download was not pressed in the browser, and the share sheet has never opened.** The
+  export itself is tested and was fetched from a running backend; saving it is a browser
+  download on the web and `expo-sharing` on a phone, which no build has contained yet.
+- **No age groups, ever, and no bodyweight classes yet.** The first because the birth date is
+  not kept. The second waits for enough players to fill a class.
+- **No ratio rules in integrity.** A lift compared with the lifter's weight can only be one more
+  signal, and must not count against a player who has not told theirs.
+- **The age is what the person says it is.** Nothing checks a document.
+- **The word list is short and English.** The rest is for reports.
+- **No in-app browser.** The documents open in the phone's browser.
+- **The export is built while the player waits,** and is as readable as a database is.
+- **Only the EU and EEA.** The policy is written for the GDPR.
+
 ## Notes that shape specific sections
+
+**13 — What section 12 leaves it.** A prepared player needs what every account needs since:
+`age_confirmed_at` and the terms' version on the account, or the first screen of every flow is
+the one that asks. New flows for the script: signing up too young, an older account being asked
+the two questions (null the three columns to make one), the terms changing (set an account's
+`terms_version` back), `Your data` with the download and the body weight, the documents opening,
+a name or a comment with a refused word, and an admin deleting an account both ways. One of the
+prepared players is the stores' reviewer account ([store-listing.md](store-listing.md)), and the
+screenshots are taken from the others. Whether the user test runs before the beta is answered
+by [beta.md](beta.md): before.
 
 **4 — Levels.** RuneScape's curve, with the three constants taken from the rules:
 
@@ -737,7 +816,16 @@ event model allows write-time fan-out later.
   in one module that reads every table and repairs nothing
   ([decision 31](decisions/0031-the-service-checks-its-own-data.md)). Logs were settled before:
   Loki and Grafana on the cluster, filtered by the log keys.
-- **12** — Minimum age. Whether bodyweight is collected (health-adjacent data under GDPR).
+- **12** — Settled. The minimum age is 16; the date of birth is asked, checked and not kept, so
+  leaderboards get no age groups, and the terms are agreed to by version
+  ([decision 34](decisions/0034-sixteen-or-older-and-the-terms-are-agreed-to.md)). Body weight is
+  collected from a player who chooses to tell it, by consent
+  ([decision 35](decisions/0035-body-weight-is-the-players-to-tell.md)). Two it had not been
+  asked: what is done about content from players, and by when
+  ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md));
+  and that the export lives in `operations` while the thirty days of grace stay
+  ([decision 37](decisions/0037-a-players-copy-of-their-data-and-how-erasure-stands.md)). The
+  staging question, asked again by section 11: still no, the beta runs against production.
 - **13** — How a prepared player is made: by a seeder that writes the rows of every module with
   dates in the past, by sending workouts through the API and a way to move the clock, or by a
   ledger source of its own for test XP. Nothing seeds data today; the tests make their players

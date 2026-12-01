@@ -1,7 +1,9 @@
 package com.gymquest.identity.web;
 
 import com.gymquest.identity.CurrentUser;
+import com.gymquest.identity.web.AuthDtos.BodyweightRequest;
 import com.gymquest.identity.web.AuthDtos.ChangePasswordRequest;
+import com.gymquest.identity.web.AuthDtos.ConsentRequest;
 import com.gymquest.identity.web.AuthDtos.MeResponse;
 import com.gymquest.identity.web.AuthDtos.SessionResponse;
 import com.gymquest.identity.web.AuthDtos.UpdateProfileRequest;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,6 +49,37 @@ class MeController {
     @Operation(operationId = "updateMe", summary = "Change username, display name or time zone")
     MeResponse update(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody UpdateProfileRequest request) {
         return profile.updateProfile(caller, request.username(), request.displayName(), request.timeZone());
+    }
+
+    @PostMapping("/consent")
+    @Operation(
+            operationId = "giveConsent",
+            summary = "Say how old you are, once, and agree to the terms in force",
+            description = "For an account that has not done both: one from before they were asked, and every "
+                    + "account when the terms have changed. Somebody too young is refused with `too_young`; "
+                    + "terms that are not the ones in force with `terms_changed`.")
+    MeResponse consent(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody ConsentRequest request) {
+        return profile.consent(caller, request.birthDate(), request.termsVersion());
+    }
+
+    @PutMapping("/bodyweight")
+    @Operation(
+            operationId = "setBodyweight",
+            summary = "Tell GymQuest what you weigh",
+            description = "Optional. The first time the player has to agree to it being kept (`consent`), "
+                    + "or the answer is `consent_required`. Nobody else is shown the number.")
+    MeResponse setBodyweight(
+            @AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody BodyweightRequest request) {
+        return profile.setBodyweight(caller, request.kg(), Boolean.TRUE.equals(request.consent()));
+    }
+
+    @DeleteMapping("/bodyweight")
+    @Operation(
+            operationId = "removeBodyweight",
+            summary = "Take the weight back",
+            description = "Withdraws the agreement. The number is erased at once.")
+    MeResponse removeBodyweight(@AuthenticationPrincipal CurrentUser caller) {
+        return profile.removeBodyweight(caller);
     }
 
     @DeleteMapping

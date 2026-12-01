@@ -108,6 +108,22 @@ export default function OperationsScreen() {
                   }`
             }
           />
+          {/* A report is the one kind with a promise on it: an answer within a day. */}
+          {reviews.reportsOpen > 0 && (
+            <>
+              <Divider />
+              <ListRow
+                href="/admin/reviews"
+                leading={<IconTile name="report" tone="danger" />}
+                title={`${formatCount(reviews.reportsOpen, 'report')} to answer within a day`}
+                subtitle={
+                  reviews.oldestReportOpenedAt
+                    ? `The oldest came in ${formatMoment(reviews.oldestReportOpenedAt)}`
+                    : undefined
+                }
+              />
+            </>
+          )}
         </Card>
       </Section>
 

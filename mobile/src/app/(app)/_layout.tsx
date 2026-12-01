@@ -20,8 +20,9 @@ import { Text } from '@/ui/text';
 
 /**
  * The signed-in part of the app: the tabs, and the screens that open over them. It needs the
- * user's account before it can show anything, and an account without a username is sent to pick
- * one first. A build the backend no longer supports gets no further than being told to update,
+ * user's account before it can show anything. An account that has not said how old its owner is
+ * or agreed to the terms in force does that first, and one without a username is sent to pick
+ * one. A build the backend no longer supports gets no further than being told to update,
  * and a banned account no further than why it is banned.
  */
 export default function AppLayout() {
@@ -86,10 +87,17 @@ export default function AppLayout() {
     return <BannedScreen />;
   }
 
-  const hasUsername = Boolean(me.data.username);
+  // An account from before the age and the terms were asked about says so first, and so does
+  // every account when the terms have changed. Only a plain "no" from the backend sends anybody
+  // there: an account kept on the phone by an older build says nothing either way.
+  const consented = me.data.ageConfirmed !== false && me.data.termsAccepted !== false;
+  const hasUsername = consented && Boolean(me.data.username);
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!consented}>
+          <Stack.Screen name="consent" />
+        </Stack.Protected>
         <Stack.Protected guard={hasUsername}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="account" />
@@ -114,6 +122,7 @@ export default function AppLayout() {
           <Stack.Screen name="follow-requests" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="social-settings" />
+          <Stack.Screen name="your-data" />
           <Stack.Screen name="record-video" />
           <Stack.Screen name="admin/reviews" />
           <Stack.Screen name="admin/players" />
@@ -126,7 +135,7 @@ export default function AppLayout() {
             <Stack.Screen name="crash-trial" />
           </Stack.Protected>
         </Stack.Protected>
-        <Stack.Protected guard={!hasUsername}>
+        <Stack.Protected guard={consented && !hasUsername}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
       </Stack>

@@ -155,6 +155,14 @@ kubectl -n gymquest2 scale deployment/gymquest-api --replicas=1
 Everything written between the dump and the restore is lost, and the phones do not know: a
 workout that was synced in that time is on its phone as synced. Tell the players, or accept it.
 
+**An account that was erased after the dump is back after the restore,** and has to go again
+([decision 37](decisions/0037-a-players-copy-of-their-data-and-how-erasure-stands.md)). One whose
+thirty days had begun before the dump carries its date in the row, and the nightly
+`account-cleanup` erases it again by itself. One an admin erased at once does not: find those in
+Loki, `{namespace="gymquest2"} | json | message="account deletion started by an admin"`, and
+start each again from the player's page. Loki keeps seven days. For a dump older than that, go
+by the emails in which people asked.
+
 **What the drills showed.**
 
 | When | Database | Dump | Restore | Result |
@@ -163,6 +171,39 @@ workout that was synced in that time is on its phone as synced. Tell the players
 
 The numbers say little while production is nearly empty. Read them again from the job's log
 once there is data: the restore time is how long production would be down.
+
+## People and their data
+
+What the privacy policy promises, and what to do when somebody writes in
+(`gymquest@jameseriksson.com`, or wherever `LEGAL_CONTACT_EMAIL` points). The law gives a month
+to answer; none of these takes more than minutes.
+
+| Somebody asks | Do |
+|---|---|
+| For a copy of their data | Point them to Profile, Your data, `Download your data`. A banned account can do it too. For somebody who cannot sign in: reset the password with them first; do not mail a file to an address that is not the account's |
+| To delete their account, and cannot use the app | Check the mail comes from the account's address. Find them under Profile, Admin, Players, and `Delete in 30 days`: they get the same email with the date as if they had done it themselves |
+| To have it erased at once | The same, with `Erase now`. It is gone after that night's `account-cleanup` (03:20 UTC) |
+| To correct something | Names are theirs to change in the app. A finished workout cannot be changed, only deleted, by them |
+| To stop a use they object to | Body weight: Profile, Your data, `Remove`. Pushes: Privacy and notifications. Anything else is a question to answer in writing |
+
+**An account of somebody under 16** is erased at once, whoever reports it: the player's page,
+`Erase now`. No sanction, no appeal: it is not a ban.
+
+**A report of a post, a comment or a player** is promised an answer within 24 hours
+([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
+The Operations screen shows a line of its own while one waits, and the metric
+`gymquest_reports_oldest_open_timestamp_seconds` is there for an alert. That rule is not in
+`k3s-config` yet: `GymQuestReviewsWaiting` only fires after three days.
+
+**A word that should not be postable** goes into
+`backend/src/main/resources/wording/refused.txt` and takes effect with the next deploy. It does
+nothing about what was written before: remove that through a report or from the player's page.
+
+**Changing the terms or the policy.** Edit the page under
+`backend/src/main/resources/legal/` and set its version in `platform.LegalDocuments` to the day.
+A new `TERMS_VERSION` makes the app ask every player to agree again the next time they open it,
+so only change it for something they should be asked about. `LegalPagesTests` fails when a
+number on a page and its setting no longer agree.
 
 ## Crash reports
 
@@ -274,5 +315,8 @@ limit; the two processors and PostgreSQL next to them are. So the pool stays at 
   dashboards from then on: never reuse one.
 - **A job:** run its body through `JobRunner.run(name, how often, body)`. It shows on the
   Operations screen and in the alerts after its first run.
-- **A table that keeps rows about an account:** add it to `ACCOUNT_COLUMNS` in `DataChecks`.
+- **A table that keeps rows about an account:** add it to `ACCOUNT_COLUMNS` in `DataChecks`,
+  and to `operations.export.ExportPlan`: as a part of the export, or with the reason it is not.
+  A test fails until it is in both. If it is a new kind of data, the privacy policy has a table
+  to add it to.
 - **An alert:** a rule in `apps/gymquest2/monitoring.yaml`, and a row in the table above.

@@ -73,11 +73,22 @@ function headers(kind, token) {
   return { headers: all, tags: { kind } };
 }
 
+// Every made-up player is old enough, and agrees to the terms the backend has in force.
+const BIRTH_DATE = '1990-05-17';
+let terms = null;
+
+function termsInForce() {
+  if (!terms) {
+    terms = http.get(`${BASE_URL}/api/v1/meta`, headers('read')).json('termsVersion');
+  }
+  return terms;
+}
+
 function signUp() {
   const email = `load-${__VU}-${Date.now()}@example.com`;
   const asked = http.post(
     `${BASE_URL}/api/v1/auth/sign-up`,
-    JSON.stringify({ email }),
+    JSON.stringify({ email, birthDate: BIRTH_DATE }),
     headers('account')
   );
   if (asked.status !== 202) {
@@ -100,7 +111,7 @@ function signUp() {
   }
   const confirmed = http.post(
     `${BASE_URL}/api/v1/auth/sign-up/confirm`,
-    JSON.stringify({ email, code, password: PASSWORD }),
+    JSON.stringify({ email, code, password: PASSWORD, birthDate: BIRTH_DATE, termsVersion: termsInForce() }),
     headers('account')
   );
   if (confirmed.status !== 200) {

@@ -27,6 +27,11 @@ public record Overview(
      */
     public record Events(long waiting, long late, long abandoned, Instant oldestPublishedAt) {}
 
-    /** @param oldestOpenedAt since when the one that has waited longest waits, or null when none does */
-    public record Reviews(long open, Instant oldestOpenedAt) {}
+    /**
+     * @param oldestOpenedAt since when the one that has waited longest waits, or null when none does
+     * @param reportsOpen how many of them are what one player reported about another
+     * @param oldestReportOpenedAt since when the report that has waited longest waits, or null. A
+     *     report is the one kind with a promise on it: answered within a day (docs/decisions/0036).
+     */
+    public record Reviews(long open, Instant oldestOpenedAt, long reportsOpen, Instant oldestReportOpenedAt) {}
 }

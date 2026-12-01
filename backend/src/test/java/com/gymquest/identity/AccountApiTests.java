@@ -49,7 +49,7 @@ class AccountApiTests {
     void anAccountOnlyExistsOnceTheEmailedCodeHasBeenEntered() {
         String email = newEmail();
 
-        Reply asked = api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        Reply asked = api.requestSignUp(email);
         assertThat(asked.status()).isEqualTo(202);
 
         // Asking is not enough: there is no account, and nothing to sign in to.
@@ -84,7 +84,7 @@ class AccountApiTests {
     void thePasswordIsChosenByWhoeverHasTheCodeNotByWhoeverAsked() {
         // Someone asks for a sign-up with an address that is not theirs. They never see the code.
         String email = newEmail();
-        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        api.requestSignUp(email);
 
         // The owner of the address finds the code and finishes with a password of their own.
         String code = mailer.awaitCode(email, "sign-up code");
@@ -112,7 +112,7 @@ class AccountApiTests {
     @Test
     void finishingASignUpTwiceSignsInAndAnAddressWithAnAccountCannotSignUpAgain() {
         String email = newEmail();
-        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        api.requestSignUp(email);
         String code = mailer.awaitCode(email, "sign-up code");
         SignedIn first = SignedIn.from(api.confirmSignUp(email, code, PASSWORD));
 
@@ -120,7 +120,7 @@ class AccountApiTests {
         SignedIn retry = SignedIn.from(api.confirmSignUp(email, code, PASSWORD));
         assertThat(retry.userId()).isEqualTo(first.userId());
 
-        Reply taken = api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        Reply taken = api.requestSignUp(email);
         assertThat(taken.status()).isEqualTo(409);
         assertThat(taken.code()).isEqualTo("email_taken");
     }
@@ -137,15 +137,15 @@ class AccountApiTests {
         assertThat(reply.body().get("requestId").asString()).isNotBlank();
         assertThat(reply.body().get("errors"))
                 .extracting(error -> error.get("field").asString())
-                .containsExactlyInAnyOrder("email", "code", "password");
+                .containsExactlyInAnyOrder("email", "code", "password", "birthDate", "termsVersion");
     }
 
     @Test
     void aSecondSignUpCodeCannotBeRequestedStraightAway() {
         String email = newEmail();
-        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        api.requestSignUp(email);
 
-        Reply again = api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        Reply again = api.requestSignUp(email);
 
         assertThat(again.status()).isEqualTo(429);
         assertThat(again.code()).isEqualTo("code_sent_recently");
@@ -154,7 +154,7 @@ class AccountApiTests {
     @Test
     void aSignUpCodeStopsWorkingAfterTooManyWrongGuesses() {
         String email = newEmail();
-        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        api.requestSignUp(email);
         String code = mailer.awaitCode(email, "sign-up code");
 
         for (int attempt = 0; attempt < 5; attempt++) {
@@ -170,7 +170,7 @@ class AccountApiTests {
     @Test
     void anExpiredSignUpCodeDoesNotWorkAndIsCleanedUp() {
         String email = newEmail();
-        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        api.requestSignUp(email);
         String code = mailer.awaitCode(email, "sign-up code");
         jdbc.update("update pending_sign_up set expires_at = now() - interval '1 minute' where email = ?", email);
 

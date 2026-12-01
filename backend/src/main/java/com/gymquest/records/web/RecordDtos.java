@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
@@ -39,12 +40,17 @@ final class RecordDtos {
                     List<PersonalRecordResponse> records,
             @Schema(description = "The leaderboard of this exercise. Missing when it has none.") String boardId) {
 
-        static ExerciseRecordsResponse of(PersonalRecords.OfExercise exercise, String boardId) {
+        /** @param bodyweightKg what the player weighs, or null when they have not told */
+        static ExerciseRecordsResponse of(PersonalRecords.OfExercise exercise, String boardId, BigDecimal bodyweightKg) {
+            // A lift is something next to the lifter's own weight. Weight added to a pull-up is not.
+            BigDecimal against = exercise.kind() == ExerciseKind.WEIGHTS ? bodyweightKg : null;
             return new ExerciseRecordsResponse(
                     exercise.exerciseId(),
                     exercise.exerciseName(),
                     exercise.kind(),
-                    exercise.bests().stream().map(PersonalRecordResponse::of).toList(),
+                    exercise.bests().stream()
+                            .map(best -> PersonalRecordResponse.of(best, against))
+                            .toList(),
                     boardId);
         }
     }
@@ -58,10 +64,21 @@ final class RecordDtos {
                     BigDecimal weightKg,
             @Schema(description = "How long that set was held. Missing for anything but a hold.") Integer seconds,
             @Schema(description = "The workout the set is from.") @NotNull UUID workoutId,
-            @Schema(description = "When that workout counted as done.") @NotNull Instant achievedAt) {
+            @Schema(description = "When that workout counted as done.") @NotNull Instant achievedAt,
+            @Schema(
+                            description = "A lift's kilograms as a multiple of what the player weighs today, such "
+                                    + "as 1.5. Only in the player's own list of records, for a lift, and only "
+                                    + "when they chose to tell their weight.")
+                    BigDecimal timesBodyweight) {
 
         static PersonalRecordResponse of(PersonalRecords.Best best) {
+            return of(best, null);
+        }
+
+        /** @param bodyweightKg what to set a weight against, or null to leave that out */
+        static PersonalRecordResponse of(PersonalRecords.Best best, BigDecimal bodyweightKg) {
             Mark mark = best.mark();
+            boolean kilograms = mark.measure() == Measure.WEIGHT || mark.measure() == Measure.ONE_REP_MAX;
             return new PersonalRecordResponse(
                     mark.measure(),
                     mark.value(),
@@ -69,7 +86,10 @@ final class RecordDtos {
                     mark.weightKg(),
                     mark.seconds(),
                     best.workoutId(),
-                    best.achievedAt());
+                    best.achievedAt(),
+                    kilograms && bodyweightKg != null
+                            ? mark.value().divide(bodyweightKg, 2, RoundingMode.HALF_UP)
+                            : null);
         }
     }
 

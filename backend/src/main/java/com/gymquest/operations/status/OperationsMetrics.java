@@ -42,6 +42,7 @@ class OperationsMetrics {
     private final AtomicLong eventsAbandoned = new AtomicLong();
     private final AtomicLong reviewsOpen = new AtomicLong();
     private final AtomicLong reviewsOldest = new AtomicLong();
+    private final AtomicLong reportsOldest = new AtomicLong();
     private final AtomicLong databaseBytes = new AtomicLong();
     private final AtomicLong accounts = new AtomicLong();
 
@@ -78,6 +79,10 @@ class OperationsMetrics {
                 .description("Since when the review that has waited longest waits, 0 when none does")
                 .baseUnit("seconds")
                 .register(meters);
+        Gauge.builder("gymquest.reports.oldest.open.timestamp", reportsOldest, AtomicLong::get)
+                .description("Since when the report of a player that has waited longest waits, 0 when none does")
+                .baseUnit("seconds")
+                .register(meters);
         Gauge.builder("gymquest.database.size", databaseBytes, AtomicLong::get)
                 .description("The size of the database")
                 .baseUnit("bytes")
@@ -104,6 +109,7 @@ class OperationsMetrics {
             eventsAbandoned.set(overview.events().abandoned());
             reviewsOpen.set(overview.reviews().open());
             reviewsOldest.set(seconds(overview.reviews().oldestOpenedAt()));
+            reportsOldest.set(seconds(overview.reviews().oldestReportOpenedAt()));
             databaseBytes.set(overview.databaseBytes());
             accounts.set(overview.accounts());
         } catch (RuntimeException e) {

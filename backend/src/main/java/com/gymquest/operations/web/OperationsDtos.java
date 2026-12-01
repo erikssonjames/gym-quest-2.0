@@ -52,7 +52,10 @@ final class OperationsDtos {
                             overview.events().abandoned(),
                             overview.events().oldestPublishedAt()),
                     new ReviewsResponse(
-                            overview.reviews().open(), overview.reviews().oldestOpenedAt()),
+                            overview.reviews().open(),
+                            overview.reviews().oldestOpenedAt(),
+                            overview.reviews().reportsOpen(),
+                            overview.reviews().oldestReportOpenedAt()),
                     overview.databaseBytes(),
                     overview.accounts());
         }
@@ -139,5 +142,11 @@ final class OperationsDtos {
     record ReviewsResponse(
             @Schema(description = "How many things wait for a reviewer.") @NotNull Long open,
             @Schema(description = "Since when the one that has waited longest waits. Missing when none does.")
-                    Instant oldestOpenedAt) {}
+                    Instant oldestOpenedAt,
+            @Schema(description = "How many of them are what one player reported about another.") @NotNull
+                    Long reportsOpen,
+            @Schema(
+                            description = "Since when the report that has waited longest waits. Missing when none "
+                                    + "does. A report is promised an answer within a day.")
+                    Instant oldestReportOpenedAt) {}
 }

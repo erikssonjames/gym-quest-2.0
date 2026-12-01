@@ -42,7 +42,7 @@ const operations = (over: Partial<Operations> = {}): Operations => ({
   checks: [check()],
   jobs: [job()],
   events: { waiting: 0, late: 0, abandoned: 0 },
-  reviews: { open: 0 },
+  reviews: { open: 0, reportsOpen: 0 },
   databaseBytes: 24_000_000,
   accounts: 3,
   ...over,

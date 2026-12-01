@@ -3,6 +3,7 @@ package com.gymquest.identity.web;
 import com.gymquest.identity.AccountDeletionRequested;
 import com.gymquest.identity.CurrentUser;
 import com.gymquest.identity.Role;
+import com.gymquest.identity.account.Consents;
 import com.gymquest.identity.account.Passwords;
 import com.gymquest.identity.account.UserAccount;
 import com.gymquest.identity.account.UserAccountRepository;
@@ -17,9 +18,12 @@ import com.gymquest.platform.ApiException;
 import com.gymquest.platform.EmailContent;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.platform.Mailer;
+import com.gymquest.platform.Wording;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -54,6 +58,7 @@ class ProfileService {
     private final UserAccountRepository users;
     private final AuthService auth;
     private final Passwords passwords;
+    private final Consents consents;
     private final SessionService sessions;
     private final IdentityProperties properties;
     private final Mailer mailer;
@@ -64,6 +69,7 @@ class ProfileService {
             UserAccountRepository users,
             AuthService auth,
             Passwords passwords,
+            Consents consents,
             SessionService sessions,
             IdentityProperties properties,
             Mailer mailer,
@@ -72,6 +78,7 @@ class ProfileService {
         this.users = users;
         this.auth = auth;
         this.passwords = passwords;
+        this.consents = consents;
         this.sessions = sessions;
         this.properties = properties;
         this.mailer = mailer;
@@ -92,11 +99,13 @@ class ProfileService {
             user.setTimeZone(knownZone(timeZone), now);
         }
         if (displayName != null) {
+            Wording.check(displayName);
             user.setDisplayName(cleanDisplayName(displayName), now);
         }
         if (username != null) {
             String handle = username.toLowerCase(Locale.ROOT);
             if (!handle.equals(user.getUsername())) {
+                Wording.check(handle);
                 if (RESERVED_USERNAMES.contains(handle) || users.existsByUsername(handle)) {
                     throw usernameTaken();
                 }
@@ -108,6 +117,50 @@ class ProfileService {
         } catch (DataIntegrityViolationException e) {
             // Someone took the name between the check above and this update.
             throw usernameTaken();
+        }
+        return auth.me(user);
+    }
+
+    /**
+     * What an account from before the questions were asked says to go on, and what every account
+     * says when the terms have changed: how old the person is, once, and that they agree to the
+     * terms in force. Somebody too young is refused and the account stays as it was; the app then
+     * offers to delete it.
+     */
+    @Transactional
+    MeResponse consent(CurrentUser caller, LocalDate birthDate, String termsVersion) {
+        UserAccount user = load(caller);
+        consents.record(user, birthDate, termsVersion);
+        log.info("terms accepted");
+        return auth.me(user);
+    }
+
+    /**
+     * Keeps what the player weighs. It is theirs to tell: the first time the request has to say
+     * that they agree to it being kept ({@code docs/decisions/0035}).
+     */
+    @Transactional
+    MeResponse setBodyweight(CurrentUser caller, BigDecimal kg, boolean consent) {
+        UserAccount user = load(caller);
+        if (!user.hasConsentedToBodyweight() && !consent) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, "consent_required", "Agree to your weight being kept to save it.");
+        }
+        boolean first = !user.hasConsentedToBodyweight();
+        user.setBodyweight(kg, clock.instant());
+        if (first) {
+            // The agreement is what is worth a line. The number is not logged.
+            log.info("bodyweight consent given");
+        }
+        return auth.me(user);
+    }
+
+    /** Takes the agreement back. The weight is erased with it, at once. */
+    @Transactional
+    MeResponse removeBodyweight(CurrentUser caller) {
+        UserAccount user = load(caller);
+        if (user.removeBodyweight(clock.instant())) {
+            log.info("bodyweight consent withdrawn");
         }
         return auth.me(user);
     }
@@ -147,9 +200,7 @@ class ProfileService {
         UserAccount user = load(caller);
         Instant now = clock.instant();
         Instant purgeAfter = now.plus(properties.accountDeletionGrace());
-        user.requestDeletion(now, purgeAfter);
-        sessions.revokeAll(user.getId());
-        events.publishEvent(new AccountDeletionRequested(user.getId(), purgeAfter));
+        startDeletion(user, now, purgeAfter);
         log.atInfo().addKeyValue("purgeAfter", purgeAfter).log("account deletion requested");
 
         String to = user.getEmail();
@@ -165,6 +216,55 @@ class ProfileService {
                     "sending the account deletion email",
                     () -> mailer.send(to, "Your GymQuest account will be deleted", content));
         }
+    }
+
+    /**
+     * An admin starts the deletion of somebody's account: for a person who asked by email and
+     * cannot or will not use the app, with the same grace period and the same email as their own
+     * request, or at once, for an account that should not exist, such as one of a child. "At once"
+     * is the next run of the nightly clean-up, and no email names a date to come back by.
+     */
+    @Transactional
+    void deleteAccount(CurrentUser admin, UUID userId, boolean immediately) {
+        UserAccount user = users.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user."));
+        if (admin.userId().equals(userId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "cannot_delete_self", "Delete your own account from the Account screen.");
+        }
+        Instant now = clock.instant();
+        Instant purgeAfter = immediately ? now : now.plus(properties.accountDeletionGrace());
+        startDeletion(user, now, purgeAfter);
+        log.atInfo()
+                .addKeyValue("targetUserId", userId)
+                .addKeyValue("purgeAfter", purgeAfter)
+                .log("account deletion started by an admin");
+
+        String to = user.getEmail();
+        if (to != null) {
+            EmailContent content = EmailContent.titled("Your account will be deleted");
+            if (immediately) {
+                content.paragraph("Your GymQuest account is being deleted. You have been signed out on all "
+                                + "your devices, and the account and everything in it is erased within a day.")
+                        .finePrint("If you think this is a mistake, answer this email.");
+            } else {
+                String day = DAY.format(purgeAfter.atOffset(ZoneOffset.UTC));
+                content.paragraph("As you asked, we are deleting your GymQuest account. "
+                                + "You have been signed out on all your devices.")
+                        .paragraph("The account and everything in it will be erased on %s. ".formatted(day)
+                                + "If you change your mind, sign in before then and the deletion is cancelled.")
+                        .finePrint("If you did not ask for this, sign in and answer this email.");
+            }
+            AfterCommit.run(
+                    "sending the account deletion email",
+                    () -> mailer.send(to, "Your GymQuest account will be deleted", content));
+        }
+    }
+
+    private void startDeletion(UserAccount user, Instant now, Instant purgeAfter) {
+        user.requestDeletion(now, purgeAfter);
+        sessions.revokeAll(user.getId());
+        events.publishEvent(new AccountDeletionRequested(user.getId(), purgeAfter));
     }
 
     @Transactional

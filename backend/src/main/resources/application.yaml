@@ -106,6 +106,14 @@ gymquest:
   client:
     # Oldest app version this backend still serves. Clients below it are told to update.
     min-app-version: ${MIN_APP_VERSION:0.1.0}
+  legal:
+    # The youngest a person may be to have an account. 16 is the highest age any EU country sets
+    # for agreeing to one's own data being used, so no parent has to be asked anywhere
+    # (docs/decisions/0034). The policy and the terms say the same number in words.
+    minimum-age: 16
+    # Where a person reaches whoever answers for their data. Printed in the policy, the terms and
+    # the app, so somebody has to read what arrives there.
+    contact-email: ${LEGAL_CONTACT_EMAIL:gymquest@jameseriksson.com}
   web:
     # Browser origins allowed to call the API. Native apps do not need this; Expo web in development does.
     cors-allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:}

@@ -95,6 +95,28 @@ class RecordsApiTests {
     }
 
     @Test
+    void aLiftIsSetAgainstThePlayersOwnWeightWhenTheyToldIt() {
+        finish(player, minutesAgo(30), set("bench-press", 5, 100, null), set("pull-up", 8, 10, null));
+        await(() -> records(player).size() == 2);
+        assertThat(record(player, "bench-press", "WEIGHT").has("timesBodyweight")).isFalse();
+
+        api.put("/api/v1/me/bodyweight", Map.of("kg", 80, "consent", true), player.accessToken());
+
+        assertThat(record(player, "bench-press", "WEIGHT").get("timesBodyweight").asDouble())
+                .isEqualTo(1.25);
+        assertThat(record(player, "bench-press", "ONE_REP_MAX").has("timesBodyweight")).isTrue();
+        // Weight added to a pull-up is not a lift next to the body's own.
+        assertThat(record(player, "pull-up", "WEIGHT").has("timesBodyweight")).isFalse();
+        assertThat(record(player, "pull-up", "REPS").has("timesBodyweight")).isFalse();
+        // And where the record is shown as what could be handed in for a leaderboard, it is left out.
+        assertThat(board(player, "bench-press").get("personalBest").has("timesBodyweight"))
+                .isFalse();
+
+        api.delete("/api/v1/me/bodyweight", player.accessToken());
+        assertThat(record(player, "bench-press", "WEIGHT").has("timesBodyweight")).isFalse();
+    }
+
+    @Test
     void aRecordIsTheBestSetAmongTheWorkoutsThatCount() {
         String first = finish(
                 player,

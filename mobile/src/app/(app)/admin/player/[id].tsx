@@ -12,6 +12,7 @@ import {
 } from '@/lib/format';
 import { newId } from '@/lib/ids';
 import {
+  useDeleteUserAccount,
   useImposeSanction,
   useLiftSanction,
   usePlayer,
@@ -23,6 +24,14 @@ import {
 } from '@/moderation/api';
 import { assessmentLabel, sanctionDates, sanctionTitle, wasPaid } from '@/moderation/labels';
 import { ReasonDialog } from '@/moderation/reason-dialog';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+} from '@/ui/alert-dialog';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -32,6 +41,7 @@ import { ListRow, Stat } from '@/ui/list-row';
 import { NoteList } from '@/ui/note-list';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
+import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
 
 /** What the reviewer is about to do, and is being asked to give a reason for. */
@@ -229,6 +239,8 @@ export default function PlayerScreen() {
         </Card>
       </Section>
 
+      <DeleteAccountSection userId={id} />
+
       <ReasonDialog
         isOpen={asking !== null}
         title={words?.title ?? ''}
@@ -259,5 +271,77 @@ export default function PlayerScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * Deleting somebody's account for them: after a request by email, with the thirty days and the
+ * email their own request would bring, or at once, for an account that should not exist.
+ */
+function DeleteAccountSection({ userId }: { userId: string }) {
+  const remove = useDeleteUserAccount();
+  const [asking, setAsking] = useState<'grace' | 'now' | null>(null);
+  const close = () => setAsking(null);
+
+  return (
+    <Section label="Delete this account">
+      <ErrorNotice error={remove.error} />
+      {remove.isSuccess ? (
+        <Card>
+          <Text className="text-muted-foreground">
+            {remove.variables.immediately
+              ? 'The account is signed out everywhere and is erased with tonight\u2019s clean-up.'
+              : 'The account is signed out everywhere and is erased in thirty days, unless its owner signs in before then. They were told by email.'}
+          </Text>
+        </Card>
+      ) : (
+        <View className="gap-2">
+          <Text variant="muted" className="px-1">
+            For a player who asked by email, or an account that should not exist. A ban is not this:
+            it keeps the account.
+          </Text>
+          <View className="flex-row gap-3">
+            <Button variant="secondary" className="flex-1" onPress={() => setAsking('grace')}>
+              <ButtonText>Delete in 30 days</ButtonText>
+            </Button>
+            <Button variant="destructive" className="flex-1" onPress={() => setAsking('now')}>
+              <ButtonText>Erase now</ButtonText>
+            </Button>
+          </View>
+        </View>
+      )}
+
+      <AlertDialog isOpen={asking !== null} onClose={close} size="md">
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Text variant="heading">
+              {asking === 'now' ? 'Erase this account now?' : 'Delete this account?'}
+            </Text>
+          </AlertDialogHeader>
+          <AlertDialogBody>
+            <Text className="text-muted-foreground">
+              {asking === 'now'
+                ? 'The player is signed out everywhere, and the account with everything in it is erased with the next nightly clean-up. This cannot be undone after that.'
+                : 'The player is signed out everywhere and told the date by email. The account is erased thirty days from now, unless they sign in before then.'}
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <Button variant="secondary" className="flex-1" isDisabled={remove.isPending} onPress={close}>
+              <ButtonText>Keep it</ButtonText>
+            </Button>
+            <SubmitButton
+              variant="destructive"
+              className="flex-1"
+              submitting={remove.isPending}
+              onPress={() =>
+                remove.mutate({ userId, immediately: asking === 'now' }, { onSettled: close })
+              }>
+              {asking === 'now' ? 'Erase' : 'Delete'}
+            </SubmitButton>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Section>
   );
 }

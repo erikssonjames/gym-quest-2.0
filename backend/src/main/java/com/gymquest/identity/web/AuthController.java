@@ -38,9 +38,10 @@ class AuthController {
     @Operation(
             operationId = "requestSignUp",
             summary = "Start creating an account: email a code to the address",
-            description = "No account exists until the code is sent back to /sign-up/confirm.")
+            description = "No account exists until the code is sent back to /sign-up/confirm. Somebody "
+                    + "younger than the minimum age is refused with `too_young`.")
     void requestSignUp(@Valid @RequestBody SignUpRequest request) {
-        auth.startSignUp(request.email());
+        auth.startSignUp(request.email(), request.birthDate());
     }
 
     @PostMapping("/sign-up/confirm")
@@ -50,7 +51,13 @@ class AuthController {
             description = "Safe to retry: once the account exists, the same email and password sign in to it.")
     AuthResponse confirmSignUp(@Valid @RequestBody ConfirmSignUpRequest request) {
         try {
-            return auth.completeSignUp(request.email(), request.code(), request.password(), request.deviceName());
+            return auth.completeSignUp(
+                    request.email(),
+                    request.code(),
+                    request.password(),
+                    request.birthDate(),
+                    request.termsVersion(),
+                    request.deviceName());
         } catch (ApiException taken) {
             if (!taken.code().equals("email_taken")) {
                 throw taken;
@@ -119,6 +126,12 @@ class AuthController {
 
     private AuthResponse social(SocialProvider provider, SocialSignInRequest request) {
         return auth.socialSignIn(
-                provider, request.idToken(), request.nonce(), request.displayName(), request.deviceName());
+                provider,
+                request.idToken(),
+                request.nonce(),
+                request.displayName(),
+                request.birthDate(),
+                request.termsVersion(),
+                request.deviceName());
     }
 }

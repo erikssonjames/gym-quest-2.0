@@ -142,6 +142,12 @@ describe('recordView', () => {
     });
   });
 
+  it('sets a lift next to the lifter when the backend says how many times their weight it is', () => {
+    expect(recordView(record({ timesBodyweight: 1.25 }), 'WEIGHTS', NOW).detail).toBe(
+      '65 kg × 5 · 1.25× body weight · 24 Nov'
+    );
+  });
+
   it('leaves the set out when the amount says it all', () => {
     const reps = record({ measure: 'REPS', value: 12, reps: 12, weightKg: undefined, achievedAt: TODAY });
     expect(recordView(reps, 'BODYWEIGHT', NOW)).toEqual({

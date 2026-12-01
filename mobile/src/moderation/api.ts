@@ -161,6 +161,22 @@ export function useImposeSanction() {
   });
 }
 
+/**
+ * For admins: starts the deletion of somebody's account, for a person who asked by email. With
+ * `immediately` there is no grace period: for an account that should not exist.
+ */
+export function useDeleteUserAccount() {
+  return useMutation({
+    mutationFn: async (input: { userId: string; immediately: boolean }) =>
+      unwrap(
+        await api.POST('/api/v1/admin/users/{userId}/deletion', {
+          params: { path: { userId: input.userId } },
+          body: { immediately: input.immediately },
+        })
+      ),
+  });
+}
+
 /** For admins: lifts a sanction. An appeal that waits for it counts as granted. */
 export function useLiftSanction() {
   return useMutation({

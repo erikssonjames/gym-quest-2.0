@@ -49,6 +49,9 @@ public class Videos {
     /** A video with the addresses it can be watched at, where there is something to watch. */
     public record Viewable(Video video, URI playbackUrl, URI posterUrl) {}
 
+    /** Where a video can be fetched as a file, and until when that address works. */
+    public record Download(UUID videoId, URI url, Instant worksUntil) {}
+
     private final VideoRepository videos;
     private final ObjectStore store;
     private final VideoChecks checks;
@@ -178,6 +181,17 @@ public class Videos {
                         video,
                         store.readUrl(video.key(), properties.playbackUrlTtl()),
                         video.hasPoster() ? store.readUrl(video.posterKey(), properties.playbackUrlTtl()) : null));
+    }
+
+    /** An address for every video of a player that there is a checked file of, for their own copy. */
+    @Transactional(readOnly = true)
+    public List<Download> downloadsOf(UUID userId) {
+        Instant worksUntil = clock.instant().plus(properties.playbackUrlTtl());
+        return videos.findByUserId(userId).stream()
+                .filter(video -> VideoStatus.PLAYABLE.contains(video.getStatus()))
+                .map(video -> new Download(
+                        video.getId(), store.readUrl(video.key(), properties.playbackUrlTtl()), worksUntil))
+                .toList();
     }
 
     /**

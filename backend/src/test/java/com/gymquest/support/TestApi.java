@@ -1,5 +1,6 @@
 package com.gymquest.support;
 
+import com.gymquest.platform.LegalDocuments;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -43,6 +44,12 @@ public final class TestApi {
 
     public static final String PASSWORD = "correct horse battery";
 
+    /** The date of birth of every player a test signs up: somebody old enough. */
+    public static final String BIRTH_DATE = "1990-05-17";
+
+    /** The terms in force, which a sign-up has to name. */
+    public static final String TERMS = LegalDocuments.TERMS_VERSION;
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -62,15 +69,28 @@ public final class TestApi {
 
     /** Signs up with {@link #PASSWORD}: asks for the code, reads it from the email, and finishes with it. */
     public SignedIn register(String email) {
-        Reply asked = post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        Reply asked = requestSignUp(email);
         if (asked.status() != 202) {
             throw new AssertionError("sign-up refused: " + asked.status() + " " + asked.body());
         }
         return SignedIn.from(confirmSignUp(email, mailer.awaitCode(email, "sign-up code"), PASSWORD));
     }
 
+    /** The first step of signing up, by somebody old enough: asks for the code. */
+    public Reply requestSignUp(String email) {
+        return post("/api/v1/auth/sign-up", Map.of("email", email, "birthDate", BIRTH_DATE), null);
+    }
+
     public Reply confirmSignUp(String email, String code, String password) {
-        return post("/api/v1/auth/sign-up/confirm", Map.of("email", email, "code", code, "password", password), null);
+        return post(
+                "/api/v1/auth/sign-up/confirm",
+                Map.of(
+                        "email", email,
+                        "code", code,
+                        "password", password,
+                        "birthDate", BIRTH_DATE,
+                        "termsVersion", TERMS),
+                null);
     }
 
     public SignedIn login(String email, String password) {

@@ -88,8 +88,7 @@ class SocialSignInApiTests {
         assertThat(signedIn.status()).isEqualTo(200);
         assertThat(signedIn.body().get("user").has("email")).isFalse();
         // The address stays free for whoever can prove it is theirs.
-        assertThat(api.post("/api/v1/auth/sign-up", Map.of("email", email), null).status())
-                .isEqualTo(202);
+        assertThat(api.requestSignUp(email).status()).isEqualTo(202);
     }
 
     @Test
@@ -137,7 +136,14 @@ class SocialSignInApiTests {
         assertThat(wrongNonce.code()).isEqualTo("invalid_id_token");
 
         Reply signedIn = api.post(
-                "/api/v1/auth/apple", Map.of("idToken", token, "nonce", nonce, "displayName", "Alex Appleseed"), null);
+                "/api/v1/auth/apple",
+                Map.of(
+                        "idToken", token,
+                        "nonce", nonce,
+                        "displayName", "Alex Appleseed",
+                        "birthDate", TestApi.BIRTH_DATE,
+                        "termsVersion", TestApi.TERMS),
+                null);
         assertThat(signedIn.status()).isEqualTo(200);
         JsonNode user = signedIn.body().get("user");
         assertThat(user.get("email").asString()).isEqualTo(email);
@@ -158,7 +164,10 @@ class SocialSignInApiTests {
     }
 
     private Reply google(String idToken) {
-        return api.post("/api/v1/auth/google", Map.of("idToken", idToken), null);
+        return api.post(
+                "/api/v1/auth/google",
+                Map.of("idToken", idToken, "birthDate", TestApi.BIRTH_DATE, "termsVersion", TestApi.TERMS),
+                null);
     }
 
     private static String newSubject() {

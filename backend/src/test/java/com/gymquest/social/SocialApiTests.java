@@ -412,6 +412,13 @@ class SocialApiTests {
                                 ben.accessToken())
                         .status())
                 .isEqualTo(400);
+        // A word nobody may post, however it is dressed up, and nothing is written.
+        Reply slur = api.put(
+                "/api/v1/feed/posts/" + post + "/comments/" + Ids.newId(),
+                Map.of("text", "Lift more, you R3TARD."),
+                ben.accessToken());
+        assertThat(slur.status()).isEqualTo(400);
+        assertThat(slur.code()).isEqualTo("wording_refused");
         String answer = Ids.newId().toString();
         api.put("/api/v1/feed/posts/" + post + "/comments/" + answer, Map.of("text", "Thanks!"), ada.accessToken());
 

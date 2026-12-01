@@ -5,7 +5,8 @@ A mobile app that turns gym training into a quest game. Spring Boot backend, Exp
 The project is built in sections. **Read `docs/roadmap.md` first**: it says which section is in progress
 and lists the open questions each section must settle before work starts. `docs/architecture.md`
 describes the system; `docs/decisions/` holds the reasoning; `docs/operations.md` is the runbook:
-what is watched in production, what each alert means, how to restore.
+what is watched in production, what each alert means, how to restore. `docs/store-listing.md` is
+what the stores are told, and `docs/beta.md` how the app gets to them.
 
 ## Layout
 
@@ -107,6 +108,18 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A table that keeps rows about an account, without a foreign key to it, is listed in
   `DataChecks.ACCOUNT_COLUMNS`, and its module erases those rows on `identity.AccountPurged`. A
   test finds the columns in the schema and fails for one that is missing.
+- Whatever is kept about an account is in the export of a player's data
+  (`operations.export.ExportPlan`), or listed there with why not: only what tells on another
+  player is left out (`docs/decisions/0037`). A test fails for a column that is neither. New
+  kinds of data also go into the privacy policy (`backend/src/main/resources/legal/privacy.html`)
+  and `docs/store-listing.md`.
+- An account is for somebody of 16 or older who agreed to the terms in force
+  (`identity.account.Consents`, `docs/decisions/0034`). The date of birth is checked and never
+  stored. Anything that creates an account goes through `Consents.record`.
+- Data about the body is kept only by consent and shown to nobody else: body weight is the one
+  such thing, read through `identity.UserDirectory.bodyweightOf` (`docs/decisions/0035`).
+- Text one player writes for others to read goes through `platform.Wording.check` before it is
+  stored (`docs/decisions/0036`). A post is not such text: the backend writes it.
 - A line is logged at ERROR only when a person should look at it: each one is a report in
   GlitchTip and an alert (`docs/decisions/0033`). A request that was refused is not an error.
 - The app talks to the crash reporter in one place, `mobile/src/lib/reporting.ts`. Only errors
@@ -205,6 +218,14 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   (`TransactionTemplate`), or the outbox never hands it to the listeners.
 - Push needs an EAS project id in `app.json` and credentials; without them the app registers no
   phone and the backend's `PUSH_ENABLED` stays off. Neither exists yet.
+- The privacy policy and the terms are pages the backend serves (`/legal/**`, public). A number
+  on them that is a setting (the grace period, how long a video is kept) is compared with the
+  setting by `LegalPagesTests`: change both. A new `LegalDocuments.TERMS_VERSION` makes every
+  player agree again, so it is not for fixing a typo.
+- A test that signs up sends a date of birth and the terms' version (`TestApi.requestSignUp`,
+  `TestApi.confirmSignUp`); a new account through Google or Apple needs both as well.
+- The export hands out whole rows. A new column with a secret in it (a hash, a token) has to be
+  named as hidden in `ExportPlan`, or the export gives it out.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
   older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.
 - In production health and metrics are on port 8081 (`MANAGEMENT_SERVER_PORT` in `k3s-config`),

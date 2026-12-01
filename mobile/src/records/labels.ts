@@ -131,12 +131,24 @@ export function brokenRecordView(record: WorkoutRecord): RecordView {
   };
 }
 
+/**
+ * A lift next to the lifter: `1.5× body weight`. The backend sends the multiple only for a lift,
+ * and only when the player chose to tell what they weigh.
+ */
+export function timesBodyweight(record: PersonalRecord): string | undefined {
+  return record.timesBodyweight === undefined ? undefined : `${record.timesBodyweight}× body weight`;
+}
+
 /** One of a player's records of an exercise, as a row under that exercise. */
 export function recordView(record: PersonalRecord, kind: Kind, now: Date = new Date()): RecordView {
   return {
     icon: kindIcon(kind),
     title: measureName(record.measure, kind),
-    detail: joinMeta(describeSource(record.measure, record), formatDay(record.achievedAt, now)),
+    detail: joinMeta(
+      describeSource(record.measure, record),
+      timesBodyweight(record),
+      formatDay(record.achievedAt, now)
+    ),
     amount: formatAmount(record.measure, record.value),
   };
 }
