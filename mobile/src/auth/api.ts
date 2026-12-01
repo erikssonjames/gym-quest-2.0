@@ -40,15 +40,18 @@ async function signedIn(auth: AuthResponse): Promise<AuthResponse> {
 
 // A sign-up under way: what the first screen collected, kept for the second. In memory only, so
 // neither the address nor the password ends up in a URL or on disk.
-let pendingSignUp: { email: string; password: string } | null = null;
+// The date of birth is among them: the backend checks it again with the code and keeps it no
+// longer than that, and neither does the phone.
+type SignUp = { email: string; password: string; birthDate: string; termsVersion: string };
+let pendingSignUp: SignUp | null = null;
 
 /** The address a sign-up code was sent to, or null when no sign-up is under way. */
 export function pendingSignUpEmail(): string | null {
   return pendingSignUp?.email ?? null;
 }
 
-async function requestSignUpCode(email: string): Promise<void> {
-  unwrap(await api.POST('/api/v1/auth/sign-up', { body: { email } }));
+async function requestSignUpCode(email: string, birthDate: string): Promise<void> {
+  unwrap(await api.POST('/api/v1/auth/sign-up', { body: { email, birthDate } }));
 }
 
 /**
@@ -57,9 +60,9 @@ async function requestSignUpCode(email: string): Promise<void> {
  */
 export function useRequestSignUp() {
   return useMutation({
-    mutationFn: async (input: { email: string; password: string }) => {
+    mutationFn: async (input: SignUp) => {
       try {
-        await requestSignUpCode(input.email);
+        await requestSignUpCode(input.email, input.birthDate);
       } catch (error) {
         // A code went out moments ago and still works, so the next screen is the right place to be.
         if (!(error instanceof ApiError && error.code === 'code_sent_recently')) {
@@ -75,7 +78,7 @@ export function useResendSignUpCode() {
   return useMutation({
     mutationFn: async () => {
       if (pendingSignUp) {
-        await requestSignUpCode(pendingSignUp.email);
+        await requestSignUpCode(pendingSignUp.email, pendingSignUp.birthDate);
       }
     },
   });

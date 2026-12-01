@@ -80,6 +80,13 @@ export default function ProfileScreen() {
             title="Account"
             subtitle="Profile, sign-in and devices"
           />
+          <Divider />
+          <ListRow
+            href="/your-data"
+            leading={<IconTile name="yourData" />}
+            title="Your data"
+            subtitle="A copy of it, your body weight, the privacy policy and the terms"
+          />
           {/* Nearly nobody has anything here, and then there is nothing to show the way to. */}
           {sanctions.data && sanctions.data.length > 0 && (
             <>

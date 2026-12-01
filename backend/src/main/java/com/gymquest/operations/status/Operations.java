@@ -93,8 +93,19 @@ public class Operations {
 
     private Overview.Reviews reviews() {
         return jdbc.queryForObject(
-                "SELECT count(*) AS open, min(opened_at) AS oldest FROM review WHERE status = 'OPEN'",
-                (row, n) -> new Overview.Reviews(row.getLong("open"), instant(row.getTimestamp("oldest"))));
+                """
+                SELECT count(*) AS open,
+                       min(opened_at) AS oldest,
+                       count(*) FILTER (WHERE kind = 'REPORT') AS reports,
+                       min(opened_at) FILTER (WHERE kind = 'REPORT') AS oldest_report
+                FROM review
+                WHERE status = 'OPEN'
+                """,
+                (row, n) -> new Overview.Reviews(
+                        row.getLong("open"),
+                        instant(row.getTimestamp("oldest")),
+                        row.getLong("reports"),
+                        instant(row.getTimestamp("oldest_report"))));
     }
 
     private long databaseBytes() {

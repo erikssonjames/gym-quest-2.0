@@ -201,6 +201,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{userId}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the deletion of somebody's account
+         * @description For a person who asked by email: signed out everywhere at once, told the date by email, erased after the grace period unless they sign in before then. With `immediately`, erased at the next nightly run: for an account that should not exist.
+         */
+        post: operations["deleteUserAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{userId}/roles": {
         parameters: {
             query?: never;
@@ -357,7 +377,7 @@ export interface paths {
         put?: never;
         /**
          * Start creating an account: email a code to the address
-         * @description No account exists until the code is sent back to /sign-up/confirm.
+         * @description No account exists until the code is sent back to /sign-up/confirm. Somebody younger than the minimum age is refused with `too_young`.
          */
         post: operations["requestSignUp"];
         delete?: never;
@@ -704,6 +724,70 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/api/v1/me/bodyweight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tell GymQuest what you weigh
+         * @description Optional. The first time the player has to agree to it being kept (`consent`), or the answer is `consent_required`. Nobody else is shown the number.
+         */
+        put: operations["setBodyweight"];
+        post?: never;
+        /**
+         * Take the weight back
+         * @description Withdraws the agreement. The number is erased at once.
+         */
+        delete: operations["removeBodyweight"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how old you are, once, and agree to the terms in force
+         * @description For an account that has not done both: one from before they were asked, and every account when the terms have changed. Somebody too young is refused with `too_young`; terms that are not the ones in force with `terms_changed`.
+         */
+        post: operations["giveConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything GymQuest keeps about the account, as one document
+         * @description `data` has one list of rows per kind of thing: the account, the devices, the workouts with their sets, the XP, the quests, the records, the posts and so on. `videoFiles` lists an address for each of the player's videos that works for a few minutes. Passwords and the hashes of tokens are left out, and so is what other players reported about the player. Meant to be saved as a file.
+         */
+        get: operations["exportMyData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/password": {
         parameters: {
             query?: never;
@@ -813,7 +897,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Backend build and the oldest app version it supports */
+        /** Backend build, the oldest app version it supports, and what a sign-up rests on */
         get: operations["getMeta"];
         put?: never;
         post?: never;
@@ -1202,7 +1286,7 @@ export interface paths {
         };
         /**
          * The player's personal records, by exercise
-         * @description The exercise with the latest record first. A record is the best set among the workouts that count: one that is deleted, or whose XP is held or taken back, has none. A finished workout counts a moment after it was stored, so its records can be missing from an answer given right after the workout was sent.
+         * @description The exercise with the latest record first. A record is the best set among the workouts that count: one that is deleted, or whose XP is held or taken back, has none. A finished workout counts a moment after it was stored, so its records can be missing from an answer given right after the workout was sent. A lift also says how many times the player's own weight it is, when they chose to tell what they weigh.
          */
         get: operations["listRecords"];
         put?: never;
@@ -1547,6 +1631,11 @@ export interface components {
              */
             xp?: number;
         };
+        BodyweightRequest: {
+            /** @description The player agrees to their weight being kept. Has to be true the first time; a later change of the number needs no second agreement. */
+            consent?: boolean;
+            kg: number;
+        };
         ChangePasswordRequest: {
             /** @description Required when the account already has a password. */
             currentPassword?: string;
@@ -1567,12 +1656,28 @@ export interface components {
             text: string;
         };
         ConfirmSignUpRequest: {
+            /**
+             * Format: date
+             * @description The person's date of birth, as in the first step. It is not kept.
+             */
+            birthDate: string;
             code: string;
             /** @description What the user will see in their list of signed-in devices, e.g. "Pixel 9". */
             deviceName?: string;
             /** Format: email */
             email: string;
             password: string;
+            /** @description The version of the terms the person agreed to, as `/api/v1/meta` named it. Any other than the one in force is refused with `terms_changed`. */
+            termsVersion: string;
+        };
+        ConsentRequest: {
+            /**
+             * Format: date
+             * @description Needed while `ageConfirmed` is false. It is checked and not kept.
+             */
+            birthDate?: string;
+            /** @description The version of the terms the person agreed to, as `/api/v1/meta` named it. */
+            termsVersion: string;
         };
         /** @description A data health check: a search for rows that should not exist, run once an hour. */
         DataCheck: {
@@ -1604,6 +1709,10 @@ export interface components {
              * @description How many rows it found.
              */
             violations: number;
+        };
+        DeleteAccountRequest: {
+            /** @description Erase at the next nightly run, without the grace period. For an account that should not exist, such as one of a child. */
+            immediately?: boolean;
         };
         DivisionRequest: {
             /** @enum {string} */
@@ -1826,8 +1935,12 @@ export interface components {
             upTo: string;
         };
         Me: {
+            /** @description The person has said how old they are and was old enough. False only for an account from before that was asked: the app asks before anything else. */
+            ageConfirmed: boolean;
             /** @description The account is banned. Only the account's own endpoints and its sanctions answer; everything else is refused with `account_banned`. */
             banned: boolean;
+            /** @description What the player weighs, in kilograms. Missing unless they chose to tell. Nobody else is shown it. */
+            bodyweightKg?: number;
             /** Format: date-time */
             createdAt: string;
             displayName?: string;
@@ -1838,6 +1951,8 @@ export interface components {
             id: string;
             providers: ("GOOGLE" | "APPLE")[];
             roles: "ADMIN"[];
+            /** @description The account has agreed to the terms in force. When false the app asks before anything else (`POST /api/v1/me/consent`). */
+            termsAccepted: boolean;
             /** @description The time zone the user's days are counted in, as an IANA name such as `Europe/Stockholm`. Missing until a phone has named one; UTC until then. */
             timeZone?: string;
             /** @description Missing until the user has picked one. */
@@ -1845,7 +1960,18 @@ export interface components {
         };
         MetaResponse: {
             commit: string;
+            /** @description Where a person reaches whoever answers for their data. */
+            contactEmail: string;
             minAppVersion: string;
+            /**
+             * Format: int32
+             * @description The youngest a person may be to have an account, in years.
+             */
+            minimumAge: number;
+            /** @description The privacy policy in force, served at `/legal/privacy`. */
+            privacyVersion: string;
+            /** @description The terms in force, served at `/legal/terms`. The app sends this back when a person agrees to them. */
+            termsVersion: string;
             version: string;
         };
         /** @description One thing the player was told. */
@@ -1960,6 +2086,8 @@ export interface components {
              * @description How long that set was held. Missing for anything but a hold.
              */
             seconds?: number;
+            /** @description A lift's kilograms as a multiple of what the player weighs today, such as 1.5. Only in the player's own list of records, for a lift, and only when they chose to tell their weight. */
+            timesBodyweight?: number;
             /** @description What the measure ranks by: kilograms, reps or seconds. */
             value: number;
             /** @description The weight of that set, or the weight added. Missing when there was none. */
@@ -2415,10 +2543,20 @@ export interface components {
              */
             oldestOpenedAt?: string;
             /**
+             * Format: date-time
+             * @description Since when the report that has waited longest waits. Missing when none does. A report is promised an answer within a day.
+             */
+            oldestReportOpenedAt?: string;
+            /**
              * Format: int64
              * @description How many things wait for a reviewer.
              */
             open: number;
+            /**
+             * Format: int64
+             * @description How many of them are what one player reported about another.
+             */
+            reportsOpen: number;
         };
         /** @description Something a reviewer did about a player, and what became of it. */
         Sanction: {
@@ -2488,6 +2626,11 @@ export interface components {
             roles: "ADMIN"[];
         };
         SignUpRequest: {
+            /**
+             * Format: date
+             * @description The person's date of birth. Somebody too young is refused with `too_young` before a code is sent. It is not kept.
+             */
+            birthDate: string;
             /** Format: email */
             email: string;
         };
@@ -2527,6 +2670,11 @@ export interface components {
             privateAccount: boolean;
         };
         SocialSignInRequest: {
+            /**
+             * Format: date
+             * @description Needed when this sign-in creates the account, together with `termsVersion`: without them a new person is refused with `sign_up_details_required`. Not kept.
+             */
+            birthDate?: string;
             deviceName?: string;
             /** @description Apple only shares the name with the app, and only on the first sign-in. */
             displayName?: string;
@@ -2534,6 +2682,8 @@ export interface components {
             idToken: string;
             /** @description The nonce the app gave the provider, if it used one. */
             nonce?: string;
+            /** @description The version of the terms the person agreed to. Needed when the account is new. */
+            termsVersion?: string;
         };
         StartVideoUploadRequest: {
             /** @description The media type of the file, e.g. video/mp4. */
@@ -3052,6 +3202,30 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Player"];
                 };
+            };
+        };
+    };
+    deleteUserAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3753,6 +3927,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    setBodyweight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BodyweightRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    removeBodyweight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    giveConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

@@ -1,0 +1,29 @@
+# The words nobody may post on GymQuest, one per line, in lower case and without accents
+# (platform.Wording reads this). Whole words only, and a plural "s" is matched too.
+#
+# Keep it to words that are never meant well: slurs against a group of people, and the few
+# words that are only ever an attack. A word with an everyday meaning does not belong here:
+# what is merely rude is for other players to report and a reviewer to decide.
+
+# Slurs
+nigger
+nigga
+faggot
+fag
+kike
+spic
+chink
+gook
+paki
+tranny
+retard
+dyke
+coon
+wetback
+
+# Attacks
+cunt
+whore
+slut
+rapist
+kys

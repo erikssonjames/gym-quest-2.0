@@ -119,13 +119,15 @@ class SessionApiTests {
     @Test
     void signedInDevicesAreListedAndCanBeSignedOutOneByOne() {
         String email = newEmail();
-        api.post("/api/v1/auth/sign-up", Map.of("email", email), null);
+        api.requestSignUp(email);
         SignedIn phone = SignedIn.from(api.post(
                 "/api/v1/auth/sign-up/confirm",
                 Map.of(
                         "email", email,
                         "code", mailer.awaitCode(email, "sign-up code"),
                         "password", PASSWORD,
+                        "birthDate", TestApi.BIRTH_DATE,
+                        "termsVersion", TestApi.TERMS,
                         "deviceName", "Pixel 9"),
                 null,
                 "X-Platform", "android",

@@ -40,8 +40,8 @@ in a test that modules only touch each other's public API.
 
 | Module | Owns |
 |---|---|
-| `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info |
-| `identity` | Users, credentials, social logins, auth sessions, roles, the user's time zone, and refusing a banned account |
+| `platform` | Request context, logging, error format, scheduled-job plumbing, build/version info, the privacy policy and the terms as pages, the words nobody may post |
+| `identity` | Users, credentials, social logins, auth sessions, roles, the user's time zone, that the user is old enough and agreed to the terms, the body weight they chose to tell, and refusing a banned account |
 | `training` | Exercise catalog (with the skill each exercise trains and the bounds of a set), workout plans, workouts, sets |
 | `progression` | The rules of the game as data, XP ledger, levels, skills, ranks, the day's limit |
 | `integrity` | Plausibility rules as data, the assessment of every workout, flags, XP holds, trust score, revoking a paid workout |
@@ -51,7 +51,7 @@ in a test that modules only touch each other's public API.
 | `records` | The best set of every exercise of every workout, personal records worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
 | `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
-| `operations` | How the service itself is doing: the data health checks, how the jobs last fared, the numbers the alerts are made of. Reads every module's tables and writes to none of them |
+| `operations` | How the service itself is doing: the data health checks, how the jobs last fared, the numbers the alerts are made of. Reads every module's tables and writes to none of them. For the same reason, the export of a player's data |
 
 Modules communicate through domain events stored in the Modulith event publication registry, which
 acts as a transactional outbox in Postgres ([decision 15](decisions/0015-events-between-modules-use-the-outbox.md)).
@@ -172,7 +172,8 @@ it and issues its own tokens.
 - **The refresh token** is replaced every time it is used. The one it replaced keeps working for two
   minutes, because a phone with poor reception can lose the reply and has only the old token to retry
   with. An old token arriving later than that means it was copied, and ends the session.
-- **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health and the API document.
+- **Everything needs a token** except `/api/v1/meta`, `/api/v1/auth/**`, health, the API document
+  and the pages under `/legal`.
   `/api/v1/admin/**` also needs the `ADMIN` role, and so does the rest of `/actuator`. A module
   keeps its admin endpoints itself (`/api/v1/admin/users`, `/api/v1/admin/integrity`,
   `/api/v1/admin/reviews`, `/api/v1/admin/sanctions`, `/api/v1/admin/operations`). Other players are under `/api/v1/players`, `/api/v1/feed` and
@@ -182,6 +183,11 @@ it and issues its own tokens.
 - **A banned account** still signs in, and its access token says `banned`. With such a token only
   `/api/v1/me/**` and `/api/v1/sanctions/**` answer; everything else is refused with
   `account_banned`. Like a role change, a ban reaches a device when its token is next renewed.
+- **An account is for somebody of 16 or older who agreed to the terms**
+  ([decision 34](decisions/0034-sixteen-or-older-and-the-terms-are-agreed-to.md)). Sign-up asks
+  for the date of birth, checks it and does not keep it, and names the version of the terms it
+  was shown. An account that has not done both, because it is older than the question or the
+  terms have changed, is asked by the app before anything else.
 - **An account is created only after its address is proven.** Signing up emails a six-digit code;
   the account exists once that code comes back with the password. Until then the sign-up is a row in
   `pending_sign_up`. So every address on an account belongs to its owner, and there is no
@@ -224,6 +230,28 @@ They live in `operations`, the one module that reads the tables of all the other
 gap between two modules can only be seen from outside both. It writes to none of them. A finding
 is kept with its first few rows as sentences, shown, counted in a metric and alerted on. It is
 never repaired by the service: a person decides.
+
+### A player's data
+
+The privacy policy, the terms, how to delete an account and where to ask for help are pages the
+backend serves under `/legal`, from plain HTML in `src/main/resources/legal`. The stores link to
+them, the app opens them, and `/api/v1/meta` names the versions in force.
+
+A player takes a copy of everything kept about them with `GET /api/v1/me/export`
+([decision 37](decisions/0037-a-players-copy-of-their-data-and-how-erasure-stands.md)). It is
+built in `operations`, from one list of queries (`export.ExportPlan`), and a test compares that
+list with every column of the schema that names an account. Erasing an account is the event
+`AccountPurged`, which every module answers by erasing what it holds; the data health check
+`erased-accounts-forgotten` is the proof that all of them did.
+
+Body weight is the one thing kept by consent
+([decision 35](decisions/0035-body-weight-is-the-players-to-tell.md)): optional, on the account,
+erased when the consent is taken back, and given to other modules only through
+`identity.UserDirectory.bodyweightOf`.
+
+What one player writes for others to read is checked against a list of words before it is
+stored (`platform.Wording`), can be reported, and is then a reviewer's to decide
+([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
 
 ### API
 

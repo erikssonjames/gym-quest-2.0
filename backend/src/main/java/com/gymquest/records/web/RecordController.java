@@ -1,6 +1,7 @@
 package com.gymquest.records.web;
 
 import com.gymquest.identity.CurrentUser;
+import com.gymquest.identity.UserDirectory;
 import com.gymquest.records.leaderboard.BoardCatalog;
 import com.gymquest.records.leaderboard.RecordBoard;
 import com.gymquest.records.personal.PersonalRecords;
@@ -9,6 +10,7 @@ import com.gymquest.records.web.RecordDtos.WorkoutRecordResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,10 +30,12 @@ class RecordController {
 
     private final PersonalRecords records;
     private final BoardCatalog boards;
+    private final UserDirectory users;
 
-    RecordController(PersonalRecords records, BoardCatalog boards) {
+    RecordController(PersonalRecords records, BoardCatalog boards, UserDirectory users) {
         this.records = records;
         this.boards = boards;
+        this.users = users;
     }
 
     @GetMapping
@@ -41,12 +45,15 @@ class RecordController {
             description = "The exercise with the latest record first. A record is the best set among the "
                     + "workouts that count: one that is deleted, or whose XP is held or taken back, has none. A "
                     + "finished workout counts a moment after it was stored, so its records can be missing from "
-                    + "an answer given right after the workout was sent.")
+                    + "an answer given right after the workout was sent. A lift also says how many times the "
+                    + "player's own weight it is, when they chose to tell what they weigh.")
     List<ExerciseRecordsResponse> list(@AuthenticationPrincipal CurrentUser caller) {
         Map<UUID, String> boardOf =
                 boards.boards().stream().collect(Collectors.toMap(RecordBoard::getExerciseId, RecordBoard::getId));
+        BigDecimal bodyweightKg = users.bodyweightOf(caller.userId()).orElse(null);
         return records.of(caller.userId()).stream()
-                .map(exercise -> ExerciseRecordsResponse.of(exercise, boardOf.get(exercise.exerciseId())))
+                .map(exercise ->
+                        ExerciseRecordsResponse.of(exercise, boardOf.get(exercise.exerciseId()), bodyweightKg))
                 .toList();
     }
 

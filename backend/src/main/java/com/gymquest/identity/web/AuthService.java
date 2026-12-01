@@ -2,6 +2,7 @@ package com.gymquest.identity.web;
 
 import com.gymquest.identity.AccountRestored;
 import com.gymquest.identity.Role;
+import com.gymquest.identity.account.Consents;
 import com.gymquest.identity.account.EmailCodes;
 import com.gymquest.identity.account.Passwords;
 import com.gymquest.identity.account.SocialLogin;
@@ -20,8 +21,10 @@ import com.gymquest.identity.web.AuthDtos.MeResponse;
 import com.gymquest.platform.ApiException;
 import com.gymquest.platform.Ids;
 import com.gymquest.platform.LogKeys;
+import com.gymquest.platform.Wording;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -41,6 +44,7 @@ class AuthService {
     private final SocialLoginRepository socialLogins;
     private final Passwords passwords;
     private final EmailCodes emailCodes;
+    private final Consents consents;
     private final SessionService sessions;
     private final AccessTokens accessTokens;
     private final SocialTokenVerifier socialTokens;
@@ -53,6 +57,7 @@ class AuthService {
             SocialLoginRepository socialLogins,
             Passwords passwords,
             EmailCodes emailCodes,
+            Consents consents,
             SessionService sessions,
             AccessTokens accessTokens,
             SocialTokenVerifier socialTokens,
@@ -63,6 +68,7 @@ class AuthService {
         this.socialLogins = socialLogins;
         this.passwords = passwords;
         this.emailCodes = emailCodes;
+        this.consents = consents;
         this.sessions = sessions;
         this.accessTokens = accessTokens;
         this.socialTokens = socialTokens;
@@ -74,10 +80,12 @@ class AuthService {
     /**
      * First half of signing up: emails a code to the address. Nothing else happens, and no account
      * exists, until that code comes back through {@link #completeSignUp}. So an account can only be
-     * created by someone who reads the address's mail.
+     * created by someone who reads the address's mail. Somebody too young is told so here, before
+     * a code is sent to an address we would then have no reason to know.
      */
     @Transactional
-    void startSignUp(String rawEmail) {
+    void startSignUp(String rawEmail, LocalDate birthDate) {
+        consents.checkAge(birthDate);
         String email = UserAccount.normalizeEmail(rawEmail);
         if (users.findByEmail(email).isPresent()) {
             throw emailTaken();
@@ -90,20 +98,25 @@ class AuthService {
     /**
      * Second half of signing up: with the emailed code, creates the account with this password and
      * signs it in. Throws {@code email_taken} when the address already has an account. A wrong code is
-     * counted even though this throws, so the transaction commits on an ApiException.
+     * counted even though this throws, so the transaction commits on an ApiException: the age and the
+     * terms are therefore checked before the code is looked at, and nothing is changed until then.
      */
     @Transactional(noRollbackFor = ApiException.class)
-    AuthResponse completeSignUp(String rawEmail, String code, String password, String deviceName) {
+    AuthResponse completeSignUp(
+            String rawEmail, String code, String password, LocalDate birthDate, String termsVersion, String deviceName) {
         String email = UserAccount.normalizeEmail(rawEmail);
         if (users.findByEmail(email).isPresent()) {
             throw emailTaken();
         }
+        consents.checkAge(birthDate);
+        consents.checkTerms(termsVersion);
         String passwordHash = passwords.hash(password);
         emailCodes.redeemSignUpCode(email, code);
 
         Instant now = clock.instant();
         UserAccount user = new UserAccount(Ids.newId(), email, now);
         user.setPasswordHash(passwordHash, now);
+        consents.record(user, birthDate, termsVersion);
         users.saveAndFlush(user);
         log.atInfo().addKeyValue(LogKeys.USER_ID, user.getId()).log("account registered");
         return signIn(user, deviceName);
@@ -138,11 +151,19 @@ class AuthService {
 
     /**
      * Signs in with a Google or Apple ID token: the account already tied to that identity, else the
-     * account with the same email if the provider vouches for the address, else a new account.
+     * account with the same email if the provider vouches for the address, else a new account. A
+     * new account needs what every sign-up needs, the person's age and their agreement to the terms:
+     * without them the answer is {@code sign_up_details_required}, and the app asks and comes again.
      */
     @Transactional
     AuthResponse socialSignIn(
-            SocialProvider provider, String idToken, String nonce, String displayName, String deviceName) {
+            SocialProvider provider,
+            String idToken,
+            String nonce,
+            String displayName,
+            LocalDate birthDate,
+            String termsVersion,
+            String deviceName) {
         SocialIdentity identity = socialTokens.verify(provider, idToken, nonce);
         Instant now = clock.instant();
 
@@ -161,10 +182,18 @@ class AuthService {
                 throw emailTaken();
             }
         } else {
+            if (birthDate == null || termsVersion == null) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "sign_up_details_required",
+                        "You are new here. Tell us your date of birth and agree to the terms to create an account.");
+            }
             // An address the provider does not vouch for is not put on the account: nobody has proven it.
             user = new UserAccount(Ids.newId(), identity.emailVerified() ? claimed : null, now);
+            consents.record(user, birthDate, termsVersion);
             String name = displayName != null && !displayName.isBlank() ? displayName : identity.name();
-            if (name != null && !name.isBlank()) {
+            // A name nobody may go by is left out. The person picks one in the app.
+            if (name != null && !name.isBlank() && !Wording.isRefused(name)) {
                 user.setDisplayName(ProfileService.cleanDisplayName(name), now);
             }
             users.saveAndFlush(user);
@@ -249,6 +278,9 @@ class AuthService {
                 providers,
                 user.isBanned(),
                 user.getTimeZone(),
+                user.isAgeConfirmed(),
+                consents.termsAccepted(user),
+                user.getBodyweightKg(),
                 user.getCreatedAt());
     }
 

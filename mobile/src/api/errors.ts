@@ -30,6 +30,7 @@ const FIELD_OF_CODE: Record<string, string> = {
   username_taken: 'username',
   invalid_code: 'code',
   wrong_password: 'currentPassword',
+  consent_required: 'kg',
 };
 
 /** Turns the backend's problem document into an ApiError. */

@@ -2,6 +2,7 @@ package com.gymquest.identity;
 
 import com.gymquest.identity.account.UserAccount;
 import com.gymquest.identity.account.UserAccountRepository;
+import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -9,6 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -19,8 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * What other modules may know about a user: the public name, for modules that show one user's
  * data to somebody else, whether the account is banned, for modules that show players to each
- * other, and the time zone, for modules that count in the user's own days. It never gives out an
- * email address.
+ * other, the time zone, for modules that count in the user's own days, and what the user weighs
+ * when they chose to tell, for modules that show the user their own numbers. It never gives out
+ * an email address.
  */
 @Service
 public class UserDirectory {
@@ -46,6 +49,16 @@ public class UserDirectory {
     @Transactional(readOnly = true)
     public ZoneId timeZoneOf(UUID userId) {
         return accounts.findById(userId).map(UserAccount::getTimeZone).map(UserDirectory::zone).orElse(ZoneOffset.UTC);
+    }
+
+    /**
+     * What a user weighs, in kilograms, when they chose to tell. It is for showing the user their
+     * own numbers, or for placing them in a class: never show the number itself to anybody else
+     * ({@code docs/decisions/0035}).
+     */
+    @Transactional(readOnly = true)
+    public Optional<BigDecimal> bodyweightOf(UUID userId) {
+        return accounts.findById(userId).map(UserAccount::getBodyweightKg);
     }
 
     /** A user as other players find them. */

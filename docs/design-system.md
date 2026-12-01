@@ -137,7 +137,10 @@ of a list card of players) and `ReportDialog`. A post about XP (a level, a rewar
 `xp`-coloured tile, a shared session a `primary` one, as the player's own things are, and the
 rest are neutral. The reader's own reaction is the one chip with colour, `primary`. An unread
 notification has a `primary` tile; reading it makes it neutral. Something that is switched on or
-off at once is a `Segmented` of two: `Public` and `Private`, `On` and `Off`.
+off at once is a `Segmented` of two: `Public` and `Private`, `On` and `Off`. An agreement the person
+gives themselves (to the terms, to their body weight being kept) is a `CheckRow` (`check-row.tsx`):
+a box to tick next to the sentence it stands for, which can hold links. It takes effect with the
+button below it, never by itself.
 
 Added as the game's art, not (yet) in the design system artifact
 ([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)):

@@ -326,6 +326,40 @@
         "tags" : [ "admin" ]
       }
     },
+    "/api/v1/admin/users/{userId}/deletion" : {
+      "post" : {
+        "description" : "For a person who asked by email: signed out everywhere at once, told the date by email, erased after the grace period unless they sign in before then. With `immediately`, erased at the next nightly run: for an account that should not exist.",
+        "operationId" : "deleteUserAccount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Start the deletion of somebody's account",
+        "tags" : [ "admin" ]
+      }
+    },
     "/api/v1/admin/users/{userId}/roles" : {
       "put" : {
         "description" : "Takes effect when that user's access token is next renewed, within minutes.",
@@ -547,7 +581,7 @@
     },
     "/api/v1/auth/sign-up" : {
       "post" : {
-        "description" : "No account exists until the code is sent back to /sign-up/confirm.",
+        "description" : "No account exists until the code is sent back to /sign-up/confirm. Somebody younger than the minimum age is refused with `too_young`.",
         "operationId" : "requestSignUp",
         "requestBody" : {
           "content" : {
@@ -1271,6 +1305,117 @@
         "tags" : [ "me" ]
       }
     },
+    "/api/v1/me/bodyweight" : {
+      "delete" : {
+        "description" : "Withdraws the agreement. The number is erased at once.",
+        "operationId" : "removeBodyweight",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Take the weight back",
+        "tags" : [ "me" ]
+      },
+      "put" : {
+        "description" : "Optional. The first time the player has to agree to it being kept (`consent`), or the answer is `consent_required`. Nobody else is shown the number.",
+        "operationId" : "setBodyweight",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BodyweightRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Tell GymQuest what you weigh",
+        "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/consent" : {
+      "post" : {
+        "description" : "For an account that has not done both: one from before they were asked, and every account when the terms have changed. Somebody too young is refused with `too_young`; terms that are not the ones in force with `terms_changed`.",
+        "operationId" : "giveConsent",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Say how old you are, once, and agree to the terms in force",
+        "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/export" : {
+      "get" : {
+        "description" : "`data` has one list of rows per kind of thing: the account, the devices, the workouts with their sets, the XP, the quests, the records, the posts and so on. `videoFiles` lists an address for each of the player's videos that works for a few minutes. Passwords and the hashes of tokens are left out, and so is what other players reported about the player. Meant to be saved as a file.",
+        "operationId" : "exportMyData",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Everything GymQuest keeps about the account, as one document",
+        "tags" : [ "me" ]
+      }
+    },
     "/api/v1/me/password" : {
       "put" : {
         "description" : "Signs out every other device.",
@@ -1488,7 +1633,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Backend build and the oldest app version it supports",
+        "summary" : "Backend build, the oldest app version it supports, and what a sign-up rests on",
         "tags" : [ "meta-controller" ]
       }
     },
@@ -2180,7 +2325,7 @@
     },
     "/api/v1/records" : {
       "get" : {
-        "description" : "The exercise with the latest record first. A record is the best set among the workouts that count: one that is deleted, or whose XP is held or taken back, has none. A finished workout counts a moment after it was stored, so its records can be missing from an answer given right after the workout was sent.",
+        "description" : "The exercise with the latest record first. A record is the best set among the workouts that count: one that is deleted, or whose XP is held or taken back, has none. A finished workout counts a moment after it was stored, so its records can be missing from an answer given right after the workout was sent. A lift also says how many times the player's own weight it is, when they chose to tell what they weigh.",
         "operationId" : "listRecords",
         "responses" : {
           "200" : {
@@ -2849,6 +2994,21 @@
         },
         "required" : [ "detail", "id", "metric", "name", "progress", "tier", "tiers" ]
       },
+      "BodyweightRequest" : {
+        "type" : "object",
+        "properties" : {
+          "consent" : {
+            "type" : "boolean",
+            "description" : "The player agrees to their weight being kept. Has to be true the first time; a later change of the number needs no second agreement."
+          },
+          "kg" : {
+            "type" : "number",
+            "maximum" : 300.0,
+            "minimum" : 30.0
+          }
+        },
+        "required" : [ "kg" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -2905,6 +3065,11 @@
       "ConfirmSignUpRequest" : {
         "type" : "object",
         "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The person's date of birth, as in the first step. It is not kept."
+          },
           "code" : {
             "type" : "string",
             "minLength" : 1,
@@ -2926,9 +3091,32 @@
             "type" : "string",
             "maxLength" : 72,
             "minLength" : 8
+          },
+          "termsVersion" : {
+            "type" : "string",
+            "description" : "The version of the terms the person agreed to, as `/api/v1/meta` named it. Any other than the one in force is refused with `terms_changed`.",
+            "maxLength" : 20,
+            "minLength" : 0
           }
         },
-        "required" : [ "code", "email", "password" ]
+        "required" : [ "birthDate", "code", "email", "password", "termsVersion" ]
+      },
+      "ConsentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Needed while `ageConfirmed` is false. It is checked and not kept."
+          },
+          "termsVersion" : {
+            "type" : "string",
+            "description" : "The version of the terms the person agreed to, as `/api/v1/meta` named it.",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "termsVersion" ]
       },
       "DataCheck" : {
         "type" : "object",
@@ -2975,6 +3163,15 @@
           }
         },
         "required" : [ "examples", "holds", "name", "status", "violations" ]
+      },
+      "DeleteAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "immediately" : {
+            "type" : "boolean",
+            "description" : "Erase at the next nightly run, without the grace period. For an account that should not exist, such as one of a child."
+          }
+        }
       },
       "DivisionRequest" : {
         "type" : "object",
@@ -3367,9 +3564,17 @@
       "Me" : {
         "type" : "object",
         "properties" : {
+          "ageConfirmed" : {
+            "type" : "boolean",
+            "description" : "The person has said how old they are and was old enough. False only for an account from before that was asked: the app asks before anything else."
+          },
           "banned" : {
             "type" : "boolean",
             "description" : "The account is banned. Only the account's own endpoints and its sanctions answer; everything else is refused with `account_banned`."
+          },
+          "bodyweightKg" : {
+            "type" : "number",
+            "description" : "What the player weighs, in kilograms. Missing unless they chose to tell. Nobody else is shown it."
           },
           "createdAt" : {
             "type" : "string",
@@ -3403,6 +3608,10 @@
               "enum" : [ "ADMIN" ]
             }
           },
+          "termsAccepted" : {
+            "type" : "boolean",
+            "description" : "The account has agreed to the terms in force. When false the app asks before anything else (`POST /api/v1/me/consent`)."
+          },
           "timeZone" : {
             "type" : "string",
             "description" : "The time zone the user's days are counted in, as an IANA name such as `Europe/Stockholm`. Missing until a phone has named one; UTC until then."
@@ -3412,7 +3621,7 @@
             "description" : "Missing until the user has picked one."
           }
         },
-        "required" : [ "banned", "createdAt", "hasPassword", "id", "providers", "roles" ]
+        "required" : [ "ageConfirmed", "banned", "createdAt", "hasPassword", "id", "providers", "roles", "termsAccepted" ]
       },
       "MetaResponse" : {
         "type" : "object",
@@ -3420,14 +3629,31 @@
           "commit" : {
             "type" : "string"
           },
+          "contactEmail" : {
+            "type" : "string",
+            "description" : "Where a person reaches whoever answers for their data."
+          },
           "minAppVersion" : {
             "type" : "string"
+          },
+          "minimumAge" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The youngest a person may be to have an account, in years."
+          },
+          "privacyVersion" : {
+            "type" : "string",
+            "description" : "The privacy policy in force, served at `/legal/privacy`."
+          },
+          "termsVersion" : {
+            "type" : "string",
+            "description" : "The terms in force, served at `/legal/terms`. The app sends this back when a person agrees to them."
           },
           "version" : {
             "type" : "string"
           }
         },
-        "required" : [ "commit", "minAppVersion", "version" ]
+        "required" : [ "commit", "contactEmail", "minAppVersion", "minimumAge", "privacyVersion", "termsVersion", "version" ]
       },
       "Notification" : {
         "type" : "object",
@@ -3623,6 +3849,10 @@
             "type" : "integer",
             "format" : "int32",
             "description" : "How long that set was held. Missing for anything but a hold."
+          },
+          "timesBodyweight" : {
+            "type" : "number",
+            "description" : "A lift's kilograms as a multiple of what the player weighs today, such as 1.5. Only in the player's own list of records, for a lift, and only when they chose to tell their weight."
           },
           "value" : {
             "type" : "number",
@@ -4369,13 +4599,23 @@
             "format" : "date-time",
             "description" : "Since when the one that has waited longest waits. Missing when none does."
           },
+          "oldestReportOpenedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Since when the report that has waited longest waits. Missing when none does. A report is promised an answer within a day."
+          },
           "open" : {
             "type" : "integer",
             "format" : "int64",
             "description" : "How many things wait for a reviewer."
+          },
+          "reportsOpen" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How many of them are what one player reported about another."
           }
         },
-        "required" : [ "open" ]
+        "required" : [ "open", "reportsOpen" ]
       },
       "Sanction" : {
         "type" : "object",
@@ -4522,6 +4762,11 @@
       "SignUpRequest" : {
         "type" : "object",
         "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The person's date of birth. Somebody too young is refused with `too_young` before a code is sent. It is not kept."
+          },
           "email" : {
             "type" : "string",
             "format" : "email",
@@ -4529,7 +4774,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "email" ]
+        "required" : [ "birthDate", "email" ]
       },
       "SkillProgress" : {
         "type" : "object",
@@ -4601,6 +4846,11 @@
       "SocialSignInRequest" : {
         "type" : "object",
         "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Needed when this sign-in creates the account, together with `termsVersion`: without them a new person is refused with `sign_up_details_required`. Not kept."
+          },
           "deviceName" : {
             "type" : "string",
             "maxLength" : 60,
@@ -4621,6 +4871,12 @@
             "type" : "string",
             "description" : "The nonce the app gave the provider, if it used one.",
             "maxLength" : 200,
+            "minLength" : 0
+          },
+          "termsVersion" : {
+            "type" : "string",
+            "description" : "The version of the terms the person agreed to. Needed when the account is new.",
+            "maxLength" : 20,
             "minLength" : 0
           }
         },

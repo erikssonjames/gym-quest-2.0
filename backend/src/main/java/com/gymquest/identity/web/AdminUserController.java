@@ -1,6 +1,7 @@
 package com.gymquest.identity.web;
 
 import com.gymquest.identity.CurrentUser;
+import com.gymquest.identity.web.AuthDtos.DeleteAccountRequest;
 import com.gymquest.identity.web.AuthDtos.PlayerResponse;
 import com.gymquest.identity.web.AuthDtos.SetRolesRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -52,6 +54,21 @@ class AdminUserController {
     @Operation(operationId = "getPlayer", summary = "One account, as a reviewer sees it")
     PlayerResponse get(@PathVariable UUID userId) {
         return profile.player(userId);
+    }
+
+    @PostMapping("/{userId}/deletion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "deleteUserAccount",
+            summary = "Start the deletion of somebody's account",
+            description = "For a person who asked by email: signed out everywhere at once, told the date by "
+                    + "email, erased after the grace period unless they sign in before then. With "
+                    + "`immediately`, erased at the next nightly run: for an account that should not exist.")
+    void delete(
+            @AuthenticationPrincipal CurrentUser admin,
+            @PathVariable UUID userId,
+            @RequestBody(required = false) DeleteAccountRequest request) {
+        profile.deleteAccount(admin, userId, request != null && Boolean.TRUE.equals(request.immediately()));
     }
 
     @PutMapping("/{userId}/roles")

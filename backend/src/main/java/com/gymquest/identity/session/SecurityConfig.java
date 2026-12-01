@@ -47,6 +47,9 @@ class SecurityConfig {
     private static final String[] PUBLIC = {
         "/api/v1/meta", "/api/v1/auth/**", "/actuator/health", "/actuator/health/**", "/actuator/info", "/v3/api-docs",
         "/v3/api-docs/**", "/error",
+        // The privacy policy, the terms and how to have an account deleted: read by people who
+        // have no account, and by the stores.
+        "/legal", "/legal/**",
     };
 
     /**

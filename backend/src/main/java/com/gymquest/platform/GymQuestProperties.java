@@ -5,12 +5,21 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "gymquest")
-public record GymQuestProperties(Build build, Client client, Web web, Mail mail, Events events) {
+public record GymQuestProperties(Build build, Client client, Web web, Mail mail, Events events, Legal legal) {
 
     /** The build this process was made from. */
     public record Build(String version, String commit) {}
 
     public record Client(String minAppVersion) {}
+
+    /**
+     * What the privacy policy and the terms rest on that is a setting and not a sentence.
+     *
+     * @param minimumAge the youngest a person may be to have an account
+     * @param contactEmail where a person reaches whoever answers for their data. It is printed in
+     *     the policy, the terms and the app.
+     */
+    public record Legal(int minimumAge, String contactEmail) {}
 
     /**
      * How long an event between modules whose listener did not finish is left alone, and for how

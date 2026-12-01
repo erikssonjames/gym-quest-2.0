@@ -2,6 +2,7 @@ package com.gymquest.social.feed;
 
 import com.gymquest.identity.UserDirectory;
 import com.gymquest.platform.ApiException;
+import com.gymquest.platform.Wording;
 import com.gymquest.platform.IdLocks;
 import com.gymquest.platform.Ids;
 import com.gymquest.social.PostCommented;
@@ -213,6 +214,7 @@ public class Feed {
         // One comment of a player at a time, so that the count below holds.
         locks.lock(readerId);
         Post post = readable(readerId, postId);
+        Wording.check(text);
         Instant now = clock.instant();
         if (comments.countByUserIdAndCreatedAtAfter(readerId, now.minus(Duration.ofHours(1)))
                 >= properties.commentsPerHour()) {

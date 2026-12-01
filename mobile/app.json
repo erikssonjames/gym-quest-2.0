@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.jameseriksson.gymquest"
+      "bundleIdentifier": "com.jameseriksson.gymquest",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -64,9 +67,9 @@
           "cameraPermission": "GymQuest uses the camera to record a lift you want verified.",
           "microphonePermission": "GymQuest records sound with a video of a lift."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
-
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

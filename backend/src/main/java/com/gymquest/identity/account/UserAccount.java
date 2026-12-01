@@ -12,6 +12,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -36,6 +37,12 @@ public class UserAccount extends AssignedIdEntity {
     private Instant deletionRequestedAt;
     private Instant purgeAfter;
     private Instant bannedAt;
+    private Instant ageConfirmedAt;
+    private String termsVersion;
+    private Instant termsAcceptedAt;
+    private BigDecimal bodyweightKg;
+    private Instant bodyweightConsentedAt;
+    private Instant bodyweightUpdatedAt;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -184,6 +191,63 @@ public class UserAccount extends AssignedIdEntity {
             return false;
         }
         bannedAt = null;
+        updatedAt = now;
+        return true;
+    }
+
+    /** Whether the person has said how old they are, and was old enough. */
+    public boolean isAgeConfirmed() {
+        return ageConfirmedAt != null;
+    }
+
+    /** Writes down that the person was old enough when asked. The birth date they gave is not kept. */
+    public void confirmAge(Instant now) {
+        if (ageConfirmedAt == null) {
+            ageConfirmedAt = now;
+            updatedAt = now;
+        }
+    }
+
+    /** The version of the terms the person agreed to, or null when they have agreed to none. */
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public void acceptTerms(String version, Instant now) {
+        if (!version.equals(termsVersion)) {
+            termsVersion = version;
+            termsAcceptedAt = now;
+            updatedAt = now;
+        }
+    }
+
+    /** What the player weighs, in kilograms, or null: it is theirs to tell and to take back. */
+    public BigDecimal getBodyweightKg() {
+        return bodyweightKg;
+    }
+
+    public boolean hasConsentedToBodyweight() {
+        return bodyweightConsentedAt != null;
+    }
+
+    /** Keeps the weight. The first one also keeps the moment the player agreed to it being kept. */
+    public void setBodyweight(BigDecimal kg, Instant now) {
+        bodyweightKg = kg;
+        bodyweightUpdatedAt = now;
+        if (bodyweightConsentedAt == null) {
+            bodyweightConsentedAt = now;
+        }
+        updatedAt = now;
+    }
+
+    /** Takes the agreement back: the weight goes with it. Returns whether there was one. */
+    public boolean removeBodyweight(Instant now) {
+        if (bodyweightKg == null) {
+            return false;
+        }
+        bodyweightKg = null;
+        bodyweightConsentedAt = null;
+        bodyweightUpdatedAt = null;
         updatedAt = now;
         return true;
     }
