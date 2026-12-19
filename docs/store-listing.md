@@ -18,8 +18,9 @@ Ids: bundle id and Android package `com.jameseriksson.gymquest` (`mobile/app.jso
 | Account deletion (Google Play, Data safety) | `https://gymquest-api.jameseriksson.com/legal/delete-account` |
 | Contact email | `gymquest@jameseriksson.com` |
 
-There is no marketing site. The support page serves as the marketing address where one is
-required.
+The marketing address is `https://gymquest.jameseriksson.com`, the landing page (`site/`). It says
+what this page says: change both. Once the app is listed, put the listing's address in
+`site/site.config.json`.
 
 ## The words
 

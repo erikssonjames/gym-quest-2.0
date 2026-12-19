@@ -252,6 +252,15 @@ seconds, tagged with the reference the crash screen showed.
 account's id, and the ids that find the matching log lines. No name, no email address, no IP
 address, no request body. GlitchTip keeps it for 90 days.
 
+## The landing page
+
+`https://gymquest.jameseriksson.com` is the image `gymquest-site` (`site/` in this repository),
+defined in `apps/gymquest2/site.yaml` in `k3s-config`. It has no data, no secrets and no link to the
+API: when one of the two is down, the other is not affected. The uptime probe named `gym-quest`
+watches it and raises `PublicEndpointDown`. It writes no access log, by intention
+([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md)). Going back to the page before is putting its previous image tag back in
+`k3s-config`.
+
 ## The load check
 
 `backend/load/training-day.js` plays made-up players with [k6](https://k6.io): each signs up,

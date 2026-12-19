@@ -24,6 +24,7 @@ shares, a nightly backup of the database, and GlitchTip for crash reports
 ```
 backend/      Spring Boot API (Gradle, Java 25)
 mobile/       Expo React Native app (TypeScript)
+site/         the landing page (static files, an image of its own)
 docs/         this folder
 .github/      CI workflows
 api/          openapi.json, the API contract generated from the backend

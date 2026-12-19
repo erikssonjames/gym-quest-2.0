@@ -1,0 +1,41 @@
+/* The ad images: a rank's material from edge to edge, with the page's own pieces on it. */
+body { width: 100vw; height: 100vh; overflow: hidden; font-size: 34px; line-height: 1.4; }
+.ad { position: relative; isolation: isolate; overflow: hidden; width: 100%; height: 100%; background: var(--m-surface); color: var(--m-text); padding: 72px; }
+.brand { display: flex; align-items: center; gap: 20px; font: 800 40px/1 Archivo; font-stretch: 118%; }
+.brand img { width: 72px; height: 72px; border-radius: 17px; }
+.ad h1 { font-size: 92px; margin-top: 56px; }
+.ad p { margin-top: 32px; color: var(--m-quiet); }
+.ad .soon { display: inline-block; margin-top: 40px; padding: 18px 30px; border: 3px solid var(--m-bar); border-radius: 18px; color: var(--m-text); font-weight: 700; }
+.ad .phone { position: absolute; border-width: 13px; width: 520px; }
+.ad .earned { left: auto; margin: 0; width: 246px; transform-origin: bottom left; }
+
+/* Square: the words on the left, the phone off the lower right corner. */
+.square .words { width: 520px; max-width: none; padding: 0; }
+.square h1 { font-size: 76px; }
+.square .phone { width: 430px; right: 56px; top: 190px; }
+.square .earned { left: 490px; bottom: 96px; transform: scale(1.75); }
+
+/* Story: nothing to read in the top 250 and the bottom 340 pixels, where apps lay their own things. */
+.story { padding: 256px 84px 0; }
+.story .words { max-width: none; padding: 0; }
+.story h1 { font-size: 116px; }
+.story p { font-size: 40px; }
+.story .soon { font-size: 40px; }
+.story .phone { width: 620px; left: 230px; top: 1076px; }
+.story .earned { left: 84px; bottom: 400px; transform: scale(2.1); }
+
+/* Its star would stand on the name. */
+.xp-ad.square .pattern { top: -20%; height: 120%; }
+
+/* The ranks have no phone: they are the picture. */
+.climbers { position: absolute; }
+.climbers svg { position: absolute; aspect-ratio: 1; }
+.ranks-ad.square .words { width: 900px; }
+
+/* The preview of a shared link. */
+.link { padding: 60px 64px; }
+.link .words { width: 620px; max-width: none; padding: 0; }
+.link h1 { font-size: 76px; margin-top: 44px; }
+.link p { font-size: 30px; margin-top: 24px; }
+.link .soon { display: none; }
+.link .phone { width: 400px; right: 84px; top: 64px; }

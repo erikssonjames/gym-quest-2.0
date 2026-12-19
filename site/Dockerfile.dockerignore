@@ -1,0 +1,7 @@
+**
+!mobile/src/ui/art
+!mobile/assets/images
+!backend/src/test/resources/progression/rules.json
+!site
+site/dist
+site/ads
