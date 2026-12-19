@@ -11,6 +11,7 @@ public record MediaProperties(
         Storage storage,
         List<String> videoContentTypes,
         DataSize maxVideoSize,
+        DataSize maxStored,
         Duration maxVideoDuration,
         DataSize partSize,
         int dailyVideos,

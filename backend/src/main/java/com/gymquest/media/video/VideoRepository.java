@@ -16,6 +16,13 @@ public interface VideoRepository extends JpaRepository<Video, UUID> {
     /** How many videos a player started uploading since some moment. */
     long countByUserIdAndCreatedAtAfter(UUID userId, Instant since);
 
+    /**
+     * What the videos of all players take up. One that is still being uploaded counts as the size
+     * it was announced with, so that uploads running at once cannot pass a limit together.
+     */
+    @Query("select coalesce(sum(v.sizeBytes), 0) from Video v")
+    long storedBytes();
+
     Optional<Video> findByReviewKindAndReviewSubjectId(ReviewKind kind, UUID subjectId);
 
     /**

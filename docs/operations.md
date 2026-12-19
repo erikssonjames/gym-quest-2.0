@@ -105,10 +105,15 @@ private R2 bucket and an API token that can read and write it, then on the serve
 sops apps/gymquest2/secrets.sops.yaml
 ```
 
-and add `BACKUP_S3_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`),
+and add `BACKUP_S3_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`, or
+`https://<account id>.eu.r2.cloudflarestorage.com` for a bucket in the EU jurisdiction),
 `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`. Commit and push. The next
 backup copies every dump it has to `gymquest2/` in the bucket and keeps thirty days there. Its
 log says so; until then it says `No copy off the node`.
+
+**What the buckets may hold.** R2 is free up to 10 GB and has no limit of its own. The backend refuses
+new videos at 8 GB (`MEDIA_MAX_STORED`, [decision 42](decisions/0042-the-videos-have-a-limit-of-their-own.md));
+the log then says `a video was refused because the store is full`. The backups are not counted in it.
 
 **A backup now:**
 

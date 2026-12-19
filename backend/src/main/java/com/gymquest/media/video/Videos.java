@@ -37,6 +37,9 @@ public class Videos {
 
     private static final Logger log = LoggerFactory.getLogger(Videos.class);
 
+    /** Held while the room that is left is looked at and taken. Not the id of anything. */
+    private static final UUID STORAGE = UUID.fromString("6d656469-6100-4000-8000-73746f726564");
+
     /** As many videos as one run of the clean-up removes. */
     private static final int REMOVED_PER_RUN = 100;
 
@@ -108,6 +111,19 @@ public class Videos {
                 >= properties.dailyVideos()) {
             throw new ApiException(
                     HttpStatus.TOO_MANY_REQUESTS, "too_many_videos", "That is enough videos for one day. Try again tomorrow.");
+        }
+
+        locks.lock(STORAGE);
+        long stored = videos.storedBytes();
+        if (stored + sizeBytes > properties.maxStored().toBytes()) {
+            log.atWarn()
+                    .addKeyValue("storedBytes", stored)
+                    .addKeyValue("sizeBytes", sizeBytes)
+                    .log("a video was refused because the store is full (gymquest.media.max-stored)");
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "video_storage_full",
+                    "There is no room for more videos right now. Try again another day.");
         }
 
         String uploadId = store.startUpload(keyOf(userId, videoId), contentType);

@@ -51,7 +51,8 @@ Things only the owner of the accounts can do, each needed by something a section
 - [ ] **Push credentials** from `eas credentials`: an APNs key, and for Android later an FCM key
       and `google-services.json`. Then `PUSH_ENABLED=true` in `apps/gymquest2`.
 - [ ] **Two R2 buckets:** one for videos (sections 6 to 8: `MEDIA_S3_*`, and CORS on the bucket),
-      one private for backups (section 11).
+      one private for backups (section 11). Videos stop at 8 GB, so that both stay within the 10 GB
+      that are free ([decision 42](decisions/0042-the-videos-have-a-limit-of-their-own.md)).
 - [ ] **A login to GlitchTip,** with its email switched on (`docs/operations.md`).
 - [ ] **Source maps** uploaded by the build, so a crash report from a release build is readable.
       Metro already gives a bundle its id. What is left: an auth token for GlitchTip as the EAS
