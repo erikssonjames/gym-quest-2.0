@@ -102,8 +102,9 @@ Done, and checked in the browser in both themes:
 
 Left:
 
-- **A run on a real phone**, shared with step 1.1. New here and unseen outside the browser: the tab
-  bar above the home indicator, the glow (a `boxShadow`), the haptic, and the icon and splash, which
+- **A run on a real phone**, shared with step 1.1. New here and unseen outside the browser: the
+  iPhone's own tab bar ([decision 43](decisions/0043-the-iphone-draws-its-own-tab-bar.md), flow B1c of
+  the user test), the glow (a `boxShadow`), the haptic, and the icon and splash, which
   need a build (`ios.icon` is an Icon Composer document written by hand).
 - **The game components a player sees so far** are the session rows on `Train`, since section 3.
   Section 4 brings the level card and the level-up screen, section 7 quests and badges.

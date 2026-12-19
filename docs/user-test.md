@@ -157,6 +157,12 @@ Profile. *The decision is at the top, marked.* Read it and come back. *The dot a
 gone, also after a reload.* Claim rewards until a level is reached. *A dot on Progress, until it is
 opened.* As somebody who follows a player who has posted since: *a dot on Feed.*
 
+**B1c. The iPhone's own tab bar.** Only on an iPhone, with iOS 26 for the glass. Repeat B1 and B1b,
+in both themes. *The bar is glass and what scrolls shows through it. The numbers and the dots are the
+system's red badges. The end of every tab can be scrolled clear of the bar, and the top of a tab does
+not stand lower than the top of a screen without the bar.* Scroll down and tap the open tab. *It goes
+back to the top.*
+
 **B2. Both themes.** Switch the system between light and dark and look at every tab, a session, a
 post, a quest and the moments of D and F. *Everything can be read in both.*
 
