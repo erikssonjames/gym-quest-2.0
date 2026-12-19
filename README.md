@@ -59,7 +59,8 @@ The backend runs on the home k3s cluster at <https://gymquest-api.jameseriksson.
   `ghcr.io/erikssonjames/gymquest-api:main-<unix ts>-<sha7>`. Flux on the cluster picks up the newest
   tag within a few minutes and rolls it out. A `vX.Y.Z` git tag also publishes an `X.Y.Z` image.
 - **Where it is defined.** `apps/gymquest2/` in `erikssonjames/k3s-config` (namespace `gymquest2`).
-  The older `apps/gym-quest` there is the previous app and is unrelated.
+  The landing page (`site/`) is the image `gymquest-site` in the same folder, published by a push
+  to `main` that touches it, at <https://gymquest.jameseriksson.com>.
 - **Where data lives.** PostgreSQL 18 in the same namespace, on the 20 Gi volume `gymquest2-postgres`.
   Removing the app from `k3s-config` deletes that volume.
 - **Secrets.** Encrypted in `k3s-config` with SOPS + age (`apps/gymquest2/secrets.sops.yaml`); see

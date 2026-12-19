@@ -1,0 +1,258 @@
+/*
+ * The landing page. The colours are the app's tokens (mobile/src/global.css), in both themes. The
+ * panels are made of the materials of the ranks, which the build adds at the end of this file as
+ * .m-<rank> and which are the same in both themes, as in the app.
+ */
+@font-face {
+  font-family: Archivo;
+  src: url(/fonts/archivo.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #101418;
+  --muted: #5b6573;
+  --border: #dde1e7;
+  --primary: #0b7285;
+  --on-primary: #ffffff;
+  --xp: #7048e8;
+  --xp-soft: #f4f0ff;
+  --track: #eceef2;
+  --gap: clamp(1rem, 3vw, 2rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1014;
+    --card: #161b21;
+    --text: #f1f3f5;
+    --muted: #8b96a3;
+    --border: #2a323c;
+    --primary: #3bc9db;
+    --on-primary: #101418;
+    --xp: #9775fa;
+    --xp-soft: #1e1836;
+    --track: #1f262e;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 1.125rem/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: clip;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--primary); }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+.sprite { position: absolute; width: 0; height: 0; }
+
+h1, h2, .top span, .climb-level, .stair b, .earned b, dt {
+  font-family: Archivo, 'Arial Black', Arial, sans-serif;
+  font-stretch: 118%;
+  font-weight: 800;
+}
+h1, h2 { letter-spacing: -0.025em; line-height: 1.02; text-wrap: balance; }
+h1 { font-size: clamp(2.625rem, 6.4vw, 5.25rem); }
+h2 { font-size: clamp(2rem, 4.4vw, 3.5rem); }
+p { text-wrap: pretty; }
+.lead { font-size: clamp(1.125rem, 1.7vw, 1.375rem); color: var(--muted); }
+
+.top, main, footer { width: min(100% - 2 * var(--gap), 75rem); margin-inline: auto; }
+.top { display: flex; align-items: center; gap: 0.75rem; padding-block: 1.25rem; font-size: 1.25rem; }
+.top img { border-radius: 9px; }
+
+/* The one thing to do, or until there is a listing the one thing to know. */
+.cta {
+  display: inline-block;
+  padding: 0.9375rem 1.5rem;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+a.cta:hover { filter: brightness(1.08); }
+.cta-soon { background: none; border: 2px solid var(--primary); color: var(--primary); padding-block: 0.8125rem; }
+
+/* A phone of no make in particular. */
+.phone {
+  aspect-ratio: 390 / 844;
+  border-radius: 13% / 6%;
+  border: clamp(6px, 0.7vw, 9px) solid #14181d;
+  background: #14181d;
+  box-shadow: 0 0 0 1px #3a434e, 0 24px 48px -12px rgb(5 10 20 / 0.45);
+  overflow: hidden;
+}
+.phone img { width: 100%; border-radius: 9.5% / 4.4%; }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: var(--gap);
+  padding-block: clamp(1rem, 4vw, 3rem) clamp(3rem, 7vw, 6rem);
+}
+.hero-words > * + * { margin-top: 1.5rem; }
+.hero-words .lead { max-width: 32rem; }
+.hero-words .fine { margin-top: 1rem; font-size: 1rem; color: var(--muted); }
+.hero-phones { position: relative; display: flex; justify-content: center; }
+.hero-phones .phone { width: 58%; }
+.phone-front { position: relative; margin-left: 24%; }
+.phone-back { position: absolute; left: 0; top: 9%; transform: rotate(-7deg); }
+
+/* A section made of a rank, as the level card in the app is. */
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  margin-bottom: var(--gap);
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1.25rem, 5vw, 4.5rem) 0;
+  border: var(--m-edge-width) solid transparent;
+  border-radius: clamp(24px, 3vw, 36px);
+  background: var(--m-surface) padding-box, var(--m-edge) border-box;
+  color: var(--m-text);
+}
+.pattern { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.flip .words { order: 1; }
+.words { padding-bottom: clamp(2rem, 5vw, 4.5rem); max-width: 34rem; }
+.words > * + * { margin-top: 1.25rem; }
+.quiet { color: var(--m-quiet); font-size: 1rem; }
+/* The phone stands behind the lower edge of its panel. */
+.show { position: relative; align-self: end; height: clamp(26rem, 46vw, 35rem); display: flex; justify-content: center; }
+.show .phone { width: clamp(15.5rem, 26vw, 19.5rem); height: max-content; flex: none; }
+
+.skills { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0; list-style: none; font-weight: 700; }
+.skills li { display: flex; align-items: center; gap: 0.5rem; }
+.glyph { width: 1.625rem; height: 1.625rem; color: var(--m-bar); }
+
+.earned {
+  position: absolute;
+  left: 50%;
+  bottom: 1.75rem;
+  width: 15.5rem;
+  margin-left: -11rem;
+  padding: 1rem 1.125rem;
+  border: 1.5px solid #7048e8;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #101418;
+  box-shadow: 0 0 36px rgb(112 72 232 / 0.55), 0 12px 24px rgb(0 0 0 / 0.25);
+}
+.earned span { display: block; color: #5b6573; }
+.earned-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.earned b { font-size: 1.875rem; color: #7048e8; line-height: 1.5; }
+.earned-skill { font-size: 0.875rem; }
+.spark { position: absolute; color: #8659f0; }
+.spark-a { width: 18px; height: 18px; right: 2.5rem; top: 1.5rem; }
+.spark-b { width: 11px; height: 11px; right: 1.5rem; top: 3rem; }
+.spark-c { width: 9px; height: 9px; right: 3.5rem; top: 3.5rem; }
+
+.ranks { padding-block: clamp(3rem, 7vw, 6rem); }
+.ranks .lead { margin-top: 1rem; max-width: 34rem; }
+.stairs { display: grid; grid-template-columns: repeat(11, 1fr); padding: 0; list-style: none; margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+.stair { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 0.875rem; color: var(--muted); }
+.stair b { font-size: clamp(0.75rem, 1.15vw, 0.9375rem); font-stretch: 100%; color: var(--text); margin-top: 0.5rem; }
+.stair-emblem { width: 100%; max-width: 6rem; aspect-ratio: 1; }
+
+.yours { padding-block: clamp(3rem, 7vw, 6rem); }
+.yours dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem clamp(1.5rem, 4vw, 3rem); margin-top: clamp(1.5rem, 3vw, 2.5rem); }
+dt { font-size: 1.25rem; font-stretch: 108%; line-height: 1.2; }
+dd { margin-top: 0.5rem; color: var(--muted); }
+
+.close { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; text-align: center; padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+.close-emblem { width: clamp(8rem, 16vw, 12rem); aspect-ratio: 1; }
+.close .cta { background: var(--m-bar); color: #1a1450; }
+.close .quiet { margin-top: 0.25rem; }
+.close .cta-soon { background: none; border-color: var(--m-bar); color: var(--m-bar); }
+.climbed { display: none; }
+.climbing .climbed { display: block; }
+
+footer { padding-block: 1.5rem 2.5rem; font-size: 0.9375rem; color: var(--muted); }
+footer nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-bottom: 1rem; }
+footer p { max-width: 44rem; }
+.climbing footer { padding-bottom: 7.5rem; }
+.lost { min-height: 100vh; display: grid; align-content: center; gap: 1rem; }
+
+/* The card that climbs with the scrolling (climb.js). */
+.climb { display: none; }
+.climbing .climb {
+  display: block;
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: max(0.875rem, env(safe-area-inset-bottom));
+  width: min(100% - 1.75rem, 24rem);
+  height: 4.5rem;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px rgb(5 10 20 / 0.28), 0 14px 32px rgb(5 10 20 / 0.45);
+  color: var(--m-text);
+  pointer-events: none;
+}
+.climb-ground {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: var(--m-edge-width, 1.5px) solid transparent;
+  border-radius: inherit;
+  background: var(--m-surface) padding-box, var(--m-edge) border-box;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.climb-ground.on { opacity: 1; }
+.climb .pattern { z-index: 0; }
+.climb-emblem { position: absolute; left: 0.625rem; top: 50%; width: 3.25rem; height: 3.25rem; transform: translateY(-50%) scale(0.6); transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 1); }
+.climb-ground.on .climb-emblem { transform: translateY(-50%); }
+.climb-text { position: absolute; left: 4.75rem; right: 1.125rem; top: 0.8125rem; display: flex; justify-content: space-between; align-items: baseline; }
+.climb-level { font-size: 1.1875rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.climb-next { font-size: 0.8125rem; font-weight: 600; }
+.climb-track { position: absolute; left: 4.75rem; right: 1.125rem; bottom: 0.9375rem; height: 8px; border-radius: 4px; overflow: hidden; background: var(--m-track); }
+.climb-bar { height: 100%; background: var(--m-bar); transform-origin: left; border-radius: inherit; }
+
+/* The first rank has the plain card of the app. */
+.m-novice, .climb {
+  --m-surface: linear-gradient(to bottom right, var(--xp-soft), var(--card) 72%);
+  --m-edge: linear-gradient(var(--xp), var(--xp));
+  --m-text: var(--text);
+  --m-bar: var(--xp);
+  --m-track: var(--track);
+}
+
+@media (min-width: 60.01rem) {
+  .stairs { margin-top: 0; }
+  .stair:nth-child(1) { margin-top: 15rem; }
+  .stair:nth-child(2) { margin-top: 13.5rem; }
+  .stair:nth-child(3) { margin-top: 12rem; }
+  .stair:nth-child(4) { margin-top: 10.5rem; }
+  .stair:nth-child(5) { margin-top: 9rem; }
+  .stair:nth-child(6) { margin-top: 7.5rem; }
+  .stair:nth-child(7) { margin-top: 6rem; }
+  .stair:nth-child(8) { margin-top: 4.5rem; }
+  .stair:nth-child(9) { margin-top: 3rem; }
+  .stair:nth-child(10) { margin-top: 1.5rem; }
+}
+@media (max-width: 60rem) {
+  .stairs { grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); gap: 1.5rem 0.5rem; }
+  .stair-emblem { max-width: 5rem; }
+}
+@media (max-width: 48rem) {
+  .hero, .panel { grid-template-columns: 1fr; }
+  .hero-phones { margin-top: 1.5rem; }
+  .hero-phones .phone { width: min(58%, 17rem); }
+  .panel:not(.close) { gap: 0; }
+  .skills { display: grid; grid-template-columns: repeat(2, max-content); gap: 0.75rem 2.5rem; }
+  .earned { margin-left: -8.75rem; }
+  .flip .words { order: 0; }
+  .show { height: 27rem; }
+  .yours dl { grid-template-columns: 1fr; }
+}

@@ -14,6 +14,8 @@ script every flow is walked through by, and `docs/user-test-findings.md` what th
 - `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
   `backend/load/` holds the load check, a k6 script.
 - `mobile/` — Expo app (TypeScript, Expo Router, gluestack-ui on Uniwind, TanStack Query and Form).
+- `site/` — the landing page on gymquest.jameseriksson.com: static files and the ad images
+  (`site/README.md`). Built from the app's own art and the ranks.
 - `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
 - `docker-compose.yml` — local PostgreSQL on port 5433, Mailpit, which catches the emails the
   backend sends in development (inbox on http://localhost:8025), and S3Mock on port 9090, which
@@ -118,6 +120,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   player is left out (`docs/decisions/0037`). A test fails for a column that is neither. New
   kinds of data also go into the privacy policy (`backend/src/main/resources/legal/privacy.html`)
   and `docs/store-listing.md`.
+- What the landing page claims is what the store listing says (`docs/store-listing.md`): change both.
+  It keeps no data and loads nothing from another host (`docs/decisions/0044`).
 - An account is for somebody of 16 or older who agreed to the terms in force
   (`identity.account.Consents`, `docs/decisions/0034`). The date of birth is checked and never
   stored. Anything that creates an account goes through `Consents.record`.
@@ -187,8 +191,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Stop the Expo dev server before installing or removing packages. On Windows Metro holds files in
   `node_modules` open and the install fails part-way.
 - Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. This app is
-  `apps/gymquest2` there (namespace `gymquest2`, host `gymquest-api.jameseriksson.com`). The cluster's
-  existing `apps/gym-quest` is the old app and must not be touched.
+  `apps/gymquest2` there (namespace `gymquest2`, hosts `gymquest-api.jameseriksson.com` and, for the landing page,
+  `gymquest.jameseriksson.com`). The old browser app that had the second host is gone.
 - `@Transactional` rolls back on `ApiException`. Where a failure must still be recorded (a wrong
   password or code is counted, a reused refresh token ends its session) the method says
   `noRollbackFor = ApiException.class`, and must throw before it changes anything else.

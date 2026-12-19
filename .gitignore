@@ -24,3 +24,6 @@ mobile/android/
 mobile/ios/
 mobile/*.tsbuildinfo
 mobile/expo-env.d.ts
+
+# Site
+site/dist/
