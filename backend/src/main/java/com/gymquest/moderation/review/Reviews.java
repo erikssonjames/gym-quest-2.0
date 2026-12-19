@@ -8,9 +8,11 @@ import com.gymquest.platform.ApiException;
 import com.gymquest.platform.IdLocks;
 import com.gymquest.platform.Ids;
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -40,6 +42,24 @@ public class Reviews {
      * @param username the name its player goes by, or null if they have not picked one
      */
     public record Waiting(Review review, String username) {}
+
+    /** As many decided reviews as one answer lists. */
+    static final int DECIDED_PAGE_SIZE = 30;
+
+    /**
+     * A review that was decided, as somebody reads it afterwards.
+     *
+     * @param username the name its player goes by, or null if they have not picked one
+     * @param reviewer the name of who decided, or null if they have none or their account is gone
+     */
+    public record Decided(Review review, String username, String reviewer) {}
+
+    /**
+     * One stretch of the decided reviews.
+     *
+     * @param next what to ask for the stretch after it with, or null at the end
+     */
+    public record History(List<Decided> reviews, UUID next) {}
 
     private final ReviewRepository reviews;
     private final UserDirectory users;
@@ -113,6 +133,40 @@ public class Reviews {
         return open.stream()
                 .map(review -> new Waiting(review, usernames.get(review.getUserId())))
                 .toList();
+    }
+
+    /**
+     * What was decided, the latest decision first, a stretch at a time. A review that was
+     * withdrawn undecided is not part of it: nobody decided anything. Neither is one about an
+     * account that was erased since, because its reviews went with it.
+     */
+    @Transactional(readOnly = true)
+    public History decided(UUID before) {
+        // One more than a stretch, to know whether there is another.
+        Limit limit = Limit.of(DECIDED_PAGE_SIZE + 1);
+        List<Review> found;
+        if (before == null) {
+            found = reviews.findDecided(limit);
+        } else {
+            Review from = reviews.findById(before)
+                    .filter(review -> review.getDecidedAt() != null)
+                    .orElseThrow(Reviews::noSuchReview);
+            found = reviews.findDecidedBefore(from.getDecidedAt(), from.getId(), limit);
+        }
+        boolean more = found.size() > DECIDED_PAGE_SIZE;
+        List<Review> page = more ? found.subList(0, DECIDED_PAGE_SIZE) : found;
+        Set<UUID> named = new HashSet<>();
+        page.forEach(review -> {
+            named.add(review.getUserId());
+            named.add(review.getDecidedBy());
+        });
+        Map<UUID, String> usernames = users.usernamesOf(named);
+        return new History(
+                page.stream()
+                        .map(review -> new Decided(
+                                review, usernames.get(review.getUserId()), usernames.get(review.getDecidedBy())))
+                        .toList(),
+                more ? page.getLast().getId() : null);
     }
 
     /**

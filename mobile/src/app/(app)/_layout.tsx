@@ -125,6 +125,7 @@ export default function AppLayout() {
           <Stack.Screen name="your-data" />
           <Stack.Screen name="record-video" />
           <Stack.Screen name="admin/reviews" />
+          <Stack.Screen name="admin/decided" />
           <Stack.Screen name="admin/players" />
           <Stack.Screen name="admin/player/[id]" />
           <Stack.Screen name="admin/operations" />

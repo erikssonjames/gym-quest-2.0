@@ -19,6 +19,7 @@ export type FeedPage = components['schemas']['FeedPage'];
 export type PostKind = Post['kind'];
 export type ReactionKind = NonNullable<Post['myReaction']>;
 export type Comment = components['schemas']['Comment'];
+export type CommentPage = components['schemas']['CommentPage'];
 export type PlayerCard = components['schemas']['PlayerCard'];
 export type PlayerPage = components['schemas']['PlayerPage'];
 export type Relation = PlayerCard['relation'];
@@ -75,15 +76,27 @@ export function usePost(postId: string) {
   });
 }
 
-/** The comments under a post, the oldest first. */
+/**
+ * The comments under a post, a stretch at a time: the latest first, then the ones before them.
+ * Within a stretch the oldest comes first; `commentsInOrder` puts the stretches together.
+ */
 export function useComments(postId: string) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: commentsKey(postId),
-    queryFn: async () =>
+    queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET('/api/v1/feed/posts/{postId}/comments', { params: { path: { postId } } })
+        await api.GET('/api/v1/feed/posts/{postId}/comments', {
+          params: { path: { postId }, query: pageParam ? { before: pageParam } : {} },
+        })
       ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.earlier,
   });
+}
+
+/** Every comment that was asked for so far, the oldest first, as a conversation is read. */
+export function commentsInOrder(pages: CommentPage[]): Comment[] {
+  return [...pages].reverse().flatMap((page) => page.comments);
 }
 
 /** Puts a post the backend just answered with in the place of every copy of it the app holds. */
@@ -120,8 +133,16 @@ export async function writeComment(postId: string, commentId: string, text: stri
       body: { text },
     })
   );
-  queryClient.setQueryData<Comment[]>(commentsKey(postId), (comments = []) =>
-    comments.some((known) => known.id === written.id) ? comments : [...comments, written]
+  // The newest comment belongs at the end of the latest stretch, which is the first one asked for.
+  queryClient.setQueryData<InfiniteData<CommentPage>>(commentsKey(postId), (thread) =>
+    thread && !thread.pages.some((page) => page.comments.some((known) => known.id === written.id))
+      ? {
+          ...thread,
+          pages: thread.pages.map((page, index) =>
+            index === 0 ? { ...page, comments: [...page.comments, written] } : page
+          ),
+        }
+      : thread
   );
   await queryClient.invalidateQueries({ queryKey: postKey(postId) });
 }
@@ -132,8 +153,14 @@ export async function removeComment(postId: string, commentId: string): Promise<
       params: { path: { postId, commentId } },
     })
   );
-  queryClient.setQueryData<Comment[]>(commentsKey(postId), (comments = []) =>
-    comments.filter((known) => known.id !== commentId)
+  queryClient.setQueryData<InfiniteData<CommentPage>>(commentsKey(postId), (thread) =>
+    thread && {
+      ...thread,
+      pages: thread.pages.map((page) => ({
+        ...page,
+        comments: page.comments.filter((known) => known.id !== commentId),
+      })),
+    }
   );
   await queryClient.invalidateQueries({ queryKey: postKey(postId) });
 }
@@ -276,8 +303,20 @@ export async function setPrivateAccount(privateAccount: boolean): Promise<void> 
 }
 
 /**
- * Reports a post, a comment or a player, under an id the phone chose (UUIDv7). A reviewer decides;
- * the reporter is not told how it went.
+ * Switches the posts the player's milestones make by themselves on or off. Who sees the account
+ * stays as it is: the backend wants both said, so the first is sent as it stands.
+ */
+export async function setPostsMilestones(change: {
+  privateAccount: boolean;
+  postsMilestones: boolean;
+}): Promise<void> {
+  const settings = unwrap(await api.PUT('/api/v1/social/settings', { body: change }));
+  queryClient.setQueryData(SETTINGS, settings);
+}
+
+/**
+ * Reports a post, a comment or a player, under an id the phone chose (UUIDv7). A reviewer decides,
+ * and the reporter reads how it went in their notifications.
  */
 export async function report(reportId: string, request: ReportRequest): Promise<void> {
   unwrap(

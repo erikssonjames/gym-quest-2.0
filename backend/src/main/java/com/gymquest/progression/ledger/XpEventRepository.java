@@ -36,6 +36,19 @@ public interface XpEventRepository extends JpaRepository<XpEvent, UUID> {
             Instant from,
             Instant to);
 
+    /**
+     * What is held for a player right now: the holds of sources that were neither released nor
+     * closed since.
+     */
+    @Query("""
+            select coalesce(sum(e.amount), 0) from XpEvent e
+            where e.userId = :userId and e.kind = :hold
+              and not exists (
+                  select 1 from XpEvent r
+                  where r.sourceType = e.sourceType and r.sourceId = e.sourceId and r.kind in :settled)
+            """)
+    long heldFor(UUID userId, XpEventKind hold, Collection<XpEventKind> settled);
+
     @Modifying
     @Query("delete from XpEvent e where e.userId = :userId")
     void deleteByUserId(UUID userId);

@@ -172,6 +172,10 @@ badge counts kilograms, so `countVolume` is only used by the gallery
   itself. It does not fetch and does not know the API's types.
 - A `QuestCard` plays its earned moment by itself when its `state` turns to `claimed` while it is
   on screen. The screen decides which one card gets `glow`.
+- A moment plays once, and only for news. `useEarnedMoment(earned, owed)` replays nothing that
+  was already earned when the screen appeared, unless the caller says the moment is still owed:
+  a workout that was paid while its screen was closed, a badge's tier the phone has not shown.
+  The screen that shows the moment marks it as shown.
 - The glow is a `Halo` placed first inside a `relative` wrapper around the card. Its strength per
   theme (the design system's `glow-ready` and `glow-earned`) is in `game/reward.tsx`, because a
   shadow cannot be a colour token.

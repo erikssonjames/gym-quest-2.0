@@ -127,6 +127,21 @@ export function reviewActions(kind: Review['kind']): ReviewWords {
   };
 }
 
+const DECIDED: Record<Review['kind'], [approved: string, refused: string]> = {
+  HELD_XP: ['XP paid', 'Turned down'],
+  APPEAL: ['Appeal granted', 'Appeal refused'],
+  QUEST_VIDEO: ['Video accepted', 'Video turned down'],
+  RECORD_VIDEO: ['Video accepted', 'Video turned down'],
+  REPORT: ['Report upheld', 'Report dismissed'],
+};
+
+/** How a review went, in a few words for somebody who looks back at it. */
+export function decisionLabel(kind: Review['kind'], approved: boolean): string {
+  // A kind this build has never heard of was still let through or turned down.
+  const [yes, no] = DECIDED[kind] ?? ['Let through', 'Turned down'];
+  return approved ? yes : no;
+}
+
 const STATUS: Record<AssessedWorkout['status'], string> = {
   CLEAR: 'Paid',
   FLAGGED: 'Paid, with notes',

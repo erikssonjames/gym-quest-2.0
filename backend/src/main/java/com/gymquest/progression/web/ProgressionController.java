@@ -49,6 +49,7 @@ class ProgressionController {
         return new ProgressionResponse(
                 progress.overall().level(),
                 progress.totalXp(),
+                progress.heldXp(),
                 progress.overall().xpIntoLevel(),
                 progress.overall().xpForLevel(),
                 toResponse(progress.rank()),

@@ -22,6 +22,7 @@ Status values: `not started`, `in progress`, `done`.
 | 10 | Art: ranks & quest icons | Custom SVG set for ranks, quest categories and badges (parallel track from section 2) | 2 | done, except a run on a real phone (see below) |
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | done, except a bucket for the backups and a build with source maps (see below) |
 | 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | done, except what needs the store accounts and a lawyer's reading (see below) |
+| 12.1 | Closing what was left open | The gaps sections 1 to 12 listed that need neither an account nor a phone: a plan saved without a connection and put in order, the earned moment for a workout paid later, a moment for a badge's tier, held XP in one number, a report answered to whoever made it, comments a stretch at a time, a switch for the posts that make themselves, the decided reviews, a development build profile, the alert for a report that waits | 12 | done, except what needs the accounts (see below) |
 | 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | not started: see below |
 
 ## Section 1: where it stands
@@ -136,11 +137,12 @@ Left, or left out on purpose:
   browser it was tried by stopping the backend).
 - **A finished workout cannot be edited.** It is final on the backend. Since section 4 it can be
   deleted, which takes back the XP it paid.
-- **Saving a plan needs a connection.** Plans can be read and started offline, not changed.
+- **Saving a plan needed a connection.** Since step 12.1 a plan that cannot be sent is kept on
+  the phone and sent later, like a workout.
 - **No exercises of the player's own, and no admin screen for the catalog.** The catalog changes by
   migration. Custom exercises raise questions for integrity (bounds) and records (comparability).
 - **Only kilograms.** Pounds are a display setting for later; the backend stores kg.
-- **Exercises in a plan cannot be reordered**, only removed and added again.
+- **Exercises in a plan could not be reordered.** Step 12.1 gave each line a way up and down.
 
 ## Section 4: where it stands
 
@@ -172,8 +174,9 @@ Left, or left out on purpose:
 - **Workouts finished before this section are not paid.** Nothing goes back over old workouts.
   Production holds only test data, so nothing was lost; a backfill would be a job that publishes
   `WorkoutFinished` again for workouts without ledger rows.
-- **The earned moment only plays on the session's own screen.** A workout finished offline and
-  paid later shows its XP in the lists without a moment; the level-up screen still comes.
+- **The earned moment only plays on the session's own screen.** Since step 12.1 the phone
+  remembers that it owes one: a workout finished offline and paid later gets its moment the
+  first time its screen is opened after that.
 - **Ranks had names, no art.** Section 10 drew them.
 - **Nothing listens to `LevelReached` yet.** The feed and push notifications will (section 9).
 - **The ledger health check** (ledger sum equals the kept total) came with section 11.
@@ -216,7 +219,8 @@ Left, or left out on purpose:
   zone and can bring it.
 - **A turned-down hold is final.** Section 6 brought the sanctions above a hold and an appeal
   against those, and took the hold screen into its review queue.
-- **No held total on Progress.** Held XP is shown per session.
+- **There was no held total on Progress.** Step 12.1 added it: one line under the level card
+  while anything is held.
 - **A phone can have a catalog older than a bound.** It then logs the set, the backend refuses the
   workout, and the app fetches the catalog again. The session's screen shows the refusal; the
   finished workout can be deleted, not corrected.
@@ -267,7 +271,8 @@ Left, or left out on purpose:
 - **A turned-down hold has no appeal.** Appeals are against sanctions.
 - **No email or push about a sanction or an answered appeal.** Push is section 9's.
 - **A banned player can delete the account and sign up again.** See decision 22.
-- **No history of decided reviews in the app.** The rows are kept (`review`, `sanction`).
+- **There was no history of decided reviews in the app.** Step 12.1 added it for admins:
+  `Decided reviews`, from the review queue.
 
 ## Section 7: where it stands
 
@@ -311,8 +316,9 @@ Left, or left out on purpose:
 - **Workouts from before this section count for nothing** in quests and badges.
 - **No quest counts kilograms**, and no skill quest is a lift. Records are section 8's.
 - **An accepted video cannot be taken back.** A reviewer who finds out later has the sanctions.
-- **A badge tier comes without a moment.** The XP arrives and the level card moves; nothing says
-  "tier reached". Section 9's feed and push are where that is announced.
+- **A badge tier came without a moment.** Section 9 announces it on the feed and in the
+  notifications; since step 12.1 Progress plays the earned moment for a tier the phone has not
+  shown yet.
 - **Nothing listens to `RewardEarned` but progression.** The feed will (section 9).
 - **No admin screen for quests.** Quests and badges change by migration.
 - **Ranks and badges had names, no art.** Section 10 drew them.
@@ -353,9 +359,9 @@ Left, or left out on purpose:
 - **Records pay no XP,** and no quest counts them.
 - **Workouts from before this section have no records.**
 - **Nobody else can watch the video of a record.** That is section 9's question of privacy.
-- **A record comes without a moment.** It is listed on the session's screen; nothing celebrates it,
-  and nothing tells the player that a reviewer has decided. Section 9's feed and push are where
-  that is announced.
+- **A record has no moment of its own.** It is listed on the session's screen, and since step
+  12.1 the session's earned moment says how many it set. Section 9's feed and notifications
+  tell what a reviewer decided. A record pays no XP, so nothing glows for it alone.
 - **No history of an exercise.** The records screen shows the best, not the way there.
 - **Kilograms only**, as everywhere.
 
@@ -400,17 +406,21 @@ Left, or left out on purpose:
   signed-in player first opens the app.
 - **A run on a real phone**, shared with the sections before. New here besides push: nothing that
   only a phone has.
-- **A leaderboard video was not played in the browser.** The endpoint is tested; playing one
-  locally needs ffmpeg and a reviewer's decision.
-- **No switch for the automatic posts.** A player removes a post, or makes the account private.
+- **A leaderboard video had not been played in the browser.** Step 12.1 played one, as another
+  player than its owner, against the backend's container image.
+- **There was no switch for the automatic posts.** Step 12.1 added one, under `Privacy and
+  notifications`. A session is shared by hand either way.
 - **No leaderboard of the people one follows.** It is the same ranking over a list of players.
 - **No feed ranking, no mentions, no sharing outside the app, no profile picture or bio.** A
   player's page is their name, level, rank and posts.
-- **A streak says nothing on the feed.** Nothing publishes an event for it.
-- **A reporter is not told how a report went,** and a player whose post was removed is not told
-  either, unless a sanction follows.
+- **A streak has no post of its own, and needs none.** The badge Consistent Lifter counts the
+  longest streak, and its tiers (2, 4, 8, 12, 26 and 52 weeks) post themselves like any badge's.
+  A second post for the same weeks would say it twice.
+- **A reporter was not told how a report went,** and neither was a player whose post was
+  removed. Since step 12.1 both are, in their notifications.
 - **No email for a notification.**
-- **The comments of a post are its latest 200,** without paging.
+- **The comments of a post were its latest 200.** Since step 12.1 they are read fifty at a
+  time, back to the first.
 
 ## Section 10: where it stands
 
@@ -448,6 +458,65 @@ Left, or left out on purpose:
   the place.
 - **A rank reached comes with the level-up screen and a post, not with a push.**
 - **No art for the quest lines or for single quests.** A quest leads with what it counts.
+
+## Step 12.1: what it covered
+
+Every section left a list of what it had not done. Before the user test, this step went through
+those lists and closed what could be closed from a developer machine: without a store account, a
+bucket or a phone. GitHub had no open issues; those lists were the open items.
+
+Done, tested, and walked through in the browser in the dark theme. Of the light theme only
+`Decided reviews` and `Privacy and notifications` were looked at; the rest is built from the same
+tokens and is for the user test to see. Not seen on a screen: a plan the backend
+refuses and a plan deleted without a connection (both have tests), and the line about new records
+in the moment (which has none).
+
+- **A plan is saved without a connection.** With one, the backend answers at once and what it
+  refuses shows in the editor. Without one, the plan is kept on the phone next to the workouts
+  (`training/store.ts`), listed as `Not synced`, can be started, and is sent by the same sync
+  that sends workouts. A deletion waits the same way. Only the latest change to a plan is sent.
+- **The exercises of a plan can be put in order,** a place up or down at a time.
+- **An earned moment is owed until it has played.** The phone remembers which of the workouts
+  finished on it have not had theirs. One that is paid while its screen is closed plays it the
+  first time the screen opens afterwards, once. The moment names the personal records the
+  workout set.
+- **A badge's tier has a moment.** Progress plays it for a tier the phone has not shown yet,
+  one badge at a time, and only while the screen is in front. `GET /api/v1/badges` says what
+  the tier a player holds paid (`tierXp`).
+- **What is held, in one number.** `GET /api/v1/progression` carries `heldXp`, counted from the
+  ledger when it is asked for, and Progress shows it under the level card while there is any.
+- **A report is answered.** Whoever reported something reads what the reviewer made of it, and
+  whoever lost a post or a comment over a report reads that it is gone and what it said. Social
+  publishes `ReportAnswered` and `ContentRemoved`; notifications listens, as it does to
+  everything else.
+- **Comments are read a stretch at a time:** the latest fifty first, the ones before them on
+  `Show earlier comments`.
+- **A switch for the posts that make themselves** (`social_player.posts_milestones`), under
+  `Privacy and notifications`. Off, nothing is posted for the player; what they reach meanwhile
+  is not posted afterwards.
+- **The decided reviews,** for admins: `GET /api/v1/admin/reviews/decided` and `Decided reviews`
+  in the app, the latest decision first, with who decided and what they wrote.
+- **The build is prepared as far as it can be without an account.** `eas.json` has a
+  `development` profile and `expo-dev-client` is installed, and Metro gives bundles the id a
+  source map is found by.
+- **The alert for a report that waits twelve hours** is on the cluster.
+- **Two checks earlier sections had left:** a leaderboard's video was played in the browser by
+  another player, and the download of a player's data was pressed.
+
+Left, because only the owner of the accounts can do it. [beta.md](beta.md) has each as a box to
+tick:
+
+- **The developer accounts, the EAS project and the push credentials.** Everything "a run on a
+  real phone" waits for these, and so does push.
+- **The Google and Apple buttons.** They need client ids and a development build to try them
+  on, and were not written blind: the backend's side has been there since section 1.
+- **The two R2 buckets,** for videos and for backups.
+- **A login to GlitchTip,** a mailbox that is read, a sending subdomain, a lawyer's reading.
+- **Production's test data** stays until the user test has said where it runs.
+
+Left out on purpose, as the sections before had decided: pounds, exercises of the player's own,
+changing the email address, a history of an exercise, a leaderboard of the people one follows,
+transcoding, the simulator playing quests. None of them stands between the app and its test.
 
 ## Section 13: what it must do
 
@@ -597,7 +666,8 @@ Left, or left out on purpose:
   only its owner types ([operations.md](operations.md)). Until then reports arrive and are kept,
   and GlitchTip mails nobody about a new one.
 - **No source maps.** A report from a release build of the app shows minified code until a build
-  uploads them. That belongs to the first EAS build, like push.
+  uploads them. Since step 12.1 Metro gives every bundle its id; the upload itself still waits
+  for the first EAS build and a token for GlitchTip ([beta.md](beta.md)).
 - **A run on a real phone**, shared with the sections before. New here: the Sentry SDK's native
   half, which no build has contained yet. In Expo Go and in the browser only JavaScript errors
   are reported.
@@ -659,16 +729,16 @@ Left, or left out on purpose:
 - **The texts were not read by a lawyer.** They say what the service does, and
   `LegalPagesTests` keeps their numbers honest. Whether they say it the way the law wants is a
   lawyer's to judge, before the open beta.
-- **The alert for a report that waits** is a rule to add in `k3s-config`. The metric is there;
-  until the rule is, the 24 hours are kept by looking.
+- **The alert for a report that waits** came with step 12.1: `GymQuestReportWaiting` in
+  `k3s-config`, after twelve hours.
 - **A mailbox that is read.** The policy, the terms and the stores send people to
   `gymquest@jameseriksson.com`.
 - **Screenshots and the reviewer's account** wait for section 13's prepared players and a build.
 - **Production's test data** is to be deleted before the first tester signs up
   ([beta.md](beta.md)). Until then the accounts there are asked the two questions like any other.
-- **The download was not pressed in the browser, and the share sheet has never opened.** The
-  export itself is tested and was fetched from a running backend; saving it is a browser
-  download on the web and `expo-sharing` on a phone, which no build has contained yet.
+- **The share sheet has never opened.** Step 12.1 pressed `Download your data` in the browser
+  and read the file the page handed over. On a phone the file goes through `expo-sharing`,
+  which no build has contained yet.
 - **No age groups, ever, and no bodyweight classes yet.** The first because the birth date is
   not kept. The second waits for enough players to fill a class.
 - **No ratio rules in integrity.** A lift compared with the lifter's weight can only be one more
@@ -680,6 +750,15 @@ Left, or left out on purpose:
 - **Only the EU and EEA.** The policy is written for the GDPR.
 
 ## Notes that shape specific sections
+
+**13 — What step 12.1 leaves it.** New flows for the script: a plan made, reordered and saved
+without a connection, and synced afterwards; a workout finished without a connection whose
+moment plays later; a badge tier's moment on Progress; the held total; a report answered to
+both sides; a post with more than fifty comments; the switch for automatic posts; and, for the
+admin, `Decided reviews`. A prepared player "a workout short of a badge tier" has to have opened
+Progress on that phone once before, or the phone takes the tier as where it starts from. The
+day's limit is easy to reach while preparing players: a workout past it pays nothing and gets no
+moment.
 
 **13 — What section 12 leaves it.** A prepared player needs what every account needs since:
 `age_confirmed_at` and the terms' version on the account, or the first screen of every flow is

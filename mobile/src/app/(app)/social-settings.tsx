@@ -8,7 +8,14 @@ import {
   type NotificationSettings,
 } from '@/notifications/api';
 import { PUSH_GROUPS } from '@/notifications/labels';
-import { setPrivateAccount, unblock, useBlocks, useSocialSettings, type PlayerCard } from '@/social/api';
+import {
+  setPostsMilestones,
+  setPrivateAccount,
+  unblock,
+  useBlocks,
+  useSocialSettings,
+  type PlayerCard,
+} from '@/social/api';
 import { playerName, playerStanding } from '@/social/labels';
 import { IconTile } from '@/ui/app-icon';
 import { Card } from '@/ui/card';
@@ -32,14 +39,15 @@ const PUSHED: { value: 'on' | 'off'; label: string }[] = [
 ];
 
 /**
- * Who sees the player, what is sent to their phone, and whom they have blocked. Every choice here
- * takes effect at once.
+ * Who sees the player, whether their milestones post themselves, what is sent to their phone, and
+ * whom they have blocked. Every choice here takes effect at once.
  */
 export default function SocialSettingsScreen() {
   const social = useSocialSettings();
   const pushed = useNotificationSettings();
   const blocks = useBlocks();
   const privacy = useMutation({ mutationFn: setPrivateAccount });
+  const posting = useMutation({ mutationFn: setPostsMilestones });
   const push = useMutation({ mutationFn: updateNotificationSettings });
 
   if (!social.data || !pushed.data) {
@@ -52,6 +60,7 @@ export default function SocialSettingsScreen() {
   }
   // A choice shows at once; the backend's answer confirms it or puts it back.
   const isPrivate = privacy.isPending ? privacy.variables : social.data.privateAccount;
+  const posts = posting.isPending ? posting.variables.postsMilestones : social.data.postsMilestones;
   const wanted: NotificationSettings = push.isPending ? push.variables : pushed.data;
 
   return (
@@ -72,6 +81,36 @@ export default function SocialSettingsScreen() {
             {isPrivate
               ? 'Only your followers see your posts and whom you follow. A new follow asks you first.'
               : 'Anybody can follow you and see your posts. Leaderboards show your name either way.'}
+          </Text>
+        </Card>
+      </Section>
+
+      <Section label="Your feed">
+        <ErrorNotice error={posting.error} />
+        <Card>
+          <View className="gap-0.5">
+            <Text variant="strong">Post my milestones</Text>
+            <Text variant="muted">
+              A new rank, a round level, a badge tier, a journey or skill quest, a personal record,
+              a place on a leaderboard
+            </Text>
+          </View>
+          <Segmented
+            label="Post my milestones"
+            options={PUSHED}
+            value={posts ? 'on' : 'off'}
+            onChange={(chosen) =>
+              posting.mutate({
+                privateAccount: social.data.privateAccount,
+                postsMilestones: chosen === 'on',
+              })
+            }
+            isDisabled={posting.isPending || privacy.isPending}
+          />
+          <Text variant="muted">
+            {posts
+              ? 'Your followers see them on their feed as they happen.'
+              : 'Nothing is posted for you. A session you share yourself still is. What you reach meanwhile is not posted later.'}
           </Text>
         </Card>
       </Section>

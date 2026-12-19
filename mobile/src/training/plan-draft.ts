@@ -77,6 +77,21 @@ export function removeDraftExercise(key: string): void {
   }
 }
 
+/** Moves one exercise a place up or down the list. At either end it stays where it is. */
+export function moveDraftExercise(key: string, direction: 1 | -1): void {
+  if (!draft) {
+    return;
+  }
+  const from = draft.exercises.findIndex((exercise) => exercise.key === key);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= draft.exercises.length) {
+    return;
+  }
+  const exercises = [...draft.exercises];
+  [exercises[from], exercises[to]] = [exercises[to], exercises[from]];
+  set({ ...draft, exercises });
+}
+
 /** Moves one target of one line up or down a step, within its limits. */
 export function stepDraftTarget(
   key: string,

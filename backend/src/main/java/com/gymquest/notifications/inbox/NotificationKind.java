@@ -14,7 +14,10 @@ public enum NotificationKind {
     COMMENT(Group.COMMENTS, "New comment"),
     /** The player reached a tier of a badge. */
     BADGE(Group.REWARDS, "Badge tier reached"),
-    /** A reviewer decided about something of the player's: held XP, a video, an appeal. */
+    /**
+     * A reviewer decided about something of the player's: held XP, a video, an appeal, something
+     * they reported, or a post or a comment of theirs that was reported.
+     */
     REVIEW(Group.REVIEWS, "A reviewer decided"),
     /** A reviewer sanctioned the player, or lifted a sanction. */
     SANCTION(Group.REVIEWS, "Account standing");

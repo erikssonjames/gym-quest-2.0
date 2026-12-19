@@ -20,6 +20,11 @@ final class ProgressionDtos {
             @Schema(description = "The overall level, from all XP.", requiredMode = RequiredMode.REQUIRED) int level,
             @Schema(description = "Everything the player has earned.", requiredMode = RequiredMode.REQUIRED)
                     long totalXp,
+            @Schema(
+                            description = "XP that is held until a reviewer has looked at the workouts it is for. "
+                                    + "It is not part of `totalXp` or of any level. 0 when nothing is held.",
+                            requiredMode = RequiredMode.REQUIRED)
+                    long heldXp,
             @Schema(description = "XP earned since reaching `level`.", requiredMode = RequiredMode.REQUIRED)
                     long xpIntoLevel,
             @Schema(description = "XP between `level` and the next one.", requiredMode = RequiredMode.REQUIRED)

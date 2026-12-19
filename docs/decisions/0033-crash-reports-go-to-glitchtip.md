@@ -40,9 +40,10 @@ backend was a line in Loki that somebody had to go looking for.
 - GlitchTip runs on the node it reports about. While the node is down a phone keeps its reports
   and sends them later; a browser does not.
 - **Reports from a release build of the app will show minified code** until source maps are
-  uploaded with each build. That is set up with the first EAS build: the Metro configuration that
-  gives a bundle its id (`getSentryExpoConfig`) is not in place yet, and automatic upload is
-  switched off in `app.json` (`disableAutoUpload`).
+  uploaded with each build. That is set up with the first EAS build: automatic upload is
+  switched off in `app.json` (`disableAutoUpload`) until there is a token to upload with. The
+  Metro configuration that gives a bundle its id (`getSentryExpoConfig`) is in place since step
+  12.1.
 - `@sentry/react-native` is the version Expo SDK 58 pins (8.28). Later versions fix things for
   React Native 0.88 that matter on a phone; take what Expo pins when the SDK is next raised.
 - Nothing native has run. In Expo Go and in the browser the SDK sends errors from JavaScript,

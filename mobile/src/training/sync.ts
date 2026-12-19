@@ -9,20 +9,22 @@ import {
   confirmActive,
   confirmDiscarded,
   confirmFinished,
+  confirmPlan,
   getTraining,
   loadTraining,
   refuseFinished,
+  refusePlan,
   subscribeToTraining,
   unloadTraining,
 } from './store';
-import { toRequest, type LocalWorkout } from './workout';
+import { toRequest, type LocalWorkout, type WorkoutPlan } from './workout';
 
 /**
  * Sends what the phone holds to the backend: discards first, then finished workouts, then the one
- * being logged. A workout always goes as a whole, so only its latest state matters and nothing has
- * to be replayed in order. Every request can be repeated, which is what makes "try again later"
- * safe. Runs after each change, when the app comes to the front, and every RETRY_MS while something
- * is still waiting.
+ * being logged, then the changes to planned workouts. A workout always goes as a whole, and so
+ * does a plan, so only the latest state matters and nothing has to be replayed in order. Every
+ * request can be repeated, which is what makes "try again later" safe. Runs after each change,
+ * when the app comes to the front, and every RETRY_MS while something is still waiting.
  */
 
 const RETRY_MS = 15_000;
@@ -31,6 +33,8 @@ const RETRY_MS = 15_000;
 export type Remote = {
   save(workout: LocalWorkout): Promise<void>;
   discard(workoutId: string): Promise<void>;
+  savePlan(plan: WorkoutPlan): Promise<void>;
+  deletePlan(planId: string): Promise<void>;
 };
 
 const backend: Remote = {
@@ -53,6 +57,22 @@ const backend: Remote = {
     unwrap(
       await api.DELETE('/api/v1/workouts/{workoutId}', { params: { path: { workoutId } } })
     );
+  },
+  async savePlan(plan) {
+    unwrap(
+      await api.PUT('/api/v1/workout-plans/{planId}', {
+        params: { path: { planId: plan.id } },
+        body: { name: plan.name, exercises: plan.exercises },
+      })
+    );
+    // Have the list show the backend's copies before the phone lets go of its own.
+    await queryClient.invalidateQueries({ queryKey: ['workout-plans'] });
+  },
+  async deletePlan(planId) {
+    unwrap(
+      await api.DELETE('/api/v1/workout-plans/{planId}', { params: { path: { planId } } })
+    );
+    await queryClient.invalidateQueries({ queryKey: ['workout-plans'] });
   },
 };
 
@@ -120,6 +140,21 @@ export async function pushPending(remote: Remote): Promise<boolean> {
       }
       confirmActive(active);
     }
+
+    for (const change of [...getTraining().plans]) {
+      if (change.problem) {
+        continue;
+      }
+      try {
+        await (change.plan ? remote.savePlan(change.plan) : remote.deletePlan(change.id));
+        confirmPlan(change);
+      } catch (error) {
+        if (worthRetrying(error)) {
+          throw error;
+        }
+        refusePlan(change, describeError(error));
+      }
+    }
     return false;
   } catch {
     return true;
@@ -127,11 +162,12 @@ export async function pushPending(remote: Remote): Promise<boolean> {
 }
 
 function hasPending(): boolean {
-  const { active, activeDirty, finished, discarded } = getTraining();
+  const { active, activeDirty, finished, discarded, plans } = getTraining();
   return (
     Boolean(active && activeDirty) ||
     discarded.length > 0 ||
-    finished.some((workout) => !workout.problem)
+    finished.some((workout) => !workout.problem) ||
+    plans.some((change) => !change.problem)
   );
 }
 

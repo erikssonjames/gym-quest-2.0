@@ -269,10 +269,11 @@ function RewardEarned({ label, xp, children }: RewardEarnedProps) {
 
 /**
  * Whether the earned moment is playing: true for `EARNED_MOMENT_MS` after `earned` turns true while
- * the component is on screen. Something that was already earned when it appeared does not replay.
+ * the component is on screen. Something that was already earned when it appeared does not replay,
+ * unless `owed` says that its moment has never played: then it plays as the component appears.
  */
-function useEarnedMoment(earned: boolean): boolean {
-  const [seen, setSeen] = useState(earned);
+function useEarnedMoment(earned: boolean, owed: boolean = false): boolean {
+  const [seen, setSeen] = useState(owed ? false : earned);
   const [playing, setPlaying] = useState(false);
   if (seen !== earned) {
     setSeen(earned);

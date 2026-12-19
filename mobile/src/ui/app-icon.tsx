@@ -8,8 +8,10 @@ import {
   CalendarDays,
   Camera,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   CircleAlert,
   CircleArrowUp,
   CircleCheck,
@@ -118,6 +120,9 @@ const ICONS = {
   /** Takes one thing off a list that is still being put together. */
   remove: X,
   edit: Pencil,
+  /** Moves one line of a list a place up or down. */
+  moveUp: ChevronUp,
+  moveDown: ChevronDown,
   search: Search,
   increase: Plus,
   decrease: Minus,
@@ -154,6 +159,8 @@ const ICONS = {
   note: Info,
   /** The review queue, for the people who decide what is in it. */
   review: ShieldCheck,
+  /** What was decided before: something to look back through. */
+  history: Archive,
 
   // Records.
   /** A personal record: the player's best set of an exercise. */

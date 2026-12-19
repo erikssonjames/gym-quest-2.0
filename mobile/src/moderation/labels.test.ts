@@ -3,6 +3,7 @@ import {
   appealOutcome,
   assessmentLabel,
   canAppeal,
+  decisionLabel,
   reviewActions,
   sanctionDates,
   sanctionTitle,
@@ -76,6 +77,21 @@ describe('reviewActions', () => {
     expect(reviewActions('APPEAL').playerReadsNote).toBe(true);
     expect(reviewActions('QUEST_VIDEO').playerReadsNote).toBe(true);
     expect(reviewActions('RECORD_VIDEO').playerReadsNote).toBe(true);
+  });
+});
+
+describe('decisionLabel', () => {
+  it('says how a review went, by what was decided', () => {
+    expect(decisionLabel('HELD_XP', true)).toBe('XP paid');
+    expect(decisionLabel('HELD_XP', false)).toBe('Turned down');
+    expect(decisionLabel('APPEAL', true)).toBe('Appeal granted');
+    expect(decisionLabel('REPORT', false)).toBe('Report dismissed');
+    expect(decisionLabel('RECORD_VIDEO', true)).toBe('Video accepted');
+  });
+
+  it('has words for a kind of review this build does not know', () => {
+    expect(decisionLabel('SOMETHING_NEW' as never, true)).toBe('Let through');
+    expect(decisionLabel('SOMETHING_NEW' as never, false)).toBe('Turned down');
   });
 });
 

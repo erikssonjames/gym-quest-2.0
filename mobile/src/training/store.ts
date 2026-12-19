@@ -14,11 +14,31 @@ import {
   type WorkoutPlan,
 } from './workout';
 
+/** Why the backend refused something this phone sent, as a person is told. */
+export type Problem = { message: string; requestId?: string };
+
 /**
- * The workouts this phone holds itself, so that logging never waits for the network: the one being
- * logged, the finished ones the backend has not confirmed yet, and the ones thrown away here that
- * the backend may still have. Every change is written to the phone's storage at once and sent to
- * the backend by `sync.ts` when it can be. Kept per user, and outside React like the session.
+ * A change to a planned workout that the backend has not taken yet: the plan as it is to be saved,
+ * or its deletion. One per plan, the latest: an older change to the same plan is replaced, because
+ * a plan is saved as a whole.
+ */
+export type PlanChange = {
+  id: string;
+  /** The plan to save. Null when the plan is to be deleted. */
+  plan: WorkoutPlan | null;
+  /** Set when the backend refused the change. It is not sent again until the player says so. */
+  problem?: Problem;
+};
+
+/** As many workouts as the phone remembers an earned moment for. An older one has had its chance. */
+const MOMENTS_REMEMBERED = 20;
+
+/**
+ * What this phone holds itself, so that training never waits for the network: the workout being
+ * logged, the finished ones the backend has not confirmed yet, the ones thrown away here that the
+ * backend may still have, and the changes to planned workouts that were made without a
+ * connection. Every change is written to the phone's storage at once and sent to the backend by
+ * `sync.ts` when it can be. Kept per user, and outside React like the session.
  */
 export type TrainingState = {
   /** False until the stored state of the signed-in user has been read. */
@@ -31,6 +51,14 @@ export type TrainingState = {
   finished: LocalWorkout[];
   /** Ids of workouts thrown away here that the backend has not been told about. */
   discarded: string[];
+  /** Changes to planned workouts the backend has not taken yet. Oldest first. */
+  plans: PlanChange[];
+  /**
+   * Ids of workouts finished on this phone whose earned moment has not played yet. A workout that
+   * is paid while its screen is closed, as one finished without a connection is, gets its moment
+   * the next time that screen opens.
+   */
+  uncelebrated: string[];
 };
 
 const EMPTY: TrainingState = {
@@ -39,6 +67,8 @@ const EMPTY: TrainingState = {
   activeDirty: false,
   finished: [],
   discarded: [],
+  plans: [],
+  uncelebrated: [],
 };
 
 let userId: string | null = null;
@@ -91,6 +121,9 @@ export async function loadTraining(user: string): Promise<void> {
     activeDirty: Boolean(stored.active && stored.activeDirty),
     finished: stored.finished ?? [],
     discarded: stored.discarded ?? [],
+    // Not in what a build before step 12.1 stored.
+    plans: stored.plans ?? [],
+    uncelebrated: stored.uncelebrated ?? [],
   });
 }
 
@@ -149,7 +182,13 @@ export function finishWorkout(): string | null {
     return null;
   }
   const done: LocalWorkout = { ...active, finishedAt: new Date().toISOString() };
-  set({ ...state, active: null, activeDirty: false, finished: [...state.finished, done] });
+  set({
+    ...state,
+    active: null,
+    activeDirty: false,
+    finished: [...state.finished, done],
+    uncelebrated: [...state.uncelebrated, done.id].slice(-MOMENTS_REMEMBERED),
+  });
   return done.id;
 }
 
@@ -182,7 +221,43 @@ export function deleteFinished(id: string): void {
       ...state,
       finished: state.finished.filter((workout) => workout.id !== id),
       discarded: [...state.discarded, id],
+      uncelebrated: state.uncelebrated.filter((uncelebrated) => uncelebrated !== id),
     });
+  }
+}
+
+/**
+ * The earned moment of a workout has played, or it turned out that there is none to play: its XP
+ * is held, or it earned nothing. Either way its screen does not celebrate it again.
+ */
+export function markCelebrated(id: string): void {
+  if (state.uncelebrated.includes(id)) {
+    set({ ...state, uncelebrated: state.uncelebrated.filter((uncelebrated) => uncelebrated !== id) });
+  }
+}
+
+/** Keeps a planned workout that could not be sent, as it is to be saved. Replaces an older change to it. */
+export function keepPlan(plan: WorkoutPlan): void {
+  set({ ...state, plans: [...state.plans.filter((change) => change.id !== plan.id), { id: plan.id, plan }] });
+}
+
+/** Keeps the deletion of a planned workout that could not be sent. */
+export function keepPlanDeleted(id: string): void {
+  set({ ...state, plans: [...state.plans.filter((change) => change.id !== id), { id, plan: null }] });
+}
+
+/** Gives a change to a plan that the backend refused another try. */
+export function retryPlan(id: string): void {
+  set({
+    ...state,
+    plans: state.plans.map((change) => (change.id === id ? { id: change.id, plan: change.plan } : change)),
+  });
+}
+
+/** Gives a change to a plan up. The plan is again what the backend has, if it has it. */
+export function forgetPlan(id: string): void {
+  if (state.plans.some((change) => change.id === id)) {
+    set({ ...state, plans: state.plans.filter((change) => change.id !== id) });
   }
 }
 
@@ -201,7 +276,7 @@ export function confirmFinished(id: string): void {
 }
 
 /** The backend refused a finished workout, and asking again would not help. */
-export function refuseFinished(id: string, problem: { message: string; requestId?: string }): void {
+export function refuseFinished(id: string, problem: Problem): void {
   set({
     ...state,
     finished: state.finished.map((workout) => (workout.id === id ? { ...workout, problem } : workout)),
@@ -210,6 +285,30 @@ export function refuseFinished(id: string, problem: { message: string; requestId
 
 export function confirmDiscarded(id: string): void {
   set({ ...state, discarded: state.discarded.filter((discarded) => discarded !== id) });
+}
+
+/** The backend took `sent`. A change made to the same plan since then is still to go. */
+export function confirmPlan(sent: PlanChange): void {
+  if (state.plans.includes(sent)) {
+    set({ ...state, plans: state.plans.filter((change) => change !== sent) });
+  }
+}
+
+/**
+ * The backend refused `sent`, and asking again would not help. A refused deletion is dropped: the
+ * plan is gone already, or was never there. A refused save stays, with the reason, for the plan's
+ * screen to show.
+ */
+export function refusePlan(sent: PlanChange, problem: Problem): void {
+  if (!state.plans.includes(sent)) {
+    return;
+  }
+  set({
+    ...state,
+    plans: sent.plan
+      ? state.plans.map((change) => (change === sent ? { ...sent, problem } : change))
+      : state.plans.filter((change) => change !== sent),
+  });
 }
 
 /** For tests: nobody signed in, nothing in memory, and storage writes settled. */

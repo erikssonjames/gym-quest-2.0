@@ -79,7 +79,7 @@ function ReportForm({
         </AlertDialogHeader>
         <AlertDialogBody>
           <Text className="text-muted-foreground">
-            A reviewer will look at it. You are not told how it went.
+            A reviewer will look at it. You read how it went in your notifications.
           </Text>
         </AlertDialogBody>
         <AlertDialogFooter>

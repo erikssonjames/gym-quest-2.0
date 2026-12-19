@@ -9,6 +9,7 @@ import { useDeletePlan, useExerciseLookup, useSavePlan } from '@/training/api';
 import { kindOf } from '@/training/labels';
 import {
   draftExercises,
+  moveDraftExercise,
   removeDraftExercise,
   stepDraftTarget,
   TARGET_LIMITS,
@@ -45,6 +46,8 @@ function validateName(value: string): string | undefined {
 /**
  * Makes a planned workout or changes one. The draft is opened by the screen that leads here and
  * held in `plan-draft.ts`, so the exercise list can add to it. Nothing is saved before `Save`.
+ * Saving works without a connection: the plan is then kept on the phone and sent later, and the
+ * list says so.
  */
 export default function EditPlanScreen() {
   const draft = usePlanDraft();
@@ -93,8 +96,13 @@ export default function EditPlanScreen() {
             />
           </Card>
         )}
-        {draft.exercises.map((line) => (
-          <DraftLine key={line.key} line={line} />
+        {draft.exercises.map((line, index) => (
+          <DraftLine
+            key={line.key}
+            line={line}
+            first={index === 0}
+            last={index === draft.exercises.length - 1}
+          />
         ))}
         <Button variant="secondary" onPress={() => router.push('/exercises?for=plan')}>
           <ButtonIcon as={iconFor('add')} />
@@ -121,8 +129,18 @@ export default function EditPlanScreen() {
   );
 }
 
-/** One exercise of the draft, with its targets to step up and down. */
-function DraftLine({ line }: { line: PlanDraft['exercises'][number] }) {
+type DraftLineProps = {
+  line: PlanDraft['exercises'][number];
+  /** It is at the top of the list, or at the foot: it cannot move further that way. */
+  first: boolean;
+  last: boolean;
+};
+
+/**
+ * One exercise of the draft, with its targets to step up and down, and its place in the workout
+ * to move. A workout is logged in the order of its plan.
+ */
+function DraftLine({ line, first, last }: DraftLineProps) {
   const exercise = useExerciseLookup()(line.exerciseId);
   const name = exercise?.name ?? 'Exercise';
   const amount = line.targetSeconds !== undefined ? 'seconds' : 'reps';
@@ -135,6 +153,22 @@ function DraftLine({ line }: { line: PlanDraft['exercises'][number] }) {
         <Text variant="strong" numberOfLines={1} className="min-w-0 flex-1">
           {name}
         </Text>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Move ${name} up`}
+          isDisabled={first}
+          onPress={() => moveDraftExercise(line.key, -1)}>
+          <ButtonIcon as={iconFor('moveUp')} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Move ${name} down`}
+          isDisabled={last}
+          onPress={() => moveDraftExercise(line.key, 1)}>
+          <ButtonIcon as={iconFor('moveDown')} />
+        </Button>
         <Button
           variant="ghost"
           size="sm"

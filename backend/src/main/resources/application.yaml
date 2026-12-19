@@ -174,8 +174,9 @@ gymquest:
     feed-page-size: 20
     # How many players a list holds at most: a search, followers, requests to follow.
     players-listed: 50
-    # How many comments of a post are listed, the latest ones.
-    comments-listed: 200
+    # How many comments of a post one answer holds. The latest come first; the app asks for
+    # the ones before them a stretch at a time.
+    comments-page-size: 50
     # What one player can write and report before being told to slow down.
     comments-per-hour: 30
     reports-per-day: 20

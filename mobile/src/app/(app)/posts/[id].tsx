@@ -7,6 +7,7 @@ import { Pressable, View } from 'react-native';
 import { formatDay } from '@/lib/format';
 import { newId } from '@/lib/ids';
 import {
+  commentsInOrder,
   removeComment,
   removePost,
   useComments,
@@ -41,14 +42,16 @@ import { TextField } from '@/ui/text-field';
 type Reported = { kind: 'POST' | 'COMMENT'; id: string } | null;
 
 /**
- * One post with the comments under it, the oldest first, and the field to write one. A comment is
- * not edited: whoever wrote it can remove it, and so can the owner of the post. Anybody else can
- * report it, and the post too.
+ * One post with the comments under it, the oldest first, and the field to write one. The latest
+ * comments are there at once, next to the field; the ones before them are asked for a stretch at
+ * a time from the top of the list. A comment is not edited: whoever wrote it can remove it, and so
+ * can the owner of the post. Anybody else can report it, and the post too.
  */
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const post = usePost(id);
   const comments = useComments(id);
+  const written = comments.data ? commentsInOrder(comments.data.pages) : undefined;
   const [reported, setReported] = useState<Reported>(null);
 
   if (!post.data) {
@@ -67,11 +70,19 @@ export default function PostScreen() {
 
       <Section label="Comments">
         <ErrorNotice error={comments.error} />
+        {comments.hasNextPage && (
+          <SubmitButton
+            variant="secondary"
+            submitting={comments.isFetchingNextPage}
+            onPress={() => comments.fetchNextPage()}>
+            Show earlier comments
+          </SubmitButton>
+        )}
         <Card size="flush">
-          {comments.data?.length === 0 && (
+          {written?.length === 0 && (
             <EmptyState icon="comment" title="No comments yet" line="Be the first to say something." />
           )}
-          {comments.data?.map((comment, index) => (
+          {written?.map((comment, index) => (
             <View key={comment.id}>
               {index > 0 && <Divider />}
               <CommentRow

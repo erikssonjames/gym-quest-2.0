@@ -6,16 +6,19 @@ import {
 } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
-import { unwrap } from '@/api/errors';
+import { isTransient, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import { refreshProgressionSoon } from '@/progression/api';
 
+import { byName, withPlanChanges, type ListedPlan } from './plans';
+import { forgetPlan, getTraining, keepPlan, keepPlanDeleted, useTraining } from './store';
 import type { Exercise, PlanExercise, WorkoutPlan, WorkoutSummary } from './workout';
 
 /**
  * What training asks the backend for. The answers are also kept on the phone (see
  * `api/persistence.ts`), so the catalog, the plans and the history are there without a connection.
  * Workouts being logged do not go through here: `store.ts` holds them and `sync.ts` sends them.
+ * A plan that cannot be saved or deleted because the backend cannot be reached goes the same way.
  */
 
 const EXERCISES = ['exercises'] as const;
@@ -38,46 +41,110 @@ export function useExerciseLookup(): (exerciseId: string) => Exercise | undefine
   return (exerciseId) => byId.get(exerciseId);
 }
 
-/** The workouts the player has planned, by name. */
-export function usePlans() {
-  return useQuery({
+/**
+ * The workouts the player has planned, by name: what the backend has, with what this phone has
+ * still to send laid over it. Without an answer from the backend there is still what the phone
+ * holds itself, so `data` can be there while `isError` is true.
+ */
+export function usePlans(): {
+  data: ListedPlan[] | undefined;
+  error: Error | null;
+  isError: boolean;
+  isPending: boolean;
+  refetch: () => void;
+} {
+  const { plans: changes } = useTraining();
+  const query = useQuery({
     queryKey: PLANS,
     queryFn: async () => unwrap(await api.GET('/api/v1/workout-plans')),
   });
+  const data =
+    query.data || changes.length > 0 ? withPlanChanges(query.data ?? [], changes) : undefined;
+  return {
+    data,
+    error: query.error,
+    isError: query.isError,
+    isPending: query.isPending && data === undefined,
+    refetch: () => query.refetch(),
+  };
 }
 
-function byName(a: WorkoutPlan, b: WorkoutPlan): number {
-  return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id);
+/** Whether a change to this plan is still on its way to the backend. */
+function hasWaitingChange(planId: string): boolean {
+  return getTraining().plans.some((change) => change.id === planId);
 }
 
-/** Creates a plan or replaces it. The id is made on the phone, so sending it twice is harmless. */
+/**
+ * Creates a plan or replaces it. The id is made on the phone, so sending it twice is harmless.
+ *
+ * With a connection the backend answers at once, and what it refuses is shown in the editor.
+ * Without one the plan is kept on the phone and sent later (`sync.ts`), and saving succeeds all
+ * the same: `waiting` in the answer says so. A plan with an earlier change still on its way goes
+ * the same way whatever the connection, so that the two cannot overtake each other.
+ */
 export function useSavePlan() {
   return useMutation({
-    mutationFn: async (plan: { id: string; name: string; exercises: PlanExercise[] }) =>
-      unwrap(
-        await api.PUT('/api/v1/workout-plans/{planId}', {
-          params: { path: { planId: plan.id } },
-          body: { name: plan.name, exercises: plan.exercises },
-        })
-      ),
-    onSuccess: (saved) => {
-      queryClient.setQueryData<WorkoutPlan[]>(PLANS, (plans = []) =>
-        [...plans.filter((plan) => plan.id !== saved.id), saved].sort(byName)
-      );
+    mutationFn: async (plan: {
+      id: string;
+      name: string;
+      exercises: PlanExercise[];
+    }): Promise<ListedPlan> => {
+      const kept = (): ListedPlan => {
+        const local = { ...plan, updatedAt: new Date().toISOString() };
+        keepPlan(local);
+        return { ...local, waiting: true };
+      };
+      if (hasWaitingChange(plan.id)) {
+        return kept();
+      }
+      try {
+        const saved = unwrap(
+          await api.PUT('/api/v1/workout-plans/{planId}', {
+            params: { path: { planId: plan.id } },
+            body: { name: plan.name, exercises: plan.exercises },
+          })
+        );
+        queryClient.setQueryData<WorkoutPlan[]>(PLANS, (plans = []) =>
+          [...plans.filter((known) => known.id !== saved.id), saved].sort(byName)
+        );
+        return saved;
+      } catch (error) {
+        if (!isTransient(error)) {
+          throw error;
+        }
+        return kept();
+      }
     },
   });
 }
 
+/** Deletes a plan. Without a connection the deletion is kept on the phone and sent later, like a save. */
 export function useDeletePlan() {
   return useMutation({
-    mutationFn: async (planId: string) =>
-      unwrap(await api.DELETE('/api/v1/workout-plans/{planId}', { params: { path: { planId } } })),
-    onSuccess: (_, planId) => {
-      queryClient.setQueryData<WorkoutPlan[]>(PLANS, (plans = []) =>
-        plans.filter((plan) => plan.id !== planId)
-      );
+    mutationFn: async (planId: string): Promise<void> => {
+      if (hasWaitingChange(planId)) {
+        keepPlanDeleted(planId);
+        return;
+      }
+      try {
+        unwrap(await api.DELETE('/api/v1/workout-plans/{planId}', { params: { path: { planId } } }));
+        queryClient.setQueryData<WorkoutPlan[]>(PLANS, (plans = []) =>
+          plans.filter((plan) => plan.id !== planId)
+        );
+      } catch (error) {
+        if (!isTransient(error)) {
+          throw error;
+        }
+        keepPlanDeleted(planId);
+      }
     },
   });
+}
+
+/** Gives up a change to a plan that the backend refused, and shows the backend's copy again. */
+export function discardPlanChange(planId: string): void {
+  forgetPlan(planId);
+  queryClient.invalidateQueries({ queryKey: PLANS });
 }
 
 /** Finished workouts as the backend has them, newest first, a page at a time. */

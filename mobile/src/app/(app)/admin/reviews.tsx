@@ -110,6 +110,17 @@ export default function ReviewsScreen() {
         );
       })}
 
+      <Section label="Looking back">
+        <Card size="flush">
+          <ListRow
+            href="/admin/decided"
+            leading={<IconTile name="history" />}
+            title="Decided reviews"
+            subtitle="What was decided, by whom, and what they wrote"
+          />
+        </Card>
+      </Section>
+
       <Section label="Players">
         <Card size="flush">
           <ListRow

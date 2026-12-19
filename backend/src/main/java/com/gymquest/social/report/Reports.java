@@ -6,6 +6,9 @@ import com.gymquest.moderation.ReviewRequested;
 import com.gymquest.moderation.ReviewWithdrawn;
 import com.gymquest.platform.ApiException;
 import com.gymquest.platform.IdLocks;
+import com.gymquest.social.ContentRemoved;
+import com.gymquest.social.ReportAnswered;
+import com.gymquest.social.ReportSubject;
 import com.gymquest.social.config.SocialProperties;
 import com.gymquest.social.feed.Comment;
 import com.gymquest.social.feed.CommentRepository;
@@ -136,7 +139,10 @@ public class Reports {
                 .log("reported");
     }
 
-    /** A reviewer decided. Upheld, a post or a comment that was reported is removed. */
+    /**
+     * A reviewer decided. Upheld, a post or a comment that was reported is removed, and whoever
+     * it belonged to hears of it. Everybody whose report was still waiting hears how it went.
+     */
     @Transactional
     public void decide(UUID subjectId, boolean upheld) {
         locks.lock(subjectId);
@@ -144,16 +150,38 @@ public class Reports {
         ReportStatus status = upheld ? ReportStatus.UPHELD : ReportStatus.DISMISSED;
         Optional<Report> ofPlayer = reports.findById(subjectId);
         if (ofPlayer.isPresent()) {
-            ofPlayer.get().close(status, now);
+            answer(ofPlayer.get(), status, now);
             return;
         }
         reports.findBySubjectIdAndSubjectKindIn(subjectId, List.of(ReportSubject.POST, ReportSubject.COMMENT))
-                .forEach(report -> report.close(status, now));
+                .forEach(report -> answer(report, status, now));
         if (upheld) {
-            posts.findById(subjectId).ifPresent(post -> post.remove(RemovedBy.REVIEWER, now));
-            comments.findById(subjectId).ifPresent(comment -> comment.remove(RemovedBy.REVIEWER, now));
+            posts.findById(subjectId)
+                    // Told once: a decision heard twice finds the post taken off by a reviewer already.
+                    .filter(post -> post.getRemovedBy() != RemovedBy.REVIEWER)
+                    .ifPresent(post -> {
+                        post.remove(RemovedBy.REVIEWER, now);
+                        publisher.publishEvent(new ContentRemoved(
+                                ReportSubject.POST, subjectId, post.getUserId(), null, post.getHeadline()));
+                    });
+            comments.findById(subjectId)
+                    .filter(comment -> comment.remove(RemovedBy.REVIEWER, now))
+                    .ifPresent(comment -> publisher.publishEvent(new ContentRemoved(
+                            ReportSubject.COMMENT,
+                            subjectId,
+                            comment.getUserId(),
+                            comment.getPostId(),
+                            comment.getBody())));
         }
         log.atInfo().addKeyValue("subjectId", subjectId).addKeyValue("upheld", upheld).log("report decided");
+    }
+
+    /** Closes a report that was waiting, and tells whoever made it. One that is closed already stays as it is. */
+    private void answer(Report report, ReportStatus status, Instant now) {
+        if (report.close(status, now)) {
+            publisher.publishEvent(new ReportAnswered(
+                    report.getId(), report.getReporterId(), report.getSubjectKind(), status == ReportStatus.UPHELD));
+        }
     }
 
     /**

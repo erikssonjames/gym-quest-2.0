@@ -1,6 +1,7 @@
 package com.gymquest.moderation.review;
 
 import com.gymquest.moderation.ReviewKind;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,23 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
 
     /** The reviews in this status, the one that has waited longest first. */
     List<Review> findByStatusOrderByOpenedAtAscIdAsc(ReviewStatus status, Limit limit);
+
+    /** The reviews a person decided, the latest decision first. */
+    @Query("""
+            select r from Review r
+            where r.decidedAt is not null
+            order by r.decidedAt desc, r.id desc
+            """)
+    List<Review> findDecided(Limit limit);
+
+    /** The same, from the review decided before the one decided at {@code at} under the id {@code id}. */
+    @Query("""
+            select r from Review r
+            where r.decidedAt is not null
+              and (r.decidedAt < :at or (r.decidedAt = :at and r.id < :id))
+            order by r.decidedAt desc, r.id desc
+            """)
+    List<Review> findDecidedBefore(Instant at, UUID id, Limit limit);
 
     @Modifying
     @Query("delete from Review r where r.userId = :userId")

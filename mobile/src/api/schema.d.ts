@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews/decided": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What reviewers decided, the latest first
+         * @description 30 at a time, each with who decided it and what they wrote down. A review whose subject went away before anybody decided is not listed, and neither is one about an account that was erased since. `review_not_found` for a `before` that is not a decided review.
+         */
+        get: operations["listDecidedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/{reviewId}/decision": {
         parameters: {
             query?: never;
@@ -498,8 +518,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The comments under a post, the oldest first
-         * @description The latest 200. Comments of players on the other side of a block are left out.
+         * The comments under a post, a stretch at a time
+         * @description The latest 50, the oldest of them first, and with `before` the 50 before those. Comments of players on the other side of a block are left out, so a stretch can hold fewer. `comment_not_found` for a `before` that is not a comment of this post.
          */
         get: operations["listComments"];
         put?: never;
@@ -1424,7 +1444,7 @@ export interface paths {
         get?: never;
         /**
          * Report a post, a comment or a player
-         * @description The phone names the report (UUIDv7), so sending it again changes nothing, and neither does reporting the same thing twice. It waits for a reviewer; upheld, a post or a comment is removed. The reporter is not told how it went. `post_not_found`, `comment_not_found` or `player_not_found` for something the reporter cannot see, `cannot_report_self`, and `too_many_reports` after 20 in a day.
+         * @description The phone names the report (UUIDv7), so sending it again changes nothing, and neither does reporting the same thing twice. It waits for a reviewer; upheld, a post or a comment is removed. The reporter is told how it went, in their notifications. `post_not_found`, `comment_not_found` or `player_not_found` for something the reporter cannot see, `cannot_report_self`, and `too_many_reports` after 20 in a day.
          */
         put: operations["report"];
         post?: never;
@@ -1444,8 +1464,8 @@ export interface paths {
         /** Who may see the player, and how many ask to */
         get: operations["getSocialSettings"];
         /**
-         * Make the account private or public
-         * @description Whoever follows the account keeps following. An account that becomes public lets in everybody who was waiting.
+         * Make the account private or public, and switch the automatic posts
+         * @description Whoever follows the account keeps following. An account that becomes public lets in everybody who was waiting. With the automatic posts off, nothing is posted for the player from then on; what is on the feed stays, and what is reached meanwhile is not posted later.
          */
         put: operations["updateSocialSettings"];
         post?: never;
@@ -1621,6 +1641,11 @@ export interface components {
              */
             tier: number;
             /**
+             * Format: int64
+             * @description What the tier the player holds paid when it was reached, for the app to say so the first time it shows the tier. Missing before the first tier.
+             */
+            tierXp?: number;
+            /**
              * Format: int32
              * @description How many tiers it has.
              */
@@ -1651,6 +1676,15 @@ export interface components {
             /** @description The reader can remove it: they wrote it, or it is under their post. */
             removable: boolean;
             text: string;
+        };
+        /** @description One stretch of the comments under a post, the oldest of it first. */
+        CommentPage: {
+            comments: components["schemas"]["Comment"][];
+            /**
+             * Format: uuid
+             * @description What to pass as `before` for the stretch before this one. Missing when this one begins with the post's first comment.
+             */
+            earlier?: string;
         };
         CommentRequest: {
             text: string;
@@ -1709,6 +1743,48 @@ export interface components {
              * @description How many rows it found.
              */
             violations: number;
+        };
+        /** @description A review somebody decided, to look back at. */
+        DecidedReview: {
+            /** @description True when it was let through, false when it was turned down. */
+            approved: boolean;
+            /** Format: date-time */
+            decidedAt: string;
+            /** @description The name of who decided. Missing when they have none. */
+            decidedBy?: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description As in a waiting review.
+             * @enum {string}
+             */
+            kind: "HELD_XP" | "APPEAL" | "QUEST_VIDEO" | "RECORD_VIDEO" | "REPORT";
+            /** @description What the reviewer wrote down with it. Missing when they wrote nothing. */
+            note?: string;
+            /** @description What was known about it, each a sentence to show as it is. */
+            notes: string[];
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: uuid */
+            subjectId: string;
+            /** @description What it was, in a sentence to show as it is. */
+            summary: string;
+            /**
+             * Format: uuid
+             * @description The player it was about.
+             */
+            userId: string;
+            /** @description The name the player goes by. Missing while they have not picked one. */
+            username?: string;
+        };
+        /** @description One stretch of the decided reviews, the latest decision first. */
+        DecidedReviewPage: {
+            /**
+             * Format: uuid
+             * @description What to pass as `before` for the stretch after this one. Missing at the end.
+             */
+            next?: string;
+            reviews: components["schemas"]["DecidedReview"][];
         };
         DeleteAccountRequest: {
             /** @description Erase at the next nightly run, without the grace period. For an account that should not exist, such as one of a child. */
@@ -1986,16 +2062,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video or an appeal. SANCTION: a sanction was imposed or lifted.
+             * @description FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video, an appeal, something the player reported, or a post or a comment of theirs. SANCTION: a sanction was imposed or lifted.
              * @enum {string}
              */
             kind: "FOLLOW_REQUEST" | "NEW_FOLLOWER" | "FOLLOW_ACCEPTED" | "REACTION" | "COMMENT" | "BADGE" | "REVIEW" | "SANCTION";
             read: boolean;
             /**
-             * @description Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; the others are a screen of their own.
+             * @description Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; NONE leads nowhere; the others are a screen of their own.
              * @enum {string}
              */
-            target: "POST" | "PLAYER" | "FOLLOW_REQUESTS" | "BADGES" | "QUESTS" | "LEADERBOARDS" | "SESSION" | "STANDING";
+            target: "POST" | "PLAYER" | "FOLLOW_REQUESTS" | "BADGES" | "QUESTS" | "LEADERBOARDS" | "SESSION" | "STANDING" | "NONE";
             /** Format: uuid */
             targetId?: string;
             /** @description What it says, a sentence to show as it is. */
@@ -2243,6 +2319,11 @@ export interface components {
         };
         /** @description Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one. */
         Progression: {
+            /**
+             * Format: int64
+             * @description XP that is held until a reviewer has looked at the workouts it is for. It is not part of `totalXp` or of any level. 0 when nothing is held.
+             */
+            heldXp: number;
             /**
              * Format: int32
              * @description The overall level, from all XP.
@@ -2663,10 +2744,14 @@ export interface components {
              * @description How many requests to follow wait for an answer.
              */
             followRequests: number;
+            /** @description Whether the player's milestones post themselves to the feed: a rank, a round level, a badge's tier, a quest done once, personal records, a place on a leaderboard. A session is shared by hand either way. */
+            postsMilestones: boolean;
             /** @description A private account is only read by the followers its owner let in, and a follow of it is a request. */
             privateAccount: boolean;
         };
         SocialSettingsRequest: {
+            /** @description Left out, it stays as it is. */
+            postsMilestones?: boolean;
             privateAccount: boolean;
         };
         SocialSignInRequest: {
@@ -3059,6 +3144,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Review"][];
+                };
+            };
+        };
+    };
+    listDecidedReviews: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the stretch before. Left out, the latest decisions. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecidedReviewPage"];
                 };
             };
         };
@@ -3568,7 +3676,10 @@ export interface operations {
     };
     listComments: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `earlier` of the stretch after. Left out, the latest comments. */
+                before?: string;
+            };
             header?: never;
             path: {
                 postId: string;
@@ -3583,7 +3694,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Comment"][];
+                    "application/json": components["schemas"]["CommentPage"];
                 };
             };
         };

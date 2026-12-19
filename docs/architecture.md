@@ -116,8 +116,9 @@ WorkoutDeleted, WorkoutRevoked, RewardWithdrawn → social writes down that the 
 
 player reports a post, a comment or a player → ReviewRequested (REPORT) → moderation queues it
 reviewer decides → ReviewDecided → social removes what was reported, or leaves it
+    → ReportAnswered (to whoever reported it), ContentRemoved (to whoever it was taken from)
 
-FollowStarted, FollowRequested, PostReacted, PostCommented,
+FollowStarted, FollowRequested, PostReacted, PostCommented, ReportAnswered, ContentRemoved,
 RewardEarned (a badge's tier), ReviewDecided, SanctionImposed, SanctionLifted
     → notifications writes a row in the player's list → a push to the phones that are signed in
 ```
@@ -272,22 +273,27 @@ Workouts are the one thing the phone owns ([decision 14](decisions/0014-a-workou
 The workout being logged, and finished ones the backend has not confirmed, live in
 `src/training/store.ts`, written to the phone's storage on every change and keyed by user.
 `src/training/sync.ts` sends each as a whole whenever it changed, and again every 15 seconds while
-something is waiting. Lists show such a workout at once, marked `Not synced`.
+something is waiting. Lists show such a workout at once, marked `Not synced`. A planned workout
+is the backend's, but one that is saved or deleted while the backend cannot be reached waits in
+the same store and goes out with the same sync; `usePlans` lays what waits over what the backend
+has.
 
 XP is the backend's. The app shows the levels it is sent (`src/progression`) and asks again a
 moment after it sent a finished workout or deleted one, because the payout follows the request
 through the outbox. What the backend noted about a workout comes the same way (`src/integrity`):
 the session's screen shows the sentences it is sent and decides nothing itself. The one check the
 phone does make is the catalog's bounds, when a set is logged. The level-up screen is the phone's own business: it remembers the highest level
-it has shown and comes up when the backend reports a higher one.
+it has shown and comes up when the backend reports a higher one. The other moments are remembered
+the same way: the tier of every badge the phone has shown (`src/quests/tier-moment.ts`), and
+which workouts finished on it still have an earned moment to play (`uncelebrated` in the store).
 
 The design system has three layers: tokens in `mobile/src/global.css`, base components from
 gluestack-ui in `mobile/src/ui`, and game components on top (level card, quest card, XP chip). Classes
 are Tailwind CSS 4, turned into styles by Uniwind. The app follows the device's light or dark setting.
 Icons are Lucide, drawn with `react-native-svg` and named by meaning. [design-system.md](design-system.md)
 maps the design system to the code. Admin screens are part of the app, gated by role: the review
-queue (`/admin/reviews`), a player's page (`/admin/player/[id]`) and how the service itself is
-doing (`/admin/operations`).
+queue (`/admin/reviews`), what was decided in it (`/admin/decided`), a player's page
+(`/admin/player/[id]`) and how the service itself is doing (`/admin/operations`).
 
 Moderation is the backend's too (`src/moderation`). A player reads the sanctions on their account
 and appeals under `Account standing`, which Profile only shows to somebody who has one. A banned

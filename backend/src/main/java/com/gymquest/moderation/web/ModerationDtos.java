@@ -2,6 +2,7 @@ package com.gymquest.moderation.web;
 
 import com.gymquest.moderation.ReviewKind;
 import com.gymquest.moderation.SanctionKind;
+import com.gymquest.moderation.review.ReviewStatus;
 import com.gymquest.moderation.review.Reviews;
 import com.gymquest.moderation.sanction.Sanction;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -53,6 +54,55 @@ final class ModerationDtos {
                     waiting.review().getSummary(),
                     waiting.review().getNotes(),
                     waiting.review().getVideoId());
+        }
+    }
+
+    @Schema(name = "DecidedReview", description = "A review somebody decided, to look back at.")
+    record DecidedReviewResponse(
+            @NotNull UUID id,
+            @Schema(description = "As in a waiting review.") @NotNull ReviewKind kind,
+            @NotNull UUID subjectId,
+            @Schema(description = "The player it was about.") @NotNull UUID userId,
+            @Schema(description = "The name the player goes by. Missing while they have not picked one.") String username,
+            @Schema(description = "What it was, in a sentence to show as it is.") @NotNull String summary,
+            @Schema(description = "What was known about it, each a sentence to show as it is.") @NotNull
+                    List<String> notes,
+            @Schema(
+                            description = "True when it was let through, false when it was turned down.",
+                            requiredMode = Schema.RequiredMode.REQUIRED)
+                    boolean approved,
+            @NotNull Instant openedAt,
+            @NotNull Instant decidedAt,
+            @Schema(description = "The name of who decided. Missing when they have none.") String decidedBy,
+            @Schema(description = "What the reviewer wrote down with it. Missing when they wrote nothing.")
+                    String note) {
+
+        static DecidedReviewResponse of(Reviews.Decided decided) {
+            return new DecidedReviewResponse(
+                    decided.review().getId(),
+                    decided.review().getKind(),
+                    decided.review().getSubjectId(),
+                    decided.review().getUserId(),
+                    decided.username(),
+                    decided.review().getSummary(),
+                    decided.review().getNotes(),
+                    decided.review().getStatus() == ReviewStatus.APPROVED,
+                    decided.review().getOpenedAt(),
+                    decided.review().getDecidedAt(),
+                    decided.reviewer(),
+                    decided.review().getDecisionNote());
+        }
+    }
+
+    @Schema(name = "DecidedReviewPage", description = "One stretch of the decided reviews, the latest decision first.")
+    record DecidedReviewPageResponse(
+            @NotNull List<DecidedReviewResponse> reviews,
+            @Schema(description = "What to pass as `before` for the stretch after this one. Missing at the end.")
+                    UUID next) {
+
+        static DecidedReviewPageResponse of(Reviews.History history) {
+            return new DecidedReviewPageResponse(
+                    history.reviews().stream().map(DecidedReviewResponse::of).toList(), history.next());
         }
     }
 

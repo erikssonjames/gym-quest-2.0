@@ -162,6 +162,29 @@ public class Graph {
         return players.findById(userId).map(SocialPlayer::isPrivateAccount).orElse(false);
     }
 
+    /** Whether a player's milestones post themselves to the feed. They do until the player says otherwise. */
+    @Transactional(readOnly = true)
+    public boolean postsMilestones(UUID userId) {
+        return players.findById(userId).map(SocialPlayer::postsMilestones).orElse(true);
+    }
+
+    /**
+     * Switches the posts a player's milestones make by themselves on or off. Off, nothing is
+     * posted for them from now on. What is on the feed already stays there, and what is reached
+     * while it is off is not posted afterwards when it is switched back on.
+     */
+    @Transactional
+    public void setPostsMilestones(UUID userId, boolean postsMilestones) {
+        locks.lock(userId);
+        Instant now = clock.instant();
+        SocialPlayer player =
+                players.findById(userId).orElseGet(() -> players.save(new SocialPlayer(userId, false, now)));
+        if (player.postsMilestones() != postsMilestones) {
+            player.setPostsMilestones(postsMilestones, now);
+            log.atInfo().addKeyValue("postsMilestones", postsMilestones).log("automatic posts switched");
+        }
+    }
+
     /**
      * Makes an account private or public. Whoever follows it keeps following. An account that
      * becomes public lets in everybody who was waiting: there is nothing left to ask for.

@@ -9,6 +9,7 @@ import com.gymquest.quests.RewardKind;
 import com.gymquest.records.LeaderboardEntered;
 import com.gymquest.records.RecordsBroken;
 import com.gymquest.social.config.SocialProperties;
+import com.gymquest.social.graph.Graph;
 import com.gymquest.training.FinishedWorkouts;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -30,8 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>Milestones post themselves: a rank or a round level, a reward that is earned once, personal
  * records, a place on a leaderboard. Each follows an event of the module that owns the thing, and
- * an event heard twice posts once, because there is one post per kind and subject. A workout is
- * the exception: it is only posted when its player shares it.
+ * an event heard twice posts once, because there is one post per kind and subject. A player can
+ * switch that off, and then nothing is posted for them. A workout is the exception: it is only
+ * posted when its player shares it, and the switch does not touch it.
  *
  * <p>When a thing stops holding, nothing is done to its posts. The thing is written down as
  * {@link Withheld}, and the feed leaves out what rests on it when it is read.
@@ -44,6 +46,7 @@ public class Posting {
     private final PostRepository posts;
     private final WithheldRepository withheld;
     private final FinishedWorkouts workouts;
+    private final Graph graph;
     private final SocialProperties properties;
     private final IdLocks locks;
     private final Clock clock;
@@ -52,12 +55,14 @@ public class Posting {
             PostRepository posts,
             WithheldRepository withheld,
             FinishedWorkouts workouts,
+            Graph graph,
             SocialProperties properties,
             IdLocks locks,
             Clock clock) {
         this.posts = posts;
         this.withheld = withheld;
         this.workouts = workouts;
+        this.graph = graph;
         this.properties = properties;
         this.locks = locks;
         this.clock = clock;
@@ -212,6 +217,10 @@ public class Posting {
             Instant occurredAt,
             String headline,
             Post.Details details) {
+        if (!graph.postsMilestones(userId)) {
+            // The player switched these off. What is reached meanwhile is not posted later either.
+            return;
+        }
         locks.lock(subjectId);
         if (posts.findByKindAndSubjectId(kind, subjectId).isPresent()) {
             return;

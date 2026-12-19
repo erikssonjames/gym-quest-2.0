@@ -173,7 +173,11 @@ final class QuestDtos {
             @Schema(description = "What it counts, as it stands now.", requiredMode = RequiredMode.REQUIRED)
                     long progress,
             @Schema(description = "What the next tier takes. Missing when the player holds the last one.") Long target,
-            @Schema(description = "What the next tier pays. Missing when the player holds the last one.") Long xp) {
+            @Schema(description = "What the next tier pays. Missing when the player holds the last one.") Long xp,
+            @Schema(
+                            description = "What the tier the player holds paid when it was reached, for the app to "
+                                    + "say so the first time it shows the tier. Missing before the first tier.")
+                    Long tierXp) {
 
         static BadgeResponse of(Badges.Standing standing) {
             return new BadgeResponse(
@@ -185,7 +189,12 @@ final class QuestDtos {
                     standing.badge().getTiers().size(),
                     standing.progress(),
                     standing.next().map(next -> (long) next.target()).orElse(null),
-                    standing.next().map(next -> (long) next.xp()).orElse(null));
+                    standing.next().map(next -> (long) next.xp()).orElse(null),
+                    standing.badge().getTiers().stream()
+                            .filter(held -> held.tier() == standing.tier())
+                            .findFirst()
+                            .map(held -> (long) held.xp())
+                            .orElse(null));
         }
     }
 }

@@ -142,7 +142,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A workout belongs to the phone until it is finished: screens change it through
   `mobile/src/training/store.ts`, never with a request of their own, and `sync.ts` sends it as a whole
   (`docs/decisions/0014`). A finished workout is final on the backend: it can be deleted, not
-  changed.
+  changed. A plan that cannot be saved because the backend cannot be reached waits in the same
+  store; screens read plans through `usePlans`, which lays what waits over what the backend has.
+- A moment plays once. What the phone has shown is the phone's to remember, per user: the level
+  (`progression/level-up.tsx`), the tier of every badge (`quests/tier-moment.ts`), and the
+  workouts whose earned moment is still owed (`uncelebrated` in the training store).
 - The game's art (rank emblems, badge emblems, GymQuest's own icons) is data in
   `mobile/src/ui/art`, drawn by the app and never an image file. It imports neither React nor
   React Native, so `pnpm art` can run it. A rank or a badge is found by the `id` the backend
@@ -218,6 +222,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   (`TransactionTemplate`), or the outbox never hands it to the listeners.
 - Push needs an EAS project id in `app.json` and credentials; without them the app registers no
   phone and the backend's `PUSH_ENABLED` stays off. Neither exists yet.
+- `expo-dev-client` is installed, so `pnpm start` expects a development build on a phone;
+  `pnpm start --go` is Expo Go. The browser (`pnpm web`) is the same either way.
+- The day's limit on workout XP is quickly reached when players are prepared by script. A
+  workout past it pays nothing, and so gets no earned moment: use another player, or wait for
+  the UTC day to end.
 - The privacy policy and the terms are pages the backend serves (`/legal/**`, public). A number
   on them that is a setting (the grace period, how long a video is kept) is compared with the
   setting by `LegalPagesTests`: change both. A new `LegalDocuments.TERMS_VERSION` makes every

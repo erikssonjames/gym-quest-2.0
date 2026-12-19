@@ -14,5 +14,7 @@ public enum Target {
     /** A session of the player's, named by the notification. */
     SESSION,
     /** The player's account standing. */
-    STANDING
+    STANDING,
+    /** Nowhere: the sentence is all there is, because the thing it is about is gone. */
+    NONE
 }

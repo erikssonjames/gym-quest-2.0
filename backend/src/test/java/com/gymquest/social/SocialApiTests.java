@@ -422,7 +422,7 @@ class SocialApiTests {
         String answer = Ids.newId().toString();
         api.put("/api/v1/feed/posts/" + post + "/comments/" + answer, Map.of("text", "Thanks!"), ada.accessToken());
 
-        JsonNode comments = api.get("/api/v1/feed/posts/" + post + "/comments", ben.accessToken()).body();
+        JsonNode comments = comments(ben, post);
         assertThat(comments).extracting(one -> one.get("text").asString()).containsExactly("Well earned.", "Thanks!");
         // Ben can remove his own. Ada, whose post it is, can remove either.
         assertThat(comments.get(0).get("removable").asBoolean()).isTrue();
@@ -433,7 +433,7 @@ class SocialApiTests {
                 .isEqualTo("comment_not_found");
         assertThat(api.delete("/api/v1/feed/posts/" + post + "/comments/" + comment, ada.accessToken()).status())
                 .isEqualTo(204);
-        assertThat(api.get("/api/v1/feed/posts/" + post + "/comments", ben.accessToken()).body())
+        assertThat(comments(ben, post))
                 .extracting(one -> one.get("text").asString())
                 .containsExactly("Thanks!");
 
@@ -467,8 +467,7 @@ class SocialApiTests {
         api.put("/api/v1/feed/posts/" + post + "/comments/" + comment, Map.of("text", "Nice."), ben.accessToken());
         SignedIn cleo = api.register(newEmail());
         follow(cleo, ada);
-        assertThat(api.get("/api/v1/feed/posts/" + post + "/comments", cleo.accessToken()).body())
-                .hasSize(1);
+        assertThat(comments(cleo, post)).hasSize(1);
 
         assertThat(api.put("/api/v1/players/" + ada.userId() + "/block", null, ada.accessToken()).code())
                 .isEqualTo("cannot_block_self");
@@ -496,10 +495,8 @@ class SocialApiTests {
         assertThat(names(api.get("/api/v1/players/" + ada.userId() + "/followers", ada.accessToken())))
                 .doesNotContain(benName);
         // Ben's comment is hidden from Ada, and still there for everybody else.
-        assertThat(api.get("/api/v1/feed/posts/" + post + "/comments", ada.accessToken()).body())
-                .isEmpty();
-        assertThat(api.get("/api/v1/feed/posts/" + post + "/comments", cleo.accessToken()).body())
-                .hasSize(1);
+        assertThat(comments(ada, post)).isEmpty();
+        assertThat(comments(cleo, post)).hasSize(1);
 
         // Ending the block does not bring the follows back.
         assertThat(api.delete("/api/v1/players/" + ben.userId() + "/block", ada.accessToken()).status())
@@ -554,9 +551,23 @@ class SocialApiTests {
 
         // Upheld, the comment is gone.
         decide(reviewer, review, true);
-        await(() -> api.get("/api/v1/feed/posts/" + post + "/comments", ada.accessToken()).body().isEmpty());
+        await(() -> comments(ada, post).isEmpty());
         assertThat(jdbc.queryForObject("select status from social_report where id = ?::uuid", String.class, report))
                 .isEqualTo("UPHELD");
+        // Ada hears that her report was agreed with, once, though she sent it under two ids.
+        await(() -> !told(ada, "report").isEmpty());
+        assertThat(told(ada, "report"))
+                .extracting(one -> one.get("text").asString())
+                .containsExactly("A reviewer agreed with your report of a comment. It was removed.");
+        assertThat(told(ada, "report").getFirst().get("target").asString()).isEqualTo("NONE");
+        // Ben hears that his comment is gone, with what it said, and is led to the post it was under.
+        await(() -> !told(ben, "removed your comment").isEmpty());
+        JsonNode removed = told(ben, "removed your comment").getFirst();
+        assertThat(removed.get("text").asString())
+                .isEqualTo("A reviewer removed your comment \"Buy followers at example.com\" after it was reported.");
+        assertThat(removed.get("kind").asString()).isEqualTo("REVIEW");
+        assertThat(removed.get("target").asString()).isEqualTo("POST");
+        assertThat(removed.get("targetId").asString()).isEqualTo(post);
 
         // Ben reports the post. Dismissed, it stays.
         String second = Ids.newId().toString();
@@ -573,6 +584,12 @@ class SocialApiTests {
                 .equals(jdbc.queryForObject("select status from social_report where id = ?::uuid", String.class, second)));
         assertThat(api.get("/api/v1/feed/posts/" + post, ben.accessToken()).status())
                 .isEqualTo(200);
+        // Ben hears that too. Ada, whose post stays, hears nothing of it.
+        await(() -> !told(ben, "your report").isEmpty());
+        assertThat(told(ben, "your report"))
+                .extracting(one -> one.get("text").asString())
+                .containsExactly("A reviewer looked at your report of a post and left things as they are.");
+        assertThat(told(ada, "your post")).isEmpty();
 
         // A player is reported with a review of their own each time; upholding it removes nothing.
         String third = Ids.newId().toString();
@@ -589,6 +606,27 @@ class SocialApiTests {
                 .equals(jdbc.queryForObject("select status from social_report where id = ?::uuid", String.class, third)));
         assertThat(api.get("/api/v1/players/" + ben.userId(), ada.accessToken()).status())
                 .isEqualTo(200);
+        await(() -> told(ada, "report").size() == 2);
+        assertThat(told(ada, "report"))
+                .extracting(one -> one.get("text").asString())
+                .contains("A reviewer agreed with your report of a player.");
+
+        // A post that is taken off the feed over a report tells its owner, with what it said.
+        String marble = post(ada, "Marble, tier 1");
+        api.put(
+                "/api/v1/social/reports/" + Ids.newId(),
+                Map.of("subject", "POST", "subjectId", marble, "reason", "INAPPROPRIATE"),
+                ben.accessToken());
+        await(() -> review(reviewer, marble) != null);
+        decide(reviewer, review(reviewer, marble), true);
+        await(() -> !told(ada, "your post").isEmpty());
+        JsonNode taken = told(ada, "your post").getFirst();
+        assertThat(taken.get("text").asString())
+                .isEqualTo("A reviewer took your post \"Earned the badge Marble, tier 1\" off the feed after it was reported.");
+        assertThat(taken.get("target").asString()).isEqualTo("NONE");
+        assertThat(taken.has("targetId")).isFalse();
+        assertThat(api.get("/api/v1/feed/posts/" + marble, ben.accessToken()).code())
+                .isEqualTo("post_not_found");
 
         // A report of a post its owner takes off leaves the queue undecided.
         String other = post(ada, "Granite, tier 2");
@@ -602,6 +640,98 @@ class SocialApiTests {
         await(() -> review(reviewer, other) == null);
         assertThat(jdbc.queryForObject("select status from social_report where id = ?::uuid", String.class, fourth))
                 .isEqualTo("CLOSED");
+        // Nobody decided anything, so nobody is told anything: Ben has his two answers and no third.
+        assertThat(told(ben, "your report")).hasSize(2);
+    }
+
+    @Test
+    void theCommentsOfAPostAreReadAStretchAtATime() {
+        follow(ben, ada);
+        String post = post(ada, "Granite, tier 1");
+        // 53 comments, more than one player may write in an hour.
+        List<String> written = new ArrayList<>();
+        for (int i = 0; i < 53; i++) {
+            SignedIn writer = i % 2 == 0 ? ada : ben;
+            String text = "Comment " + i;
+            assertThat(api.put(
+                                    "/api/v1/feed/posts/" + post + "/comments/" + Ids.newId(),
+                                    Map.of("text", text),
+                                    writer.accessToken())
+                            .status())
+                    .isEqualTo(200);
+            written.add(text);
+        }
+
+        // The latest fifty, the oldest of them first, and where to go on from.
+        Reply latest = api.get("/api/v1/feed/posts/" + post + "/comments", ben.accessToken());
+        assertThat(latest.status()).isEqualTo(200);
+        assertThat(latest.body().get("comments"))
+                .extracting(one -> one.get("text").asString())
+                .containsExactlyElementsOf(written.subList(3, 53));
+        String earlier = latest.text("earlier");
+        assertThat(earlier).isEqualTo(latest.body().get("comments").get(0).get("id").asString());
+
+        // The three before them, and that is the beginning.
+        Reply first = api.get("/api/v1/feed/posts/" + post + "/comments?before=" + earlier, ben.accessToken());
+        assertThat(first.body().get("comments"))
+                .extracting(one -> one.get("text").asString())
+                .containsExactlyElementsOf(written.subList(0, 3));
+        assertThat(first.body().has("earlier")).isFalse();
+        assertThat(api.get("/api/v1/feed/posts/" + post, ben.accessToken()).body().get("comments").asInt())
+                .isEqualTo(53);
+
+        // A comment that was removed meanwhile still says where the reader was.
+        assertThat(api.delete("/api/v1/feed/posts/" + post + "/comments/" + earlier, ada.accessToken()).status())
+                .isEqualTo(204);
+        assertThat(api.get("/api/v1/feed/posts/" + post + "/comments?before=" + earlier, ben.accessToken())
+                        .body()
+                        .get("comments"))
+                .hasSize(3);
+        // A comment of another post does not.
+        String other = post(ada, "Granite, tier 2");
+        String elsewhere = Ids.newId().toString();
+        api.put("/api/v1/feed/posts/" + other + "/comments/" + elsewhere, Map.of("text", "Hello"), ben.accessToken());
+        assertThat(api.get("/api/v1/feed/posts/" + post + "/comments?before=" + elsewhere, ben.accessToken())
+                        .code())
+                .isEqualTo("comment_not_found");
+    }
+
+    @Test
+    void aPlayerCanSwitchOffThePostsTheirMilestonesMake() {
+        follow(ben, ada);
+        Reply settings = api.get("/api/v1/social/settings", ada.accessToken());
+        assertThat(settings.body().get("postsMilestones").asBoolean()).isTrue();
+        String before = post(ada, "Granite, tier 1");
+
+        // Off: nothing posts itself from now on. What was on the feed stays.
+        Reply off = api.put(
+                "/api/v1/social/settings", Map.of("privateAccount", false, "postsMilestones", false), ada.accessToken());
+        assertThat(off.status()).isEqualTo(200);
+        assertThat(off.body().get("postsMilestones").asBoolean()).isFalse();
+        assertThat(off.body().get("privateAccount").asBoolean()).isFalse();
+        UUID user = UUID.fromString(ada.userId());
+        UUID missed = Ids.newId();
+        posting.rewardEarned(new RewardEarned(missed, RewardKind.BADGE, user, "Granite, tier 2", 100, null, Instant.now(), true));
+        posting.levelReached(new LevelReached(user, 19, 20, 14000, "iron", "Iron", true));
+        assertThat(feed(ben).get("posts")).extracting(post -> post.get("id").asString()).containsExactly(before);
+
+        // A session is shared by hand, and still can be.
+        String session = finish(ada, minutesAgo(5), "Leg day", sets("back-squat", 3, 5, 100));
+        assertThat(api.put("/api/v1/feed/workouts/" + session, null, ada.accessToken()).status())
+                .isEqualTo(200);
+        assertThat(posts(ben, "WORKOUT")).hasSize(1);
+
+        // A request that leaves the switch out leaves it as it is.
+        Reply untouched = api.put("/api/v1/social/settings", Map.of("privateAccount", false), ada.accessToken());
+        assertThat(untouched.body().get("postsMilestones").asBoolean()).isFalse();
+
+        // On again: what is reached now is posted, what was reached meanwhile is not posted afterwards.
+        api.put("/api/v1/social/settings", Map.of("privateAccount", false, "postsMilestones", true), ada.accessToken());
+        posting.rewardEarned(new RewardEarned(missed, RewardKind.BADGE, user, "Granite, tier 2", 100, null, Instant.now(), true));
+        posting.rewardEarned(new RewardEarned(Ids.newId(), RewardKind.BADGE, user, "Granite, tier 3", 100, null, Instant.now(), true));
+        assertThat(posts(ben, "REWARD"))
+                .extracting(post -> post.get("headline").asString())
+                .contains("Earned the badge Granite, tier 3", "Earned the badge Granite, tier 1");
     }
 
     @Test
@@ -731,6 +861,26 @@ class SocialApiTests {
         posting.rewardEarned(new RewardEarned(
                 reward, RewardKind.BADGE, UUID.fromString(user.userId()), badge, 100, null, Instant.now(), true));
         return jdbc.queryForObject("select id from feed_post where subject_id = ?", String.class, reward);
+    }
+
+    /** The latest comments under a post as a reader sees them, the oldest first. */
+    private JsonNode comments(SignedIn reader, String postId) {
+        Reply comments = api.get("/api/v1/feed/posts/" + postId + "/comments", reader.accessToken());
+        assertThat(comments.status()).isEqualTo(200);
+        return comments.body().get("comments");
+    }
+
+    /** What a player was told that has these words in it. */
+    private List<JsonNode> told(SignedIn user, String words) {
+        Reply list = api.get("/api/v1/notifications", user.accessToken());
+        assertThat(list.status()).isEqualTo(200);
+        List<JsonNode> told = new ArrayList<>();
+        for (JsonNode one : list.body().get("notifications")) {
+            if (one.get("text").asString().contains(words)) {
+                told.add(one);
+            }
+        }
+        return told;
     }
 
     private JsonNode page(SignedIn reader, SignedIn player) {

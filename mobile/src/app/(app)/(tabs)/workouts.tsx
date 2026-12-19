@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { formatCount } from '@/lib/format';
+import { Badge, BadgeIcon, BadgeText } from '@/ui/badge';
 import { usePlans } from '@/training/api';
 import { beginPlanDraft } from '@/training/plan-draft';
 import { iconFor, IconTile } from '@/ui/app-icon';
@@ -15,7 +16,10 @@ import { Screen, ScreenHeader } from '@/ui/screen';
 import { EmptyState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
-/** Workouts: the plans the player has saved, and the way to make another. */
+/**
+ * Workouts: the plans the player has saved, and the way to make another. A plan that was saved
+ * without a connection is listed at once, marked as not synced until the backend has it.
+ */
 export default function WorkoutsScreen() {
   const plans = usePlans();
 
@@ -57,6 +61,14 @@ export default function WorkoutsScreen() {
                 leading={<IconTile name="workouts" tone="primary" />}
                 title={plan.name}
                 subtitle={formatCount(plan.exercises.length, 'exercise')}
+                trailing={
+                  plan.waiting ? (
+                    <Badge variant="neutral">
+                      <BadgeIcon as={iconFor('notSynced')} />
+                      <BadgeText>{plan.problem ? 'Not saved' : 'Not synced'}</BadgeText>
+                    </Badge>
+                  ) : undefined
+                }
               />
             </Fragment>
           ))}
