@@ -2896,6 +2896,32 @@
         "tags" : [ "training" ]
       }
     },
+    "/api/v1/workouts/last-sets" : {
+      "get" : {
+        "description" : "All exercises at once, so that the app can keep the answer and fill in the next session without a connection. Only finished workouts count.",
+        "operationId" : "listLastSets",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LastSets"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Every exercise the player has done, with the sets of the last time",
+        "tags" : [ "training" ]
+      }
+    },
     "/api/v1/workouts/{workoutId}" : {
       "delete" : {
         "description" : "Throws away a workout that is being logged, or deletes a finished one from the history. The XP a finished workout paid is taken back, which can lower a level. Succeeds when the workout is already gone.",
@@ -3433,6 +3459,23 @@
         },
         "required" : [ "division" ]
       },
+      "DoneSet" : {
+        "type" : "object",
+        "description" : "What one set was, without when it was done.",
+        "properties" : {
+          "durationSeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        }
+      },
       "Exercise" : {
         "type" : "object",
         "properties" : {
@@ -3631,6 +3674,24 @@
           }
         },
         "required" : [ "expectedEverySeconds", "lastDurationMs", "lastStartedAt", "name", "state" ]
+      },
+      "LastSets" : {
+        "type" : "object",
+        "description" : "One exercise as the player did it the last time.",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sets" : {
+            "type" : "array",
+            "description" : "In the order they were done.",
+            "items" : {
+              "$ref" : "#/components/schemas/DoneSet"
+            }
+          }
+        },
+        "required" : [ "exerciseId", "sets" ]
       },
       "Leaderboard" : {
         "type" : "object",

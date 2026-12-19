@@ -1,31 +1,18 @@
-import { useForm } from '@tanstack/react-form';
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { formatCount, formatTime, joinMeta } from '@/lib/format';
-import { useExerciseLookup } from '@/training/api';
-import { kindOf } from '@/training/labels';
+import { formatClock, formatCount } from '@/lib/format';
+import { useExerciseLookup, useLastSets } from '@/training/api';
+import { ExerciseCard } from '@/training/exercise-card';
 import {
   discardWorkout,
   finishWorkout,
-  logSet,
   removeExercise,
-  removeSet,
+  removeLastRow,
   useTraining,
 } from '@/training/store';
-import {
-  describeSet,
-  describeTarget,
-  readSetValues,
-  setsOf,
-  validateReps,
-  validateSeconds,
-  validateWeight,
-  type Exercise,
-  type SessionExercise,
-  type WorkoutSet,
-} from '@/training/workout';
+import { rowsLeft, setsOf, tickedAtOnce, type LocalWorkout } from '@/training/workout';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -34,26 +21,32 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
 } from '@/ui/alert-dialog';
-import { iconFor, IconTile } from '@/ui/app-icon';
+import { iconFor } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
-import { Loading, Screen, ScreenHeader } from '@/ui/screen';
-import { SetRow } from '@/ui/set-row';
+import { ProgressBar } from '@/ui/progress-bar';
+import { Loading, Screen } from '@/ui/screen';
 import { EmptyState } from '@/ui/states';
 import { Text } from '@/ui/text';
-import { TextField } from '@/ui/text-field';
 
-/** What the dialog at the foot of the screen is asking about, if anything. */
-type Asking = { about: 'set'; setId: string; text: string } | { about: 'discard' } | null;
+/** What the dialog is asking about, if anything. `more` is the choice of what to take off an exercise. */
+type Asking =
+  | { about: 'more' | 'set' | 'exercise'; exerciseId: string }
+  | { about: 'finish' | 'discard' }
+  | null;
 
 /**
- * The workout being logged, set by set. Everything here works on the phone's own copy, so it does
- * not matter whether there is a connection; the backend is brought up to date in the background.
+ * The workout being logged: a row for every set, to tick when it is done. Everything here works on
+ * the phone's own copy, so it does not matter whether there is a connection; the backend is
+ * brought up to date in the background, and only ever hears of the sets that are ticked.
  */
 export default function SessionScreen() {
   const training = useTraining();
   const exercise = useExerciseLookup();
+  const lastSets = useLastSets();
   const [asking, setAsking] = useState<Asking>(null);
+  const [unfolded, setUnfolded] = useState<string[]>([]);
+  const [advised, setAdvised] = useState(false);
   // Finishing or discarding empties the store a moment before the next screen is up.
   const [leaving, setLeaving] = useState(false);
 
@@ -78,17 +71,39 @@ export default function SessionScreen() {
     router.replace('/');
   };
 
-  return (
-    <Screen>
-      <ScreenHeader
-        title={workout.name ?? 'Freestyle session'}
-        subtitle={joinMeta(
-          `Started ${formatTime(workout.startedAt)}`,
-          formatCount(workout.sets.length, 'set')
-        )}
-        backTo="/"
-      />
+  const left = rowsLeft(workout);
+  const isDone = (exerciseId: string, rows: number) =>
+    rows > 0 && setsOf(workout, exerciseId).length === rows;
+  // The exercise of the latest set is the one the player is at, until it has nothing left to do.
+  const at = workout.sets.at(-1)?.exerciseId;
+  const open = workout.exercises.filter((entry) => !isDone(entry.exerciseId, entry.rows.length));
+  const next = open.find((entry) => entry.exerciseId === at) ?? open.find((entry) => entry.rows.length > 0);
 
+  return (
+    <Screen
+      bar={
+        <SessionBar
+          workout={workout}
+          left={left}
+          onFinish={() => (left > 0 ? setAsking({ about: 'finish' }) : finish())}
+        />
+      }
+      footer={
+        !advised &&
+        tickedAtOnce(workout.sets) && (
+          <Card size="sm" className="flex-row items-center" role="status">
+            <View className="flex-1">
+              <Text variant="strong">Tick each set as you do it</Text>
+              <Text variant="muted">
+                Sets ticked all at once count as typed in afterwards, and earn less XP.
+              </Text>
+            </View>
+            <Button variant="ghost" size="sm" onPress={() => setAdvised(true)}>
+              <ButtonText className="text-primary">Got it</ButtonText>
+            </Button>
+          </Card>
+        )
+      }>
       {workout.exercises.length === 0 && (
         <Card size="flush">
           <EmptyState
@@ -102,203 +117,224 @@ export default function SessionScreen() {
       {workout.exercises.map((entry) => (
         <ExerciseCard
           key={entry.exerciseId}
+          workout={workout}
           entry={entry}
           exercise={exercise(entry.exerciseId)}
-          sets={setsOf(workout, entry.exerciseId)}
-          onRemoveSet={(set, text) => setAsking({ about: 'set', setId: set.id, text })}
+          last={lastSets(entry.exerciseId)}
+          isNext={entry === next}
+          folded={
+            isDone(entry.exerciseId, entry.rows.length) &&
+            entry.exerciseId !== at &&
+            !unfolded.includes(entry.exerciseId)
+          }
+          onUnfold={() => setUnfolded([...unfolded, entry.exerciseId])}
+          onMore={() => setAsking({ about: 'more', exerciseId: entry.exerciseId })}
         />
       ))}
 
-      <View className="gap-2">
-        <Button variant="secondary" onPress={() => router.push('/exercises?for=session')}>
-          <ButtonIcon as={iconFor('add')} />
-          <ButtonText>Add exercise</ButtonText>
-        </Button>
-        <Button isDisabled={workout.sets.length === 0} onPress={finish}>
-          <ButtonIcon as={iconFor('done')} />
-          <ButtonText>Finish workout</ButtonText>
-        </Button>
-        <Button variant="ghost" onPress={() => setAsking({ about: 'discard' })}>
-          <ButtonIcon as={iconFor('delete')} className="text-destructive" />
-          <ButtonText className="text-destructive">Discard workout</ButtonText>
-        </Button>
-      </View>
+      <Button
+        variant="secondary"
+        className="h-11"
+        onPress={() => router.push('/exercises?for=session')}>
+        <ButtonIcon as={iconFor('add')} />
+        <ButtonText>Add exercise</ButtonText>
+      </Button>
+      <Button variant="ghost" className="h-11" onPress={() => setAsking({ about: 'discard' })}>
+        <ButtonIcon as={iconFor('delete')} className="text-destructive" />
+        <ButtonText className="text-destructive">Discard workout</ButtonText>
+      </Button>
 
-      <AlertDialog isOpen={asking !== null} onClose={() => setAsking(null)} size="md">
-        <AlertDialogBackdrop />
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <Text variant="heading">
-              {asking?.about === 'set' ? 'Remove this set?' : 'Discard this workout?'}
-            </Text>
-          </AlertDialogHeader>
-          <AlertDialogBody>
-            <Text className="text-muted-foreground">
-              {asking?.about === 'set'
-                ? asking.text
-                : 'The sets you logged are deleted. This cannot be undone.'}
-            </Text>
-          </AlertDialogBody>
-          <AlertDialogFooter>
-            <Button variant="secondary" className="flex-1" onPress={() => setAsking(null)}>
-              <ButtonText>{asking?.about === 'set' ? 'Keep it' : 'Keep logging'}</ButtonText>
-            </Button>
-            <Button
-              variant="destructive"
-              className="flex-1"
-              onPress={() => {
-                if (asking?.about === 'set') {
-                  removeSet(asking.setId);
-                  setAsking(null);
-                } else {
-                  discard();
-                }
-              }}>
-              <ButtonText>{asking?.about === 'set' ? 'Remove' : 'Discard'}</ButtonText>
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Question
+        asking={asking}
+        setAsking={setAsking}
+        workout={workout}
+        nameOf={(exerciseId) => exercise(exerciseId)?.name ?? 'this exercise'}
+        onFinish={finish}
+        onDiscard={discard}
+      />
     </Screen>
   );
 }
 
-type ExerciseCardProps = {
-  entry: SessionExercise;
-  /** Undefined when the catalog is not on this phone yet. */
-  exercise: Exercise | undefined;
-  sets: WorkoutSet[];
-  onRemoveSet: (set: WorkoutSet, text: string) => void;
+type SessionBarProps = {
+  workout: LocalWorkout;
+  /** Sets that are not ticked. */
+  left: number;
+  onFinish: () => void;
 };
 
-/** One exercise of the session: its target, the sets logged so far, and the fields for the next one. */
-function ExerciseCard({ entry, exercise, sets, onRemoveSet }: ExerciseCardProps) {
-  const name = exercise?.name ?? 'Exercise';
+/**
+ * What stays in sight: how long it has been, how far along it is, and the way out. Finishing only
+ * becomes the main action when there is nothing left to tick.
+ */
+function SessionBar({ workout, left, onFinish }: SessionBarProps) {
+  const done = workout.sets.length;
+  const total = done + left;
   return (
-    <Card>
-      <View className="flex-row items-center gap-3">
-        <IconTile name={kindOf(exercise).icon} tone="primary" />
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text variant="strong" numberOfLines={1}>
-            {name}
+    <>
+      <View className="w-full max-w-[560px] flex-row items-center gap-1 self-center py-1 pl-1 pr-3">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-11 w-11"
+          aria-label="Back"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+          <ButtonIcon as={iconFor('back')} className="h-6 w-6" />
+        </Button>
+        <View className="min-w-0 flex-1">
+          <Text variant="heading" role="heading" aria-level={1} numberOfLines={1}>
+            {workout.name ?? 'Freestyle session'}
           </Text>
-          <Text variant="muted">{describeTarget(entry) ?? kindOf(exercise).label}</Text>
+          <Text variant="muted" className="tabular-nums">
+            <Elapsed since={workout.startedAt} />
+            {total > 0 && ` · ${done} of ${formatCount(total, 'set')}`}
+          </Text>
         </View>
-        {sets.length === 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Remove ${name}`}
-            onPress={() => removeExercise(entry.exerciseId)}>
-            <ButtonIcon as={iconFor('remove')} />
-          </Button>
-        )}
+        <Button
+          size="sm"
+          className="h-11"
+          variant={left === 0 ? 'default' : 'secondary'}
+          aria-label="Finish workout"
+          isDisabled={done === 0}
+          onPress={onFinish}>
+          <ButtonText>Finish</ButtonText>
+        </Button>
       </View>
-
-      {sets.length > 0 && (
-        <View>
-          {sets.map((set, index) => {
-            const text = describeSet(set, exercise?.kind);
-            return (
-              <SetRow
-                key={set.id}
-                number={index + 1}
-                text={text}
-                trailing={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Remove set ${index + 1}`}
-                    onPress={() => onRemoveSet(set, `Set ${index + 1} of ${name}: ${text}`)}>
-                    <ButtonIcon as={iconFor('remove')} />
-                  </Button>
-                }
-              />
-            );
-          })}
-        </View>
-      )}
-
-      {exercise ? (
-        <NextSet entry={entry} exercise={exercise} last={sets.at(-1)} />
-      ) : (
-        <Text variant="muted">Connect once to load the exercise list, then log this one.</Text>
-      )}
-    </Card>
+      <ProgressBar
+        value={total === 0 ? 0 : done / total}
+        size="sm"
+        className="rounded-none"
+        label="Sets done"
+      />
+    </>
   );
 }
 
-/**
- * The fields for the next set. They start from the set before, or from the plan's target, and keep
- * what was typed after logging, because the next set is usually the same again. A set beyond what
- * the exercise allows is not logged: the backend would refuse the whole workout for it.
- */
-function NextSet(props: { entry: SessionExercise; exercise: Exercise; last?: WorkoutSet }) {
-  const { entry, exercise, last } = props;
-  const { kind } = exercise;
-  const form = useForm({
-    defaultValues: {
-      weight: last?.weightKg !== undefined ? String(last.weightKg) : '',
-      reps: String(last?.reps ?? entry.targetReps ?? ''),
-      seconds: String(last?.durationSeconds ?? entry.targetSeconds ?? ''),
-    },
-    onSubmit: ({ value }) => logSet(exercise.id, readSetValues(kind, value)),
-  });
+/** The time since the workout started, running. On its own, so that only this is drawn every second. */
+function Elapsed({ since }: { since: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return formatClock((now - new Date(since).getTime()) / 1000);
+}
 
-  const weight = (
-    <View className="flex-1">
-      <form.Field
-        name="weight"
-        validators={{
-          onSubmit: ({ value }) => validateWeight(value, kind === 'WEIGHTS', exercise),
-        }}>
-        {(field) => (
-          <TextField
-            field={field}
-            label={kind === 'WEIGHTS' ? 'Weight (kg)' : 'Added (kg)'}
-            inputMode="decimal"
-            selectTextOnFocus
-          />
-        )}
-      </form.Field>
-    </View>
-  );
-  const amount = (
-    <View className="flex-1">
-      {kind === 'HOLD' ? (
-        <form.Field
-          name="seconds"
-          validators={{ onSubmit: ({ value }) => validateSeconds(value, exercise) }}>
-          {(field) => (
-            <TextField field={field} label="Seconds" inputMode="numeric" selectTextOnFocus />
-          )}
-        </form.Field>
-      ) : (
-        <form.Field
-          name="reps"
-          validators={{ onSubmit: ({ value }) => validateReps(value, exercise) }}>
-          {(field) => (
-            <TextField field={field} label="Reps" inputMode="numeric" selectTextOnFocus />
-          )}
-        </form.Field>
-      )}
-    </View>
-  );
+type QuestionProps = {
+  asking: Asking;
+  setAsking: (asking: Asking) => void;
+  workout: LocalWorkout;
+  nameOf: (exerciseId: string) => string;
+  onFinish: () => void;
+  onDiscard: () => void;
+};
+
+/** The one dialog of the screen. Whatever takes logged sets away is asked about first. */
+function Question({ asking, setAsking, workout, nameOf, onFinish, onDiscard }: QuestionProps) {
+  const close = () => setAsking(null);
+  const exerciseId = asking && 'exerciseId' in asking ? asking.exerciseId : undefined;
+  const rows = workout.exercises.find((entry) => entry.exerciseId === exerciseId)?.rows ?? [];
+  const sets = exerciseId ? setsOf(workout, exerciseId) : [];
+  const name = exerciseId ? nameOf(exerciseId) : '';
+
+  const dropSet = () => {
+    if (exerciseId) {
+      removeLastRow(exerciseId);
+    }
+    close();
+  };
+  const dropExercise = () => {
+    if (exerciseId) {
+      removeExercise(exerciseId);
+    }
+    close();
+  };
+
+  const left = formatCount(rowsLeft(workout), 'set');
+  const question = {
+    set: {
+      title: 'Remove the last set?',
+      text: `Set ${rows.length} of ${name} is logged. Removing it deletes it.`,
+      keep: 'Keep it',
+      go: 'Remove',
+      act: dropSet,
+    },
+    exercise: {
+      title: `Remove ${name}?`,
+      text: `This also deletes the ${formatCount(sets.length, 'set')} you logged of it.`,
+      keep: 'Keep it',
+      go: 'Remove',
+      act: dropExercise,
+    },
+    discard: {
+      title: 'Discard this workout?',
+      text: 'The sets you logged are deleted. This cannot be undone.',
+      keep: 'Go back',
+      go: 'Discard',
+      act: onDiscard,
+    },
+    finish: {
+      title: `${left} not ticked`,
+      text: 'Only the sets you ticked are saved. The others are left out of this workout.',
+      keep: 'Go back',
+      go: 'Finish',
+      act: onFinish,
+    },
+  };
+  const asked = asking && asking.about !== 'more' ? question[asking.about] : undefined;
 
   return (
-    <>
-      <View className="flex-row gap-3">
-        {/* What the exercise is about comes first: the weight on the bar, else the reps or the time. */}
-        {kind === 'WEIGHTS' ? weight : amount}
-        {kind === 'WEIGHTS' ? amount : weight}
-      </View>
-      <Button
-        variant="secondary"
-        aria-label={`Log set of ${exercise.name}`}
-        onPress={() => form.handleSubmit()}>
-        <ButtonIcon as={iconFor('add')} />
-        <ButtonText>Log set</ButtonText>
-      </Button>
-    </>
+    <AlertDialog isOpen={asking !== null} onClose={close} size="md">
+      <AlertDialogBackdrop />
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <Text variant="heading">{asked?.title ?? name}</Text>
+        </AlertDialogHeader>
+        {asked ? (
+          <>
+            <AlertDialogBody>
+              <Text className="text-muted-foreground">{asked.text}</Text>
+            </AlertDialogBody>
+            <AlertDialogFooter>
+              <Button variant="secondary" className="flex-1" onPress={close}>
+                <ButtonText>{asked.keep}</ButtonText>
+              </Button>
+              <Button
+                variant={asking?.about === 'finish' ? 'default' : 'destructive'}
+                className="flex-1"
+                onPress={asked.act}>
+                <ButtonText>{asked.go}</ButtonText>
+              </Button>
+            </AlertDialogFooter>
+          </>
+        ) : (
+          <AlertDialogBody>
+            <View className="gap-2">
+              {rows.length > 1 && (
+                <Button
+                  variant="secondary"
+                  onPress={() =>
+                    exerciseId && sets.some((set) => set.id === rows.at(-1)?.id)
+                      ? setAsking({ about: 'set', exerciseId })
+                      : dropSet()
+                  }>
+                  <ButtonText>Remove last set</ButtonText>
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                onPress={() =>
+                  exerciseId && sets.length > 0 ? setAsking({ about: 'exercise', exerciseId }) : dropExercise()
+                }>
+                <ButtonText className="text-destructive">Remove exercise</ButtonText>
+              </Button>
+              <Button variant="ghost" onPress={close}>
+                <ButtonText>Cancel</ButtonText>
+              </Button>
+            </View>
+          </AlertDialogBody>
+        )}
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

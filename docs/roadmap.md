@@ -117,7 +117,8 @@ Done, tested on the backend and checked in the browser in both themes:
 - **Planned workouts.** A name and a list of exercises with target sets and reps or seconds, made
   and edited on the `Workouts` tab. The phone names them (UUIDv7) and saving is a repeatable `PUT`.
 - **Logging.** `Start workout` on `Train` starts a freestyle session, a plan starts one with its
-  exercises lined up. Sets are logged one by one, each field starting from the set before. The
+  exercises lined up. Every set is a row to tick, filled in with what it was the last time
+  ([decision 41](decisions/0041-a-set-is-a-row-to-tick.md)). The
   workout lives on the phone and is sent to the backend as a whole after every change
   ([decision 14](decisions/0014-a-workout-syncs-as-a-whole.md)), so it can be logged and finished
   without a connection and catches up by itself.

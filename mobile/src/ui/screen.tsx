@@ -11,6 +11,13 @@ type ScreenProps = {
   children: React.ReactNode;
   /** Centre the content vertically when it is shorter than the screen. For the sign-in screens. */
   centered?: boolean;
+  /**
+   * Stays at the top while the rest scrolls, in the place of a `ScreenHeader`. The things under it
+   * stand close together: it is for a screen that is worked on, not read.
+   */
+  bar?: React.ReactNode;
+  /** Stays at the bottom, under what scrolls: something to know that must not move the rest. */
+  footer?: React.ReactNode;
 };
 
 /**
@@ -18,8 +25,31 @@ type ScreenProps = {
  * stays reachable when the keyboard is up. One column, capped at 560px on wide displays, with the
  * design system's gap between sections.
  */
-function Screen({ children, centered = false }: ScreenProps) {
+function Screen({ children, centered = false, bar, footer }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  if (bar) {
+    return (
+      <View className="flex-1 bg-background">
+        <View className="bg-card" style={{ paddingTop: insets.top }}>
+          {bar}
+        </View>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingTop: 10, paddingBottom: insets.bottom + 32 }}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets>
+          <View className="w-full max-w-[560px] gap-2 self-center px-3">{children}</View>
+        </ScrollView>
+        {footer && (
+          <View
+            className="w-full max-w-[560px] self-center px-3 pt-2"
+            style={{ paddingBottom: insets.bottom + 8 }}>
+            {footer}
+          </View>
+        )}
+      </View>
+    );
+  }
   return (
     <ScrollView
       className="flex-1 bg-background"

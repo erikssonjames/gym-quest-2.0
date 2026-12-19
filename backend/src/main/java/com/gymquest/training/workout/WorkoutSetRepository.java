@@ -11,6 +11,22 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
 
     List<WorkoutSet> findByWorkoutIdOrderByPosition(UUID workoutId);
 
+    /**
+     * The sets of every exercise the user has done, each from the finished workout that had it last.
+     * Those of one exercise follow each other, in the order they were done.
+     */
+    @Query(nativeQuery = true, value = """
+            select s.* from workout_set s
+            join (
+                select distinct on (done.exercise_id) done.exercise_id, w.id as workout_id
+                from workout w join workout_set done on done.workout_id = w.id
+                where w.user_id = :userId and w.finished_at is not null
+                order by done.exercise_id, w.finished_at desc, w.id desc
+            ) latest on latest.workout_id = s.workout_id and latest.exercise_id = s.exercise_id
+            order by s.exercise_id, s.position
+            """)
+    List<WorkoutSet> findLastOfEveryExercise(UUID userId);
+
     @Modifying
     @Query("delete from WorkoutSet s where s.workoutId in :workoutIds")
     void deleteByWorkoutIdIn(Collection<UUID> workoutIds);

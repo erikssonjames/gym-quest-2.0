@@ -20,6 +20,7 @@ import {
   retryPlan,
   startWorkout,
   trainingWritten,
+  typeInRow,
 } from './store';
 import { pushPending, type Remote } from './sync';
 import type { LocalWorkout, WorkoutPlan } from './workout';
@@ -139,6 +140,24 @@ describe('logging without a connection', () => {
 });
 
 describe('a workout being logged', () => {
+  it('is not sent again for what is typed into a set that is not done', async () => {
+    const backend = fakeBackend();
+    startWorkout();
+    addExercise('bench', 3);
+    await pushPending(backend.remote);
+
+    const [row] = getTraining().active!.exercises[0].rows;
+    typeInRow('bench', row.id, { weight: '60' }, { weightKg: 60, reps: 8 });
+    await pushPending(backend.remote);
+    expect(backend.saved).toHaveLength(1);
+
+    logSet('bench', { weightKg: 60, reps: 8 }, row.id);
+    await pushPending(backend.remote);
+    expect(backend.saved).toHaveLength(2);
+    expect(backend.saved[1].sets.map((set) => set.id)).toEqual([row.id]);
+    expect(getTraining().active!.exercises[0].rows).toHaveLength(3);
+  });
+
   it('is sent as a whole after a change, and not again until the next one', async () => {
     const backend = fakeBackend();
     startWorkout();

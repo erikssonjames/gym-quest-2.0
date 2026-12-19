@@ -1,11 +1,19 @@
 import {
   beginWorkout,
+  bestSet,
+  checkRow,
+  describeGain,
   describeSet,
+  describeSets,
   describeTarget,
+  describeTargetShort,
   groupByExercise,
   parseNumber,
   readSetValues,
+  rowsLeft,
+  rowsOf,
   summarise,
+  tickedAtOnce,
   toRequest,
   validateReps,
   validateSeconds,
@@ -13,15 +21,29 @@ import {
   volumeKg,
   withExercise,
   withoutExercise,
+  withoutLastRow,
   withoutSet,
+  withoutTyped,
+  withRow,
+  withRowsAdded,
   withSet,
+  withTyped,
+  type LocalWorkout,
+  type SetValues,
   type WorkoutPlan,
   type WorkoutSet,
 } from './workout';
 
+jest.mock('expo-crypto', () => ({
+  getRandomBytes: (count: number) =>
+    new Uint8Array(jest.requireActual('node:crypto').randomBytes(count)),
+}));
+
 const BENCH = 'bench';
 const PLANK = 'plank';
 const START = new Date('2026-11-28T17:00:00Z');
+
+const anyRow = { id: expect.any(String) };
 
 const set = (id: string, exerciseId: string, values: Partial<WorkoutSet>): WorkoutSet => ({
   id,
@@ -57,9 +79,10 @@ describe('a workout on the phone', () => {
     expect(workout.planId).toBe('plan-1');
     expect(workout.name).toBe('Push day');
     expect(workout.exercises).toEqual([
-      { exerciseId: BENCH, targetSets: 3, targetReps: 8, targetSeconds: undefined },
-      { exerciseId: PLANK, targetSets: 2, targetReps: undefined, targetSeconds: 60 },
+      { exerciseId: BENCH, targetSets: 3, targetReps: 8, rows: [anyRow, anyRow, anyRow] },
+      { exerciseId: PLANK, targetSets: 2, targetSeconds: 60, rows: [anyRow, anyRow] },
     ]);
+    expect(rowsLeft(workout)).toBe(5);
   });
 
   it('adds an exercise once, and a set brings its exercise along', () => {
@@ -68,16 +91,17 @@ describe('a workout on the phone', () => {
 
     expect(withExercise(withBench, BENCH)).toBe(withBench);
     const logged = withSet(empty, set('s1', PLANK, { durationSeconds: 45 }));
-    expect(logged.exercises).toEqual([{ exerciseId: PLANK }]);
+    expect(logged.exercises).toEqual([{ exerciseId: PLANK, rows: [{ id: 's1' }] }]);
     expect(logged.sets).toHaveLength(1);
   });
 
-  it('only lets go of an exercise that has no sets', () => {
+  it('lets go of an exercise with the sets that were logged of it', () => {
     const logged = withSet(withExercise(beginWorkout('w1', START), PLANK), set('s1', BENCH, { reps: 5, weightKg: 60 }));
 
-    expect(withoutExercise(logged, BENCH)).toBe(logged);
-    expect(withoutExercise(logged, PLANK).exercises).toEqual([{ exerciseId: BENCH }]);
-    expect(withoutExercise(withoutSet(logged, 's1'), BENCH).exercises).toEqual([{ exerciseId: PLANK }]);
+    const without = withoutExercise(logged, BENCH);
+    expect(without.exercises.map((exercise) => exercise.exerciseId)).toEqual([PLANK]);
+    expect(without.sets).toEqual([]);
+    expect(withoutExercise(logged, PLANK).sets).toHaveLength(1);
   });
 
   it('sends the backend the workout without what only the phone needs', () => {
@@ -94,6 +118,129 @@ describe('a workout on the phone', () => {
       finishedAt: '2026-11-28T18:00:00.000Z',
       sets: workout.sets,
     });
+  });
+});
+
+describe('the rows of an exercise', () => {
+  const rowIds = (workout: LocalWorkout) => workout.exercises[0].rows.map((row) => row.id);
+  const filled = (workout: LocalWorkout, last: SetValues[] = []) =>
+    rowsOf(workout, workout.exercises[0], last).map(({ done, typed }) => [done, typed.weight, typed.reps]);
+  /** The plan's bench press: three rows, nothing done. */
+  const planned = beginWorkout('w1', START, plan);
+
+  it('starts from the target of the plan the first time', () => {
+    expect(filled(planned)).toEqual([
+      [false, '', '8'],
+      [false, '', '8'],
+      [false, '', '8'],
+    ]);
+  });
+
+  it('starts from the same set of the last time, and beyond those from the set before', () => {
+    const last = [
+      { reps: 10, weightKg: 40 },
+      { reps: 9, weightKg: 42.5 },
+    ];
+    expect(filled(planned, last)).toEqual([
+      [false, '40', '10'],
+      [false, '42.5', '9'],
+      [false, '42.5', '9'],
+    ]);
+  });
+
+  it('carries a new weight on to the sets that had the same weight the last time', () => {
+    const last = [
+      { reps: 8, weightKg: 60 },
+      { reps: 7, weightKg: 60 },
+      { reps: 5, weightKg: 70 },
+    ];
+    const heavier = withTyped(planned, BENCH, rowIds(planned)[0], { weight: '62.5' });
+    expect(filled(heavier, last)).toEqual([
+      [false, '62.5', '8'],
+      [false, '62.5', '7'],
+      [false, '70', '5'],
+    ]);
+  });
+
+  it('has a row done once its set is logged, and undone with its values still there', () => {
+    const [first] = rowIds(planned);
+    const typed = withTyped(planned, BENCH, first, { weight: '62,5' });
+    const logged = withSet(typed, set(first, BENCH, { reps: 8, weightKg: 62.5 }));
+    expect(filled(logged)[0]).toEqual([true, '62.5', '8']);
+    expect(rowIds(logged)).toEqual(rowIds(planned));
+    expect(rowsLeft(logged)).toBe(4);
+
+    const undone = withoutSet(logged, first);
+    expect(undone.sets).toEqual([]);
+    expect(filled(undone)[0]).toEqual([false, '62.5', '8']);
+    // Done again it is another set, so it does not take the old id.
+    expect(rowIds(undone)[0]).not.toBe(first);
+  });
+
+  it('changes a logged set in place, without changing when it was done', () => {
+    const [first, second] = rowIds(planned);
+    const done = set(first, BENCH, { reps: 8, weightKg: 60 });
+    const logged = withSet(withSet(planned, done), set(second, BENCH, { reps: 8, weightKg: 60 }));
+
+    const changed = withTyped(logged, BENCH, first, { reps: '7' }, { reps: 7, weightKg: 60 });
+    expect(changed.sets.map((s) => s.reps)).toEqual([7, 8]);
+    expect(changed.sets[0].performedAt).toBe(done.performedAt);
+
+    // What makes no sense is shown while it is typed, and gone when the player leaves the field.
+    const emptied = withTyped(changed, BENCH, first, { reps: '' });
+    expect(emptied.sets).toBe(changed.sets);
+    expect(filled(emptied)[0]).toEqual([true, '60', '']);
+    expect(filled(withoutTyped(emptied, first))[0]).toEqual([true, '60', '7']);
+  });
+
+  it('grows by a row and shrinks by one, with the set in it', () => {
+    const longer = withRow(planned, BENCH);
+    expect(longer.exercises[0].rows).toHaveLength(4);
+    expect(longer.sets).toBe(planned.sets);
+
+    const last = rowIds(longer)[3];
+    const logged = withSet(longer, set(last, BENCH, { reps: 8, weightKg: 60 }));
+    const shorter = withoutLastRow(logged, BENCH);
+    expect(rowIds(shorter)).toEqual(rowIds(planned));
+    expect(shorter.sets).toEqual([]);
+  });
+
+  it('gives rows to a workout that was stored before there were any', () => {
+    const { rows: _, ...bench } = planned.exercises[0];
+    const stored = {
+      ...planned,
+      exercises: [bench],
+      sets: [set('s1', BENCH, { reps: 8, weightKg: 60 })],
+    } as unknown as LocalWorkout;
+
+    expect(withRowsAdded(stored).exercises[0].rows).toEqual([{ id: 's1' }, anyRow, anyRow]);
+    expect(withRowsAdded(planned)).toBe(planned);
+  });
+
+  it('says what is wrong in which field', () => {
+    const bench = { kind: 'WEIGHTS' as const, maxWeightKg: 450, maxReps: 200 };
+    expect(checkRow({ weight: '60', reps: '8', seconds: '' }, bench)).toEqual({});
+    expect(checkRow({ weight: '', reps: '0', seconds: '' }, bench)).toEqual({
+      weight: 'Enter a weight',
+      amount: 'Enter the reps',
+    });
+    const plank = { kind: 'HOLD' as const, maxWeightKg: 250, maxSeconds: 14_400 };
+    expect(checkRow({ weight: '', reps: '', seconds: '60' }, plank)).toEqual({});
+  });
+});
+
+describe('sets ticked all at once', () => {
+  const ticked = (...seconds: number[]) =>
+    seconds.map((second, index) => ({
+      ...set(`s${index}`, BENCH, { reps: 8, weightKg: 60 }),
+      performedAt: new Date(START.getTime() + second * 1000).toISOString(),
+    }));
+
+  it('is five in a row with no time to do them in', () => {
+    expect(tickedAtOnce(ticked(0, 3, 6, 9))).toBe(false);
+    expect(tickedAtOnce(ticked(0, 3, 6, 9, 12))).toBe(true);
+    expect(tickedAtOnce(ticked(0, 3, 6, 90, 93))).toBe(false);
+    expect(tickedAtOnce(ticked(0, 120, 123, 126, 129, 132))).toBe(true);
   });
 });
 
@@ -138,6 +285,35 @@ describe('words', () => {
     expect(describeSet({ reps: 1, weightKg: 5 }, 'BODYWEIGHT')).toBe('1 rep · +5 kg');
     expect(describeSet({ durationSeconds: 90 }, 'HOLD')).toBe('1 min 30 s');
     expect(describeSet({ durationSeconds: 45, weightKg: 10 }, 'HOLD')).toBe('45 s · +10 kg');
+  });
+
+  it('describes the sets of an exercise on one line', () => {
+    const bench = [60, 60, 62.5].map((weightKg, index) => ({ weightKg, reps: 8 - index }));
+    expect(describeSets(bench, 'WEIGHTS')).toBe('60 kg × 8, 7 · 62.5 kg × 6');
+    expect(describeSets([{ reps: 8 }, { reps: 6 }], 'BODYWEIGHT')).toBe('8, 6 reps');
+    expect(describeSets([{ reps: 8, weightKg: 5 }, { reps: 6 }], 'BODYWEIGHT')).toBe('8 reps · +5 kg, 6 reps');
+    expect(describeSets([{ durationSeconds: 60 }, { durationSeconds: 45 }], 'HOLD')).toBe('1 min, 45 s');
+  });
+
+  it('finds the best set, and how far it is over the last time', () => {
+    const last = [{ weightKg: 40, reps: 12 }, { weightKg: 42.5, reps: 9 }, { weightKg: 42.5, reps: 10 }];
+    expect(bestSet(last, 'WEIGHTS')).toEqual({ weightKg: 42.5, reps: 10 });
+    expect(bestSet([], 'WEIGHTS')).toBeUndefined();
+
+    expect(describeGain([{ weightKg: 45, reps: 6 }], last, 'WEIGHTS')).toBe('+2.5 kg');
+    expect(describeGain([{ weightKg: 42.5, reps: 11 }], last, 'WEIGHTS')).toBe('+1 rep');
+    expect(describeGain([{ weightKg: 40, reps: 20 }], last, 'WEIGHTS')).toBeUndefined();
+    expect(describeGain([{ weightKg: 42.5, reps: 10 }], last, 'WEIGHTS')).toBeUndefined();
+    expect(describeGain([{ weightKg: 45, reps: 6 }], [], 'WEIGHTS')).toBeUndefined();
+    expect(describeGain([{ reps: 10 }], [{ reps: 8 }], 'BODYWEIGHT')).toBe('+2 reps');
+    expect(describeGain([{ durationSeconds: 70 }], [{ durationSeconds: 60 }], 'HOLD')).toBe('+10 s');
+  });
+
+  it('describes a target in short', () => {
+    expect(describeTargetShort({ targetSets: 3, targetReps: 8 })).toBe('3 × 8');
+    expect(describeTargetShort({ targetSets: 2, targetSeconds: 45 })).toBe('2 × 45 s');
+    expect(describeTargetShort({ targetSets: 1 })).toBe('1 set');
+    expect(describeTargetShort({})).toBeUndefined();
   });
 
   it('describes a target, and says nothing when there is none', () => {

@@ -8,6 +8,8 @@ import com.gymquest.training.WorkoutDeleted;
 import com.gymquest.training.WorkoutFinished;
 import com.gymquest.training.catalog.Catalog;
 import com.gymquest.training.config.TrainingProperties;
+import com.gymquest.training.workout.WorkoutDtos.DoneSet;
+import com.gymquest.training.workout.WorkoutDtos.LastSets;
 import com.gymquest.training.workout.WorkoutDtos.SaveWorkoutRequest;
 import com.gymquest.training.workout.WorkoutDtos.SetBody;
 import com.gymquest.training.workout.WorkoutDtos.WorkoutPage;
@@ -20,6 +22,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -154,6 +157,21 @@ public class WorkoutService {
         Workout last = more ? page.getLast() : null;
         return new WorkoutPage(
                 items, last == null ? null : new Cursor(last.getFinishedAt(), last.getId()).encode());
+    }
+
+    /** Every exercise the player has done, with the sets of the finished workout that had it last. */
+    @Transactional(readOnly = true)
+    List<LastSets> lastSets(CurrentUser caller) {
+        Map<UUID, List<DoneSet>> byExercise = sets.findLastOfEveryExercise(caller.userId()).stream()
+                .collect(Collectors.groupingBy(
+                        WorkoutSet::getExerciseId,
+                        LinkedHashMap::new,
+                        Collectors.mapping(
+                                set -> new DoneSet(set.getReps(), set.getWeightKg(), set.getDurationSeconds()),
+                                Collectors.toList())));
+        return byExercise.entrySet().stream()
+                .map(exercise -> new LastSets(exercise.getKey(), exercise.getValue()))
+                .toList();
     }
 
     /**

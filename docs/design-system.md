@@ -109,8 +109,9 @@ neutral, never `danger`. It states what happened and why, and the only coloured 
 is `Lifted`.
 
 Added for training, not (yet) in the design system artifact:
- `SetRow` (`set-row.tsx`, one logged
-set), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
+ `SetRow` (`set-row.tsx`, one
+set of a finished session), `SetEntryRow` (`set-entry-row.tsx`, a set while logging: two fields and the
+tick, 40px a row), `SessionList` (`session-list.tsx`, the inside of a list card of sessions), `Stepper`
 (`stepper.tsx`, a small number set by stepping) and `SearchField` (`search-field.tsx`).
 
 Added for quests, not (yet) in the design system artifact: the icons `countReps`, `countHold`,
@@ -182,6 +183,15 @@ Added after the first walk through the user test, not (yet) in the design system
 - **A player is led by their face.** `Avatar` (`avatar.tsx`) draws the picture or a drawing from
   `art/avatars.ts`; `PlayerAvatar` in `mobile/src/social` knows which it is for a player. It is
   decoration: the name always stands next to it as text.
+
+Added with the rows to tick ([decision 41](decisions/0041-a-set-is-a-row-to-tick.md)):
+
+- **A screen that is worked on is dense.** `Screen` takes a `bar` that stays at the top in the place
+  of a `ScreenHeader`, and then sets its cards 8px apart. The session screen is the only one. Its
+  fields are 36px tall, not 52, so that five sets take a quarter of a phone's screen. It should not
+  get lower than that: a tick is hit with a tired hand.
+- **`primary` follows what is to be done next.** While sets are left it is the tick of the next one,
+  and `Finish` is a secondary button. With nothing left to tick `Finish` is the main action.
 
 To look at the art outside the app, run `pnpm art` and open `mobile/art-preview/`: every emblem
 and icon on the light and the dark card, at the sizes the app uses, and each as an SVG file.

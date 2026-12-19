@@ -48,7 +48,10 @@ const backend: Remote = {
     if (stored.finishedAt) {
       // Have the history show the backend's copy before the phone lets go of its own.
       queryClient.setQueryData(['workouts', 'detail', workout.id], stored);
-      await queryClient.invalidateQueries({ queryKey: ['workouts', 'history'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['workouts', 'history'] }),
+        queryClient.invalidateQueries({ queryKey: ['workouts', 'last-sets'] }),
+      ]);
       // The backend pays the workout a moment from now.
       refreshProgressionSoon();
     }

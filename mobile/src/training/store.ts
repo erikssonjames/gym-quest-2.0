@@ -7,10 +7,16 @@ import {
   beginWorkout,
   withExercise,
   withoutExercise,
+  withoutLastRow,
   withoutSet,
+  withoutTyped,
+  withRow,
+  withRowsAdded,
   withSet,
+  withTyped,
   type LocalWorkout,
   type SetValues,
+  type Typed,
   type WorkoutPlan,
 } from './workout';
 
@@ -117,7 +123,7 @@ export async function loadTraining(user: string): Promise<void> {
   }
   set({
     loaded: true,
-    active: stored.active ?? null,
+    active: stored.active ? withRowsAdded(stored.active) : null,
     activeDirty: Boolean(stored.active && stored.activeDirty),
     finished: stored.finished ?? [],
     discarded: stored.discarded ?? [],
@@ -153,26 +159,53 @@ function changeActive(change: (workout: LocalWorkout) => LocalWorkout) {
   }
   const active = change(state.active);
   if (active !== state.active) {
-    set({ ...state, active, activeDirty: true });
+    // The rows are the phone's own. The backend only hears of a change to the sets.
+    set({ ...state, active, activeDirty: state.activeDirty || active.sets !== state.active.sets });
   }
 }
 
-export function addExercise(exerciseId: string): void {
-  changeActive((workout) => withExercise(workout, exerciseId));
+/** Adds an exercise to the workout, with as many rows as there are sets to expect. */
+export function addExercise(exerciseId: string, rows?: number): void {
+  changeActive((workout) => withExercise(workout, exerciseId, rows));
 }
 
 export function removeExercise(exerciseId: string): void {
   changeActive((workout) => withoutExercise(workout, exerciseId));
 }
 
-export function logSet(exerciseId: string, values: SetValues): void {
+/** Logs a set, done now. With the id of a row it is that row that is done, else it gets one. */
+export function logSet(exerciseId: string, values: SetValues, rowId: string = newId()): void {
   changeActive((workout) =>
-    withSet(workout, { id: newId(), exerciseId, ...values, performedAt: new Date().toISOString() })
+    withSet(workout, { id: rowId, exerciseId, ...values, performedAt: new Date().toISOString() })
   );
 }
 
-export function removeSet(setId: string): void {
+/** The set was not done after all. Its row stays, to be logged again. */
+export function undoSet(setId: string): void {
   changeActive((workout) => withoutSet(workout, setId));
+}
+
+export function addRow(exerciseId: string): void {
+  changeActive((workout) => withRow(workout, exerciseId));
+}
+
+export function removeLastRow(exerciseId: string): void {
+  changeActive((workout) => withoutLastRow(workout, exerciseId));
+}
+
+/** Keeps what was typed into a row. `values` is the whole row, when it can be logged as it is. */
+export function typeInRow(
+  exerciseId: string,
+  rowId: string,
+  typed: Partial<Typed>,
+  values?: SetValues
+): void {
+  changeActive((workout) => withTyped(workout, exerciseId, rowId, typed, values));
+}
+
+/** The player is done typing in a set that is logged: its fields say what the set is. */
+export function settleRow(setId: string): void {
+  changeActive((workout) => withoutTyped(workout, setId));
 }
 
 /** Ends the workout being logged and queues it for the backend. Returns its id, or null if it has no sets. */

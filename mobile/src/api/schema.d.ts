@@ -1597,6 +1597,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workouts/last-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every exercise the player has done, with the sets of the last time
+         * @description All exercises at once, so that the app can keep the answer and fill in the next session without a connection. Only finished workouts count.
+         */
+        get: operations["listLastSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workouts/{workoutId}": {
         parameters: {
             query?: never;
@@ -1858,6 +1878,14 @@ export interface components {
             /** @enum {string} */
             division: "OPEN" | "WOMEN";
         };
+        /** @description What one set was, without when it was done. */
+        DoneSet: {
+            /** Format: int32 */
+            durationSeconds?: number;
+            /** Format: int32 */
+            reps?: number;
+            weightKg?: number;
+        };
         Exercise: {
             /** @enum {string} */
             equipment: "BARBELL" | "DUMBBELL" | "KETTLEBELL" | "MACHINE" | "CABLE" | "NONE" | "OTHER";
@@ -1979,6 +2007,13 @@ export interface components {
              * @enum {string}
              */
             state: "OK" | "FAILING" | "OVERDUE";
+        };
+        /** @description One exercise as the player did it the last time. */
+        LastSets: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description In the order they were done. */
+            sets: components["schemas"]["DoneSet"][];
         };
         /** @description One leaderboard in one division. */
         Leaderboard: {
@@ -5294,6 +5329,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutPage"];
+                };
+            };
+        };
+    };
+    listLastSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastSets"][];
                 };
             };
         };
