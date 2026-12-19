@@ -6,7 +6,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
 }
 
-group = "com.gymquest"
+group = "com.heroweight"
 
 java {
     toolchain {
@@ -118,7 +118,7 @@ tasks.register<JavaExec>("simulateProgression") {
     group = "verification"
     description = "Plays made-up players through the progression rules."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass = "com.gymquest.progression.simulator.BalanceSimulator"
+    mainClass = "com.heroweight.progression.simulator.BalanceSimulator"
     args(
         providers.gradleProperty("rules").map { it.split(",") }
             .getOrElse(listOf("src/test/resources/progression/rules.json"))
@@ -129,7 +129,7 @@ tasks.register<JavaExec>("simulateProgression") {
 // this computer. Run it before every sitting: what the players are short of is different every day.
 tasks.register<JavaExec>("preparePlayers") {
     group = "application"
-    description = "Prepares the players of the user test in the local database gymquest_user_test."
+    description = "Prepares the players of the user test in the local database heroweight_user_test."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass = "com.gymquest.usertest.PreparePlayers"
+    mainClass = "com.heroweight.usertest.PreparePlayers"
 }

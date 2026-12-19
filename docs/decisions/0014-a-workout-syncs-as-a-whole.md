@@ -23,7 +23,7 @@ state matters: there is no order to keep, and a retry is the same request again.
   `received_at`, the moment the backend first saw it, next to the phone's `performed_at`. That is
   the signal section 5 needs to tell live logging from a workout typed in afterwards.
 - A workout that was started and then abandoned (the app was removed mid-session) stays unfinished
-  on the backend. A nightly job removes those after `gymquest.training.abandoned-workout-retention`.
+  on the backend. A nightly job removes those after `heroweight.training.abandoned-workout-retention`.
   A phone that still has one sends it again.
 - A planned workout is not the phone's: with a connection it is saved by an ordinary request.
   Since step 12.1 one that cannot be sent waits on the phone and goes out as a whole with the

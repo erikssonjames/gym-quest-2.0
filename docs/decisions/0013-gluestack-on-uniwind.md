@@ -20,7 +20,7 @@ which this app is.
   variants in `src/ui/text/styles.tsx`.
 - The app follows the device's light or dark setting. Every colour token has a value in both themes.
 - gluestack components are copied from its repository into `mobile/src/ui/<name>/` and restyled there
-  to the GymQuest design system. Its installer stalls on Windows; copy the Uniwind variant of a
+  to the HeroWeight design system. Its installer stalls on Windows; copy the Uniwind variant of a
   component from `apps/starter-kit-expo-uniwind/components/ui/` in `gluestack/gluestack-ui` and change
   its `@/components/ui/` imports to `@/ui/`.
 - gluestack has no one-time-code input. `src/ui/code-input.tsx` is built here in its style.

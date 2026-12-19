@@ -54,7 +54,7 @@ export default function AppLayout() {
         <View className="items-center gap-3">
           <IconTile name="update" tone="primary" size="lg" round />
           <Text variant="heading" role="heading" aria-level={1} className="text-center">
-            Update GymQuest
+            Update HeroWeight
           </Text>
           <Text className="text-center text-muted-foreground">
             This version is no longer supported. Install the latest one to keep training.

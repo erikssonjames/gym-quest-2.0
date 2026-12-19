@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 import { apiBaseUrl } from '@/api/context';
 
 /**
- * The pages the backend serves for people to read: what GymQuest asks of a player and what it
+ * The pages the backend serves for people to read: what HeroWeight asks of a player and what it
  * does with their data. They are web pages, so the stores and somebody without the app read the
  * same text, and the app opens them in the browser.
  */

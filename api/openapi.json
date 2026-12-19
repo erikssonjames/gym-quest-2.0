@@ -1,7 +1,7 @@
 {
   "openapi" : "3.1.0",
   "info" : {
-    "title" : "GymQuest API",
+    "title" : "HeroWeight API",
     "version" : "v1"
   },
   "servers" : [ {
@@ -1419,7 +1419,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Tell GymQuest what you weigh",
+        "summary" : "Tell HeroWeight what you weigh",
         "tags" : [ "me" ]
       }
     },
@@ -1476,7 +1476,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Everything GymQuest keeps about the account, as one document",
+        "summary" : "Everything HeroWeight keeps about the account, as one document",
         "tags" : [ "me" ]
       }
     },

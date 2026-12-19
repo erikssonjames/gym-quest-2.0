@@ -33,7 +33,7 @@ export default function SignInScreen() {
         <BrandMark />
         <View className="items-center gap-1">
           <Text variant="title" role="heading" aria-level={1}>
-            GymQuest
+            HeroWeight
           </Text>
           <Text className="text-center text-muted-foreground">
             Every set counts towards the next level.
@@ -95,7 +95,7 @@ export default function SignInScreen() {
       <View className="gap-4">
         <View className="flex-row items-center gap-3">
           <Divider className="flex-1" />
-          <Text variant="muted">New to GymQuest?</Text>
+          <Text variant="muted">New to HeroWeight?</Text>
           <Divider className="flex-1" />
         </View>
         <Link href="/sign-up" asChild>

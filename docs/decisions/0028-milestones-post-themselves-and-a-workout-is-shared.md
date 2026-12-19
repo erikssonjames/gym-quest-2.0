@@ -34,7 +34,7 @@ when it is asked for, from the posts of the people a player follows.
 - **A comment is named by the phone** (UUIDv7), is five hundred characters at most, and is never
   edited. Whoever wrote it can remove it, and so can the owner of the post.
 - **Whoever can read a post can react to it and comment on it,** and nobody else.
-- **The numbers** are settings (`gymquest.social`): the size of a page, which levels are round,
+- **The numbers** are settings (`heroweight.social`): the size of a page, which levels are round,
   how many comments an hour and reports a day one player can make.
 
 **Why.**

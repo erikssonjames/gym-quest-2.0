@@ -20,7 +20,7 @@ const UIInput = createInput({
 
 
 const inputStyle = tva({
-  // GymQuest: 52px tall like a button, on the card surface, edged in the control border.
+  // HeroWeight: 52px tall like a button, on the card surface, edged in the control border.
   base: 'h-13 w-full flex-row items-center gap-2 overflow-hidden rounded-md border border-input bg-card px-3 data-[focus=true]:border-ring data-[invalid=true]:border-destructive data-[disabled=true]:opacity-50',
 });
 

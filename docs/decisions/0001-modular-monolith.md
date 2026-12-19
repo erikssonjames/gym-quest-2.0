@@ -1,7 +1,7 @@
 # 1. One Spring Boot service, split into enforced modules
 
 **Decision.** The backend is a single Spring Boot application. Each domain is a module (a top-level
-package under `com.gymquest`), and a Spring Modulith test fails the build when one module reaches into
+package under `com.heroweight`), and a Spring Modulith test fails the build when one module reaches into
 another's internals. Modules talk through domain events stored in a Postgres outbox.
 
 **Why.** One developer and one small server: several services would cost more to run and deploy than

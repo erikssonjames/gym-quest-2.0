@@ -32,11 +32,11 @@ docker-compose.yml   local PostgreSQL, Mailpit to catch email, S3Mock in place o
 ```
 
 The manifests the cluster runs are not here: they are in `erikssonjames/k3s-config`
-(`apps/gymquest2`, `apps/glitchtip`, `infra/observability`).
+(`apps/heroweight`, `apps/glitchtip`, `infra/observability`).
 
 ## Backend
 
-A modular monolith. Each module is a top-level package under `com.gymquest`; Spring Modulith verifies
+A modular monolith. Each module is a top-level package under `com.heroweight`; Spring Modulith verifies
 in a test that modules only touch each other's public API.
 
 | Module | Owns |

@@ -1,6 +1,6 @@
 # The landing page, built and served by nginx. The context is the root of the repository, because
 # the page is built from the app's own art:
-#   docker build -f site/Dockerfile -t gymquest-site .
+#   docker build -f site/Dockerfile -t heroweight-site .
 FROM node:22-alpine AS build
 WORKDIR /repo
 COPY mobile/src/ui/art mobile/src/ui/art

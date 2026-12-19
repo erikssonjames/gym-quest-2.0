@@ -1,20 +1,22 @@
 # Local development services. Start with: docker compose up -d
 # PostgreSQL, a mailbox that catches email, and an object store for uploaded videos.
 # Credentials here are for local use only.
+name: heroweight
+
 services:
   postgres:
     image: postgres:18-alpine
     environment:
-      POSTGRES_DB: gymquest
-      POSTGRES_USER: gymquest
-      POSTGRES_PASSWORD: gymquest
+      POSTGRES_DB: heroweight
+      POSTGRES_USER: heroweight
+      POSTGRES_PASSWORD: heroweight
     ports:
       # 5433 on the host, so it does not collide with a PostgreSQL installed on the machine.
       - "5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gymquest -d gymquest"]
+      test: ["CMD-SHELL", "pg_isready -U heroweight -d heroweight"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -33,7 +35,7 @@ services:
     # The image runs as a user that cannot write to a fresh volume, which belongs to root.
     user: "0:0"
     environment:
-      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: gymquest-media
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: heroweight-media
       COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
       COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
     ports:
@@ -51,7 +53,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: local
       APP_ENV: user-test
-      DATABASE_URL: jdbc:postgresql://postgres:5432/gymquest_user_test
+      DATABASE_URL: jdbc:postgresql://postgres:5432/heroweight_user_test
       SPRING_MAIL_HOST: mailpit
       ADMIN_EMAILS: boss@quest.test
       # A version above the app's shows the screen that asks for an update.
@@ -59,7 +61,7 @@ services:
       MEDIA_S3_ENDPOINT: http://s3mock:9090
       # Where the browser reaches the videos. For a phone: this computer's address on the network.
       MEDIA_S3_PUBLIC_ENDPOINT: http://${USER_TEST_HOST:-localhost}:9090
-      MEDIA_S3_BUCKET: gymquest-user-test
+      MEDIA_S3_BUCKET: heroweight-user-test
     ports:
       - "8090:8080"
     depends_on:

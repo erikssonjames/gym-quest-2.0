@@ -1,1 +1,1 @@
-rootProject.name = "gymquest-api"
+rootProject.name = "heroweight-api"

@@ -8,13 +8,13 @@ the weeks behind them, in every module, and those weeks cannot be sent in on the
 **Decision.**
 
 - **A command plays the players' past.** `./gradlew preparePlayers` starts the real service with a
-  clock that can be set (`com.gymquest.usertest.MovableClock`), and sends every sign-up, workout,
+  clock that can be set (`com.heroweight.usertest.MovableClock`), and sends every sign-up, workout,
   claim, video and review through the HTTP API at the moment it is to have happened. It waits for
   the events between the modules after each. About five months of 34 accounts take a minute.
 - **It lives among the tests,** so it is not in the production build, and neither is a way to
   set the clock.
-- **The players get a database and a bucket of their own** (`gymquest_user_test`,
-  `gymquest-user-test`) next to those of everyday development. They are made in a new database that
+- **The players get a database and a bucket of their own** (`heroweight_user_test`,
+  `heroweight-user-test`) next to those of everyday development. They are made in a new database that
   takes the old one's place at the end: a preparation that fails changes nothing. The command
   only knows the database of docker compose on this computer, and has no setting for another.
 - **Each player comes with a promise** of the state they are for, checked when the preparation

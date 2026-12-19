@@ -1,30 +1,30 @@
 # Store listings
 
-What goes into App Store Connect and the Google Play Console for GymQuest: the words, the
+What goes into App Store Connect and the Google Play Console for HeroWeight: the words, the
 answers to the stores' questionnaires, and what a reviewer is told. Nothing here has been
 submitted yet. The answers describe the app as it is; when what the app keeps or does changes,
 change the privacy policy (`backend/src/main/resources/legal/privacy.html`) and this page
 together.
 
-Ids: bundle id and Android package `com.jameseriksson.gymquest` (`mobile/app.json`).
+Ids: bundle id and Android package `com.jameseriksson.heroweight` (`mobile/app.json`).
 
 ## Addresses the stores ask for
 
 | What | Address |
 |---|---|
-| Privacy policy | `https://gymquest-api.jameseriksson.com/legal/privacy` |
-| Terms of use (Apple: the licence agreement field) | `https://gymquest-api.jameseriksson.com/legal/terms` |
-| Support | `https://gymquest-api.jameseriksson.com/legal/support` |
-| Account deletion (Google Play, Data safety) | `https://gymquest-api.jameseriksson.com/legal/delete-account` |
-| Contact email | `gymquest@jameseriksson.com` |
+| Privacy policy | `https://heroweight-api.jameseriksson.com/legal/privacy` |
+| Terms of use (Apple: the licence agreement field) | `https://heroweight-api.jameseriksson.com/legal/terms` |
+| Support | `https://heroweight-api.jameseriksson.com/legal/support` |
+| Account deletion (Google Play, Data safety) | `https://heroweight-api.jameseriksson.com/legal/delete-account` |
+| Contact email | `heroweight@jameseriksson.com` |
 
-The marketing address is `https://gymquest.jameseriksson.com`, the landing page (`site/`). It says
+The marketing address is `https://heroweight.jameseriksson.com`, the landing page (`site/`). It says
 what this page says: change both. Once the app is listed, put the listing's address in
 `site/site.config.json`.
 
 ## The words
 
-**Name:** GymQuest
+**Name:** HeroWeight
 
 **Subtitle** (App Store, 30 characters): `Turn your training into a quest`
 
@@ -36,7 +36,7 @@ what this page says: change both. Once the app is listed, put the listing's addr
 
 **Description:**
 
-> GymQuest turns the training you already do into a game.
+> HeroWeight turns the training you already do into a game.
 >
 > LOG IT. Start a session, pick your exercises and log every set: weight and reps, bodyweight
 > reps, or holds by the second. It works without a connection and catches up by itself. Plan
@@ -61,10 +61,10 @@ what this page says: change both. Once the app is listed, put the listing's addr
 >
 > FAIR PLAY. Every workout is checked for whether it is plausible. Cheating does not pay.
 >
-> YOURS. No ads, no tracking. Download everything GymQuest keeps about you, or delete your
+> YOURS. No ads, no tracking. Download everything HeroWeight keeps about you, or delete your
 > account, from the app at any time.
 >
-> You have to be 16 or older to use GymQuest. GymQuest is a game, not a coach or a doctor:
+> You have to be 16 or older to use HeroWeight. HeroWeight is a game, not a coach or a doctor:
 > train within your limits.
 
 **Category:** Health & Fitness. Secondary (App Store): Sports.
@@ -153,7 +153,7 @@ itself; it uses HTTPS.
 
 ## Notes for the reviewer
 
-> GymQuest is a game played by logging strength training. To review it you need an account:
+> HeroWeight is a game played by logging strength training. To review it you need an account:
 >
 > Email: (a prepared account)
 > Password: (its password)
@@ -180,7 +180,7 @@ reviewer's. Do not write its password into this file.
 
 ## Before the first submission
 
-- [ ] Somebody reads the mailbox behind `gymquest@jameseriksson.com` (the stores write there,
+- [ ] Somebody reads the mailbox behind `heroweight@jameseriksson.com` (the stores write there,
       and so do players).
 - [ ] The privacy policy and the terms have been read by a lawyer, or the risk is taken knowingly.
 - [ ] The R2 bucket exists, so that handing in a video works (sections 6 to 8).

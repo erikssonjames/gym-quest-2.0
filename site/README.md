@@ -1,13 +1,13 @@
 # The landing page
 
-What <https://gymquest.jameseriksson.com> shows: an ad for the app. Plain HTML, CSS and one small
+What <https://heroweight.jameseriksson.com> shows: an ad for the app. Plain HTML, CSS and one small
 script, built by a script without packages and served by nginx. Why it is made this way:
 [decision 44](../docs/decisions/0044-the-landing-page-is-static-and-keeps-nothing.md).
 
 ```
 node site/build.mjs                                   # writes site/dist
-docker build -f site/Dockerfile -t gymquest-site .    # from the root of the repository
-docker run --rm -p 8095:8080 gymquest-site            # http://localhost:8095
+docker build -f site/Dockerfile -t heroweight-site .    # from the root of the repository
+docker run --rm -p 8095:8080 heroweight-site            # http://localhost:8095
 node site/ads/render.mjs                              # after a build: draws the ads and the link preview
 ```
 

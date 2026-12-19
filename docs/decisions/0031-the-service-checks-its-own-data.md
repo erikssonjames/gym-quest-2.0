@@ -20,7 +20,7 @@ claimed quest the ledger never paid, something left of an erased account.
 - **A check reports. It never repairs.** A finding is logged, kept in `data_check_result` with its
   first few rows as sentences, shown on the admin's Operations screen, and alerted on. A person
   decides what to do. Nothing in `operations` writes to another module's table.
-- **A gap counts once it is an hour old** (`gymquest.operations.settle-after`). An event is
+- **A gap counts once it is an hour old** (`heroweight.operations.settle-after`). An event is
   handled in seconds and a failed one retried every minute, so an hour is long past "still on its
   way", and a day before the outbox gives up.
 - **A check follows a workout only from the moment the later module existed in this database.**

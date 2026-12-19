@@ -91,7 +91,7 @@ function html({ name, message, format }) {
 <div class="ad ${format} ${name}-ad m-${message.ground}">
 <svg class="pattern"><use href="#pattern-${message.ground}"/></svg>
 ${message.picture(format)}
-<div class="words"><div class="brand"><img src="/icon.png">GymQuest</div>
+<div class="words"><div class="brand"><img src="/icon.png">HeroWeight</div>
 <h1>${message.title}</h1><p>${message.text}</p><span class="soon">Coming to iPhone</span></div>
 </div></body></html>`;
 }
@@ -120,7 +120,7 @@ mkdirSync(join(ads, 'out'), { recursive: true });
 await Promise.all(
   jobs.map(async ({ width, height, out }, index) => {
     // A profile of its own, so it neither touches nor waits for the browser somebody is using.
-    const profile = mkdtempSync(join(tmpdir(), 'gymquest-ad-'));
+    const profile = mkdtempSync(join(tmpdir(), 'heroweight-ad-'));
     await promisify(execFile)(chrome, [
       '--headless',
       '--hide-scrollbars',

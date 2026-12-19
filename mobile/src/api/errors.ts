@@ -76,7 +76,7 @@ export function describeError(error: unknown): { message: string; requestId?: st
     return { message: error.message, requestId: error.requestId };
   }
   // fetch rejects with a TypeError when the request never got an answer.
-  return { message: 'Could not reach GymQuest. Check your connection and try again.' };
+  return { message: 'Could not reach HeroWeight. Check your connection and try again.' };
 }
 
 /** The backend's message for one form field, if the failure was about that field. */

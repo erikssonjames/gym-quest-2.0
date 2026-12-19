@@ -41,7 +41,7 @@ const listeners = new Set<() => void>();
 /** The files of this run's drafts, by video id. A browser has no other way back to them. */
 const files = new Map<string, Blob>();
 
-const storageKey = (user: string) => `gymquest.video-drafts.${user}`;
+const storageKey = (user: string) => `heroweight.video-drafts.${user}`;
 
 /** The draft key of a skill quest. */
 export const questVideoKey = (questId: string) => `quest:${questId}`;

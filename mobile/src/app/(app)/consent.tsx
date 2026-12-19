@@ -41,7 +41,7 @@ export default function ConsentScreen() {
         title={askAge ? 'Before you go on' : 'The terms have changed'}
         subtitle={
           askAge
-            ? 'GymQuest now asks everybody two things: how old they are, and to agree to its terms.'
+            ? 'HeroWeight now asks everybody two things: how old they are, and to agree to its terms.'
             : 'Read the new terms and agree to them to go on.'
         }
       />

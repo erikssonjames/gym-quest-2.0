@@ -1,6 +1,6 @@
 # Roadmap
 
-GymQuest is built in sections. Each section gets its own detailed plan when it is started; this file
+HeroWeight is built in sections. Each section gets its own detailed plan when it is started; this file
 tracks the order, what each one delivers, and the questions that must be answered when it begins.
 
 Status values: `not started`, `in progress`, `done`.
@@ -9,7 +9,7 @@ Status values: `not started`, `in progress`, `done`.
 |---|---|---|---|---|
 | 0 | Foundation / walking skeleton | Monorepo, backend + app skeleton, keyed logging, versioning, CI, local stack, first deploy | — | done |
 | 1 | Identity & accounts | Sign-up/in (email, Google, Apple), sessions, profile, roles, account deletion | 0 | in progress: see below |
-| 1.1 | Design system foundations | The GymQuest design system in code: tokens for light and dark, gluestack-ui components, the code input, polished sign-in screens | 1 | done, except a run on a real phone |
+| 1.1 | Design system foundations | The HeroWeight design system in code: tokens for light and dark, gluestack-ui components, the code input, polished sign-in screens | 1 | done, except a run on a real phone |
 | 1.2 | Email that arrives and looks right | A designed HTML email and a sender that is not `no-reply` | 1 | done, except where it lands (see below) |
 | 2 | App shell & game components | Navigation and tab bar, game components (level card, quest card, XP chip, reward moments), app icon and splash | 1.1 | done, except a run on a real phone (see below) |
 | 3 | Exercise catalog & workout logging | Catalog (weights, bodyweight, holds), plan a workout, log set by set offline-first, history | 1, 2 | done, except a run on a real phone (see below) |
@@ -23,7 +23,7 @@ Status values: `not started`, `in progress`, `done`.
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | done, except a bucket for the backups and a build with source maps (see below) |
 | 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | done, except what needs the store accounts and a lawyer's reading (see below) |
 | 12.1 | Closing what was left open | The gaps sections 1 to 12 listed that need neither an account nor a phone: a plan saved without a connection and put in order, the earned moment for a workout paid later, a moment for a badge's tier, held XP in one number, a report answered to whoever made it, comments a stretch at a time, a switch for the posts that make themselves, the decided reviews, a development build profile, the alert for a report that waits | 12 | done, except what needs the accounts (see below) |
-| 12.2 | Landing page | `gymquest.jameseriksson.com` as an ad for the app, in place of the old browser app, and images to advertise with ([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md), [site/README.md](../site/README.md)) | 10 | done, except pictures from a real phone and the App Store button |
+| 12.2 | Landing page | `heroweight.jameseriksson.com` as an ad for the app, in place of the old browser app, and images to advertise with ([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md), [site/README.md](../site/README.md)) | 10 | done, except pictures from a real phone and the App Store button |
 | 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | in progress: everything is prepared, James walks through it (see below) |
 
 ## Section 1: where it stands
@@ -49,7 +49,7 @@ Left before the section is done:
 ## Step 1.1: what it covered
 
 Section 2 was to deliver the design system. Its foundations were pulled forward because the first
-screens already needed them: the tokens of the GymQuest design system for both themes, the base
+screens already needed them: the tokens of the HeroWeight design system for both themes, the base
 components on gluestack-ui ([decision 13](decisions/0013-gluestack-on-uniwind.md)), the six-box code
 input, and the sign-in, sign-up, password and account screens rebuilt on them.
 [design-system.md](design-system.md) says where each part lives. Section 2 keeps the app shell and the
@@ -66,14 +66,14 @@ Done in code:
 - Every email is a designed HTML email with a plain-text alternative that says the same, built from
   one `EmailContent` (`backend/.../platform/EmailContent.java`), in the design system's light colours,
   with the code set large.
-- The sender is `GymQuest <gymquest@jameseriksson.com>`, here and in `k3s-config`. A `Reply-To` can be
+- The sender is `HeroWeight <heroweight@jameseriksson.com>`, here and in `k3s-config`. A `Reply-To` can be
   configured (`MAIL_REPLY_TO`).
 
 Left:
 
 - **See where it lands.** Sign up against production and check the inbox. The sender has little
   reputation yet, so the first emails can still be filtered; marking one as "not spam" helps.
-- **A mailbox for replies.** `gymquest@jameseriksson.com` is the sender; if nothing reads it, set
+- **A mailbox for replies.** `heroweight@jameseriksson.com` is the sender; if nothing reads it, set
   `MAIL_REPLY_TO` to a mailbox that is read.
 - **A subdomain for sending, before launch.** Resend lists it as a possible improvement: mail from
   `something.jameseriksson.com` keeps this app's reputation apart from other mail on the root domain.
@@ -90,7 +90,7 @@ Done, and checked in the browser in both themes:
   works today: `Start workout` is disabled, lists show their empty state, and the level card, the
   streak and the quests are left out until sections 3, 4 and 7 have something to put in them. The
   build information moved to `Profile`. A build older than the backend's minimum is stopped at an
-  "Update GymQuest" screen.
+  "Update HeroWeight" screen.
 - **The game components** (`mobile/src/ui/game`): level card, quest card and quest row, the XP, held,
   tier and streak chips, session and badge rows, the reward layer (halo, sparkles, counting amount,
   shine), the earned moment and the level-up screen. They take plain values, not API types; the
@@ -259,7 +259,7 @@ Left, or left out on purpose:
   development-only screen linked from Profile.
 - **The real bucket.** Production has no R2 bucket yet. It needs the bucket, an API token
   (`MEDIA_S3_ENDPOINT`, `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY` in
-  `apps/gymquest2`), and CORS on the bucket allowing `PUT`, `GET` and `HEAD` from the web app's
+  `apps/heroweight`), and CORS on the bucket allowing `PUT`, `GET` and `HEAD` from the web app's
   origin with the `Content-Type` header. S3Mock does not check signatures, so the first upload
   against R2 is the test of them.
 - **A run on a real phone**, shared with the sections before. New here and unseen outside the
@@ -355,7 +355,7 @@ Left, or left out on purpose:
 - **The real bucket**, shared with sections 6 and 7. Until production has one, handing in a video
   there ends in an error.
 - **A hold longer than a video can be.** A video is three minutes at most, so a longer hold cannot
-  be handed in, and the plank board ends there. `gymquest.media.max-video-duration` raises it.
+  be handed in, and the plank board ends there. `heroweight.media.max-video-duration` raises it.
 - **No bodyweight classes and no age groups.** Section 12 decided: a birth date is not kept, so
   no age groups; body weight can be told, so classes can come once there are players to fill them.
 - **Records pay no XP,** and no quest counts them.
@@ -403,7 +403,7 @@ Left, or left out on purpose:
 - **Push on a real phone.** Nothing has been pushed to a phone. The EAS project exists (its id is
   in `app.json` under `extra.eas.projectId`). It still needs push credentials from `eas credentials` (an APNs key,
   an FCM key and `google-services.json`), a development build, and `PUSH_ENABLED=true` in
-  `apps/gymquest2`. `ExpoPushSender` follows Expo's documentation and has never talked to Expo.
+  `apps/heroweight`. `ExpoPushSender` follows Expo's documentation and has never talked to Expo.
   On that first run, also look at when the app asks for permission to notify: today it is when a
   signed-in player first opens the app.
 - **A run on a real phone**, shared with the sections before. New here besides push: nothing that
@@ -436,7 +436,7 @@ Done, tested and checked in the browser in both themes:
   `id`; one this build has never seen gets the plain shield.
 - **Badge emblems.** A ring with an arc for every tier, filled for the tiers reached, around the
   icon of what the badge counts. The four specialists lead with their skill.
-- **Seven icons of GymQuest's own,** drawn like the Lucide icons next to them: sets, reps, the
+- **Seven icons of HeroWeight's own,** drawn like the Lucide icons next to them: sets, reps, the
   skills trained, and one for each skill: a barbell pressed away, a bar pulled down, a pair of
   legs and a waist. A skill
   quest leads with its skill.
@@ -756,10 +756,10 @@ Left, or left out on purpose:
 - **The texts were not read by a lawyer.** They say what the service does, and
   `LegalPagesTests` keeps their numbers honest. Whether they say it the way the law wants is a
   lawyer's to judge, before the open beta.
-- **The alert for a report that waits** came with step 12.1: `GymQuestReportWaiting` in
+- **The alert for a report that waits** came with step 12.1: `HeroWeightReportWaiting` in
   `k3s-config`, after twelve hours.
 - **A mailbox that is read.** The policy, the terms and the stores send people to
-  `gymquest@jameseriksson.com`.
+  `heroweight@jameseriksson.com`.
 - **Screenshots and the reviewer's account** wait for section 13's prepared players and a build.
 - **Production's test data** is to be deleted before the first tester signs up
   ([beta.md](beta.md)). Until then the accounts there are asked the two questions like any other.
@@ -910,7 +910,7 @@ event model allows write-time fan-out later.
   ([decision 29](decisions/0029-a-notification-is-a-row-and-a-push-on-top.md)).
 - **10** — Settled, though the roadmap had listed no question. A drawing is data in the app and
   is drawn by it; a rank is one shield that gains something, in its own colours; a badge is a
-  ring of its tiers; a quest leads with what it counts, in an icon of GymQuest's own where no
+  ring of its tiers; a quest leads with what it counts, in an icon of HeroWeight's own where no
   icon set has one
   ([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)).
 - **11** — Settled. No staging environment: the node has the room, but before release

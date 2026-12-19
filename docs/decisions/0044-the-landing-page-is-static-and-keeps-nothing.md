@@ -1,10 +1,10 @@
 # 44. The landing page is static and keeps nothing
 
-**Decision.** `gymquest.jameseriksson.com` advertises the app. It is a folder of this repository
+**Decision.** `heroweight.jameseriksson.com` advertises the app. It is a folder of this repository
 (`site/`), built into plain files and served by an nginx of its own, next to the API in the
-namespace `gymquest2`. It has no form, no cookies, no analytics, loads nothing from anybody else
+namespace `heroweight`. It has no form, no cookies, no analytics, loads nothing from anybody else
 and keeps no access log. Until the app is in the App Store it says "Coming to iPhone" where the
-button will be. The browser app that used to be at the address (`apps/gym-quest`) is removed.
+button will be. The browser app that came before this one is removed.
 
 **Why.** The app is for phones, and the old address led to a sign-in for something else. There is
 nothing to download yet, and the honest options were to say so or to collect email addresses. A

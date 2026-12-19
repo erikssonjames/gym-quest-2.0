@@ -27,8 +27,8 @@ function CrashScreen({ reported, reference, onRetry }: CrashScreenProps) {
         </Text>
         <Text className="text-center text-muted-foreground">
           {reported
-            ? 'GymQuest ran into a problem, and it was reported. Your sessions are safe on this phone.'
-            : 'GymQuest ran into a problem. Your sessions are safe on this phone.'}
+            ? 'HeroWeight ran into a problem, and it was reported. Your sessions are safe on this phone.'
+            : 'HeroWeight ran into a problem. Your sessions are safe on this phone.'}
         </Text>
         <Text variant="muted" selectable className="text-center">
           Reference: {reference}

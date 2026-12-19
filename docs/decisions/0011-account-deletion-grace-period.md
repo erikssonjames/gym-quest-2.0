@@ -10,7 +10,7 @@ on a date the user is told.
 **Consequence.**
 
 - The date of erasure (`purge_after`) is written on the account when deletion is requested and stated
-  in the email sent at that moment. Changing the grace period (`gymquest.identity.account-deletion-grace`)
+  in the email sent at that moment. Changing the grace period (`heroweight.identity.account-deletion-grace`)
   affects later requests only.
 - Three events tell other modules what to do: `AccountDeletionRequested` (hide this user from others),
   `AccountRestored` (show them again) and `AccountPurged` (erase or anonymise what you hold). Each module

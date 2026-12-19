@@ -1,7 +1,7 @@
 import { tva } from '@gluestack-ui/utils/nativewind-utils';
 
 /**
- * The GymQuest type scale. These variants are the only text styles: a screen picks one, it does not
+ * The HeroWeight type scale. These variants are the only text styles: a screen picks one, it does not
  * set a size or weight of its own. The app uses the system font, so there is no font family here.
  */
 export const textStyle = tva({
