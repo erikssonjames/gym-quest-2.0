@@ -2,6 +2,7 @@
   "expo": {
     "name": "GymQuest",
     "slug": "gymquest",
+    "owner": "erikssonjames",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -42,7 +43,12 @@
           }
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-video",
       [
         "@sentry/react-native/expo",
@@ -68,11 +74,17 @@
           "microphonePermission": "GymQuest records sound with a video of a lift."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "593c8057-08ff-4a11-9a91-cd4f2abef91e"
+      }
     }
   }
 }

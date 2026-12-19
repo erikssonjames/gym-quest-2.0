@@ -2,7 +2,23 @@
 
 How GymQuest gets from "runs in the browser on a developer machine" to "in the stores", in three
 steps that each have a way in and a way out. Nothing here has been run yet: there is no Apple or
-Google developer account behind the app, no EAS project, and no build.
+Google developer account behind the app, and no build.
+
+## iPhone first
+
+Decided on 2026-12-19: the app goes to the App Store first, and to Google Play later or not at all.
+
+- **Google wants an organization behind a health app.** Its
+  [Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890)
+  say health apps register as an organization, with a D-U-N-S number, and its
+  [list of categories](https://support.google.com/googleplay/android-developer/answer/13996367)
+  counts fitness trackers as health apps. The examples it gives for the rule are medical apps, so
+  it may be read more kindly, but a refusal would come after the work. There is no business behind
+  GymQuest.
+- **Apple takes a private person.** Their legal name is shown as the seller.
+
+Android stays supported in the code. What is said about Google Play below waits until there is a
+business to publish under, or an answer from Google that a personal account will do.
 
 ## What it runs against
 
@@ -22,13 +38,18 @@ consequences.
 
 Things only the owner of the accounts can do, each needed by something a section left open:
 
-- [ ] **An Apple Developer account** and a **Google Play developer account**. A personal Google
-      account made since November 2023 has to run a closed test with at least 12 testers for 14
-      days before it may publish to production, so the closed beta below is not optional.
-- [ ] **An EAS project:** `eas init` in `mobile/` writes its id to `app.json`
-      (`extra.eas.projectId`). Push needs it (section 9).
-- [ ] **Push credentials** from `eas credentials`: an APNs key, an FCM key and
-      `google-services.json`. Then `PUSH_ENABLED=true` in `apps/gymquest2`.
+- [ ] **An Apple Developer account,** as an individual. 99 USD a year.
+- [ ] *Later:* **a Google Play developer account,** as an organization (see above). Should a personal
+      one do after all: one made since November 2023 has to run a closed test with at least 12
+      testers for 14 days before it may publish to production.
+- [ ] **Whether you are a trader,** which Apple asks before an app can be sold or given away in the
+      EU. A trader's address, phone number and email are shown on the App Store.
+- [x] **An EAS project:** `@erikssonjames/gymquest`, made on 2026-12-19. Its id is in `app.json`
+      (`extra.eas.projectId`). `eas init` also writes settings of the plugins into `app.json`
+      (`android.permissions`, `extra.router`): they were taken out again, because they are worked
+      out at every build.
+- [ ] **Push credentials** from `eas credentials`: an APNs key, and for Android later an FCM key
+      and `google-services.json`. Then `PUSH_ENABLED=true` in `apps/gymquest2`.
 - [ ] **Two R2 buckets:** one for videos (sections 6 to 8: `MEDIA_S3_*`, and CORS on the bucket),
       one private for backups (section 11).
 - [ ] **A login to GlitchTip,** with its email switched on (`docs/operations.md`).
@@ -61,10 +82,11 @@ Things only the owner of the accounts can do, each needed by something a section
 All three talk to `https://gymquest-api.jameseriksson.com`.
 
 ```
-npx eas-cli@latest build --profile development --platform android
-npx eas-cli@latest build --profile preview --platform android
-npx eas-cli@latest build --profile production --platform all
-npx eas-cli@latest submit --profile production --platform all
+npx eas-cli@latest device:create                                   # once for each iPhone, before the first two
+npx eas-cli@latest build --profile development --platform ios
+npx eas-cli@latest build --profile preview --platform ios
+npx eas-cli@latest build --profile production --platform ios
+npx eas-cli@latest submit --profile production --platform ios       # to TestFlight
 ```
 
 The first build is also the first run on a real phone, which every section of the roadmap left
@@ -77,11 +99,11 @@ and Google Play's internal testing track. No store review. This is where the lis
 a real phone" are worked off, push is seen to arrive, and a video goes to the real bucket.
 
 Out when: sign-up, a logged session offline and online, a quest claimed, a video handed in and
-reviewed, a push received and the export downloaded have all been done on an iPhone and an
-Android phone, and the data health checks are clean.
+reviewed, a push received and the export downloaded have all been done on an iPhone, and the data
+health checks are clean.
 
 **2. Closed: twenty to fifty invited people.** TestFlight's external testers (Apple reviews the
-first build) and a closed track on Google Play, 14 days at least, with 12 testers or more. This
+first build), 14 days at least. With Google Play, a closed track and 12 testers or more. This
 is the first time strangers post comments and hand in videos, so it is the first test of the
 review queue as a daily job.
 

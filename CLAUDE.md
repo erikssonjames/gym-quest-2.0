@@ -225,8 +225,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   phone that is gone.
 - Publishing another module's event in a test needs a transaction around it
   (`TransactionTemplate`), or the outbox never hands it to the listeners.
-- Push needs an EAS project id in `app.json` and credentials; without them the app registers no
-  phone and the backend's `PUSH_ENABLED` stays off. Neither exists yet.
+- Push needs the EAS project id, which is in `app.json`, and credentials, which do not exist yet.
+  Without them no push arrives, and the backend's `PUSH_ENABLED` stays off.
 - `expo-dev-client` is installed, so `pnpm start` expects a development build on a phone;
   `pnpm start --go` is Expo Go. The browser (`pnpm web`) is the same either way.
 - The day's limit on workout XP is quickly reached when players are prepared by script. A

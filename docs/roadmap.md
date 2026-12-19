@@ -398,8 +398,8 @@ Done, tested on the backend and checked in the browser in both themes:
 
 Left, or left out on purpose:
 
-- **Push on a real phone.** Nothing has been pushed to a phone. It needs an EAS project (its id in
-  `app.json` under `extra.eas.projectId`), push credentials from `eas credentials` (an APNs key,
+- **Push on a real phone.** Nothing has been pushed to a phone. The EAS project exists (its id is
+  in `app.json` under `extra.eas.projectId`). It still needs push credentials from `eas credentials` (an APNs key,
   an FCM key and `google-services.json`), a development build, and `PUSH_ENABLED=true` in
   `apps/gymquest2`. `ExpoPushSender` follows Expo's documentation and has never talked to Expo.
   On that first run, also look at when the app asks for permission to notify: today it is when a
@@ -744,7 +744,7 @@ Done, tested on the backend and checked in the browser in both themes:
 Left, or left out on purpose:
 
 - **Nothing has been submitted or built.** There is no Apple or Google developer account behind
-  the app and no EAS project. [beta.md](beta.md) lists what only their owner can do; the build
+  the app. [beta.md](beta.md) lists what only their owner can do; the build
   profiles have never run.
 - **The texts were not read by a lawyer.** They say what the service does, and
   `LegalPagesTests` keeps their numbers honest. Whether they say it the way the law wants is a
