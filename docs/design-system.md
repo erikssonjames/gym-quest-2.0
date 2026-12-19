@@ -18,7 +18,7 @@ code. [Decision 13](decisions/0013-gluestack-on-uniwind.md) explains the librari
 | Icons | `mobile/src/ui/app-icon.tsx` |
 | The game's art: rank emblems, badge emblems, GymQuest's own icons | `mobile/src/ui/art/` (the drawings), `RankEmblem` and `BadgeEmblem` in `mobile/src/ui/game/` |
 | The mark | `mobile/src/ui/brand-mark.tsx` in the app; `mobile/scripts/render-brand.mjs` for the icon, splash and favicon |
-| Tab bar | `mobile/src/app/(app)/(tabs)/_layout.tsx` |
+| Tab bar | `mobile/src/navigation/tabs.ts` says what is on it. `mobile/src/app/(app)/(tabs)/_layout.ios.tsx` is the system's own bar on an iPhone, `_layout.tsx` the app's on Android and in the browser ([decision 43](decisions/0043-the-iphone-draws-its-own-tab-bar.md)) |
 | Numbers and dates | `mobile/src/lib/format.ts` |
 
 ## Colour names
@@ -172,7 +172,8 @@ Added after the first walk through the user test, not (yet) in the design system
 - **Sections that stand together look different.** A `Section` takes an `icon`, a `tone` and a short
   `note`. Quests lead with a `ProgressRing`, sessions with the date as a calendar leaf.
 - **A reward to claim is the loudest thing on a screen:** the `ClaimBanner` on Train, a tinted card
-  with a filled button on Quests, and a number in `xp` on the tab.
+  with a filled button on Quests, and a number in `xp` on the tab (on an iPhone in the system's red,
+  like every badge there).
 - **Unread** is `UnreadCount` (things that want something from the player) or `UnreadDot` (things
   that are only new), in `unread.tsx`. `mobile/src/unread` decides which: `news.ts` compares what
   is there with the mark the player left, and `seen.ts` keeps the marks on the phone. A screen of

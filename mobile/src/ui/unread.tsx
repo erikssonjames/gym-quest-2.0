@@ -19,6 +19,11 @@ type UnreadCountProps = {
 /** More than this is not worth reading exactly, and does not fit on an icon. */
 const MOST = 9;
 
+/** A count as it is written on a mark. */
+function unreadLabel(count: number): string {
+  return count > MOST ? `${formatNumber(MOST)}+` : formatNumber(count);
+}
+
 function UnreadCount({ count, tone = 'unread', className = '' }: UnreadCountProps) {
   if (count <= 0) {
     return null;
@@ -29,7 +34,7 @@ function UnreadCount({ count, tone = 'unread', className = '' }: UnreadCountProp
       <Text
         variant="label"
         className={`text-[11px] leading-[14px] tracking-normal tabular-nums ${tone === 'xp' ? 'text-xp-foreground' : 'text-unread-foreground'}`}>
-        {count > MOST ? `${formatNumber(MOST)}+` : formatNumber(count)}
+        {unreadLabel(count)}
       </Text>
     </View>
   );
@@ -39,4 +44,4 @@ function UnreadDot({ className = '' }: { className?: string }) {
   return <View className={`h-2.5 w-2.5 rounded-full bg-unread ${className}`} />;
 }
 
-export { UnreadCount, UnreadDot };
+export { UnreadCount, UnreadDot, unreadLabel };

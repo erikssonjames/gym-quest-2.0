@@ -155,6 +155,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   workouts whose earned moment is still owed (`uncelebrated` in the training store).
 - What is unread is a mark on the phone too (`mobile/src/unread`): a screen calls `useSeeing` with
   what is on it, and the tab bar compares that with what is there now.
+- The tab bar is two files: the system's own on an iPhone (`(tabs)/_layout.ios.tsx`, glass from iOS 26)
+  and the app's everywhere else (`(tabs)/_layout.tsx`). What is on it is in
+  `mobile/src/navigation/tabs.ts`. The iPhone's draws all five tabs at the start, so what a tab does
+  on being looked at asks `useIsFocused` (`docs/decisions/0043`).
 - A player is shown by `PlayerAvatar`, never by a letter or an icon. A picture is drawn again by the
   backend before it is kept, and can be read by anybody who has its id (`docs/decisions/0039`).
 - The game's art (rank emblems, rank cards, badge emblems, avatars, GymQuest's own icons) is data in
