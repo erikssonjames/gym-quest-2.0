@@ -176,8 +176,14 @@ export function canHandIn(board: LeaderboardSummary, leftOut: boolean): boolean 
   return !board.entry || best.value > board.entry.value;
 }
 
-/** Where the player stands on a board, in a few words, for the list of boards. */
+/**
+ * Where the player stands on a board, in a few words, for the list of boards. One who is left out
+ * stands nowhere, so the board says what it ranks by and who leads it.
+ */
 export function boardStanding(board: LeaderboardSummary, leftOut: boolean): string {
+  if (leftOut) {
+    return rankedBy(board.measure);
+  }
   if (board.submission?.status === 'PENDING') {
     return 'Waiting for a reviewer';
   }

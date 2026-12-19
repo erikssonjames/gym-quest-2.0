@@ -29,7 +29,7 @@ public final class EmailContent {
     private static final String TEXT = "#101418";
     private static final String MUTED = "#5b6573";
     private static final String CODE_BACKGROUND = "#eceef2";
-    private static final String PRIMARY = "#d0450b";
+    private static final String PRIMARY = "#0b7285";
     private static final String FONT =
             "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 

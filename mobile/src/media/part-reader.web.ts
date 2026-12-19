@@ -2,7 +2,7 @@ import type { PartReader } from './part-reader';
 import type { PickedVideo } from './upload';
 
 /** In a browser the picker hands over the file itself, and a slice of it is read as it is sent. */
-export function openParts(video: PickedVideo): PartReader {
+export function openParts(video: Pick<PickedVideo, 'uri' | 'file'>): PartReader {
   const file = video.file;
   if (!file) {
     throw new Error('The browser did not hand over the file.');

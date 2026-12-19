@@ -10,6 +10,8 @@ import {
   postIcon,
   postLink,
   reactionCount,
+  recordLine,
+  sharedWorkout,
 } from './labels';
 
 const NOW = new Date(2026, 10, 28, 12);
@@ -18,6 +20,7 @@ function card(overrides: Partial<PlayerCard> = {}): PlayerCard {
   return {
     id: '019ab000-0000-7000-8000-000000000001',
     username: 'iron_ida',
+    face: {},
     level: 12,
     rankId: 'bronze',
     rankName: 'Bronze',
@@ -106,8 +109,8 @@ describe('posts', () => {
     expect(postIcon('LEVEL')).toEqual({ name: 'rank', tone: 'xp' });
     expect(postIcon('REWARD')).toEqual({ name: 'xp', tone: 'xp' });
     expect(postIcon('WORKOUT')).toEqual({ name: 'session', tone: 'primary' });
-    expect(postIcon('RECORD')).toEqual({ name: 'personalRecord', tone: 'neutral' });
-    expect(postIcon('LEADERBOARD')).toEqual({ name: 'leaderboard', tone: 'neutral' });
+    expect(postIcon('RECORD')).toEqual({ name: 'personalRecord', tone: 'record' });
+    expect(postIcon('LEADERBOARD')).toEqual({ name: 'leaderboard', tone: 'record' });
   });
 
   it('writes who the author is and the day under their name', () => {
@@ -144,5 +147,52 @@ describe('posts', () => {
     expect(commentCount(0)).toBe('Comment');
     expect(commentCount(1)).toBe('1 comment');
     expect(commentCount(12)).toBe('12 comments');
+  });
+});
+
+describe('sharedWorkout', () => {
+  const lines = ['50 min, 24 sets, 10,560 kg lifted', 'Bench Press, 6 sets', 'Dip, Weighted, 1 set'];
+
+  it('is what the backend sends', () => {
+    const workout = { minutes: 5, sets: 1, exercises: [{ name: 'Plank', sets: 1 }], moreExercises: 0 };
+    expect(sharedWorkout(post({ kind: 'WORKOUT', lines, workout }))).toBe(workout);
+  });
+
+  it('is read out of the sentences of a post from before that', () => {
+    expect(sharedWorkout(post({ kind: 'WORKOUT', lines: [...lines, 'and 2 more exercises'] }))).toEqual({
+      minutes: 50,
+      sets: 24,
+      volumeKg: 10560,
+      exercises: [
+        { name: 'Bench Press', sets: 6 },
+        { name: 'Dip, Weighted', sets: 1 },
+      ],
+      moreExercises: 2,
+    });
+    expect(sharedWorkout(post({ kind: 'WORKOUT', lines: ['1 min, 1 set'] }))).toEqual({
+      minutes: 1,
+      sets: 1,
+      volumeKg: undefined,
+      exercises: [],
+      moreExercises: 0,
+    });
+  });
+
+  it('leaves sentences it does not know to be shown as they are', () => {
+    expect(sharedWorkout(post({ kind: 'WORKOUT', lines: ['Trained hard'] }))).toBeUndefined();
+    expect(sharedWorkout(post({ kind: 'WORKOUT', lines: [lines[0], 'A great day'] }))).toBeUndefined();
+    expect(sharedWorkout(post({ kind: 'REWARD', lines }))).toBeUndefined();
+  });
+});
+
+describe('recordLine', () => {
+  it('takes a record apart into the exercise, the set and what it beat', () => {
+    expect(recordLine('Bench Press: 70 kg for 8 reps, up from 60 kg')).toEqual({
+      title: 'Bench Press',
+      amount: '70 kg for 8 reps',
+      before: 'up from 60 kg',
+    });
+    expect(recordLine('Dead Hang: 1 min 35 s')).toMatchObject({ amount: '1 min 35 s', before: undefined });
+    expect(recordLine('And 3 more')).toEqual({ title: 'And 3 more' });
   });
 });

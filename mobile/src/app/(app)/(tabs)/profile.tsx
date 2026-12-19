@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, View } from 'react-native';
 
 import { ApiError, apiBaseUrl } from '@/api/client';
 import { appVersion } from '@/api/context';
@@ -7,6 +8,8 @@ import { useMe } from '@/auth/api';
 import { formatCount } from '@/lib/format';
 import { reportingEnabled } from '@/lib/reporting';
 import { useSanctions } from '@/moderation/api';
+import { useProgression } from '@/progression/api';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -14,17 +17,22 @@ import { Divider } from '@/ui/divider';
 import { ListRow } from '@/ui/list-row';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { Text } from '@/ui/text';
+import { UnreadDot } from '@/ui/unread';
+import { useStandingNews } from '@/unread/use-unread';
 
 /**
- * Profile: who the player is, the way to their own page and their account, and which builds are talking. A player a
- * reviewer decided something about finds the way to it here, and an admin the way to the review
+ * Profile: who the player is, the way to their own page and their account, and which builds are
+ * talking. A player a reviewer decided something about finds the way to it here, at the top until
+ * they have read it, and an admin the way to the review
  * queue.
  */
 export default function ProfileScreen() {
   const me = useMe();
   const meta = useMeta();
   const sanctions = useSanctions();
+  const progression = useProgression();
   const inPlace = (sanctions.data ?? []).filter((sanction) => !sanction.liftedAt).length;
+  const unread = useStandingNews();
   const user = me.data;
   if (!user) {
     return null; // the layout above only renders the tabs once the account has loaded
@@ -35,23 +43,41 @@ export default function ProfileScreen() {
     <Screen>
       <ScreenHeader title="Profile" />
 
+      {unread && (
+        <Card size="flush" className="overflow-hidden border-2 border-unread">
+          <ListRow
+            href="/standing"
+            leading={<IconTile name="standing" tone="danger" />}
+            title="Something was decided about your account"
+            titleLines={2}
+            subtitle="Read what, and why. You have not opened it yet."
+            trailing={<UnreadDot />}
+          />
+        </Card>
+      )}
+
       <Card>
-        <View className="flex-row items-center gap-3">
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            className="h-14 w-14 items-center justify-center rounded-full bg-primary-soft">
-            <Text variant="reward" className="text-primary">
-              {name.charAt(0).toUpperCase()}
-            </Text>
-          </View>
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text variant="heading" numberOfLines={1}>
-              {name}
-            </Text>
-            <Text variant="muted">@{user.username}</Text>
-          </View>
-        </View>
+        <Link href="/picture" asChild>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="Change your picture or avatar"
+            className="active:opacity-80">
+            <View className="flex-row items-center gap-4">
+              <View>
+                <PlayerAvatar player={user} size={72} rank={progression.data?.rank.id} />
+              </View>
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text variant="heading" numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text variant="muted">@{user.username}</Text>
+                <Text variant="muted" className="font-semibold text-primary">
+                  Change picture
+                </Text>
+              </View>
+            </View>
+          </Pressable>
+        </Link>
       </Card>
 
       <Section label="Other players">
@@ -93,7 +119,8 @@ export default function ProfileScreen() {
               <Divider />
               <ListRow
                 href="/standing"
-                leading={<IconTile name="standing" />}
+                leading={<IconTile name="standing" tone={unread ? 'danger' : 'neutral'} />}
+                trailing={unread ? <UnreadDot /> : undefined}
                 title="Account standing"
                 subtitle={
                   inPlace > 0

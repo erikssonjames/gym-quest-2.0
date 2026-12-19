@@ -1,4 +1,4 @@
-// Draws the game's own artwork outside the app: every rank emblem, badge emblem and glyph as an SVG
+// Draws the game's own artwork outside the app: every rank emblem, badge emblem, glyph and avatar as an SVG
 // file, and sheets that show the whole set on the light and the dark card. Run with `pnpm art`
 // after changing anything in `src/ui/art`, and look at `art-preview/`. Nothing it writes is
 // committed: the app draws the same shapes itself, from the same files.
@@ -27,6 +27,8 @@ const out = join(root, 'art-preview');
 
 const { ART_BOX, ringArcs } = await import('../src/ui/art/shapes.ts');
 const { RANK_IDS, rankArt } = await import('../src/ui/art/ranks.ts');
+const { AVATARS } = await import('../src/ui/art/avatars.ts');
+const { CARD_BOX, RANK_CARD_IDS, rankCard } = await import('../src/ui/art/rank-cards.ts');
 const { GLYPHS } = await import('../src/ui/art/glyphs.ts');
 const { BADGE_RING, badgeColours } = await import('../src/ui/art/badges.ts');
 
@@ -145,6 +147,54 @@ for (const id of RANK_IDS) {
 for (const [name, nodes] of Object.entries(GLYPHS)) {
   write(`svg/glyph-${name}.svg`, svg(glyph(nodes, '#101418'), 24));
 }
+
+for (const avatar of AVATARS) {
+  write(`svg/avatar-${avatar.id}.svg`, svg(`<rect width="64" height="64" fill="${avatar.ground}"/>${shapes(avatar.shapes)}`));
+}
+
+// The avatars, large and at the 40px of a row, cut out as the app cuts them.
+const avatarColumn = 112;
+sheet('avatars.png', AVATARS.length * avatarColumn, 180, (theme) =>
+  `<defs><clipPath id="disc"><circle cx="32" cy="32" r="32"/></clipPath></defs>` +
+  AVATARS.map((avatar, index) => {
+    const x = index * avatarColumn;
+    const art = `<g clip-path="url(#disc)"><rect width="64" height="64" fill="${avatar.ground}"/>${shapes(avatar.shapes)}</g>`;
+    return (
+      place(art, x + 8, 12, 96) + place(art, x + 36, 118, 40) + label(avatar.name, x + avatarColumn / 2, 174, theme.muted)
+    );
+  }).join('')
+);
+
+// The ground of the level card at every rank, and beyond the last one.
+const cards = [
+  ...RANK_CARD_IDS.map((id) => [id, 1]),
+  ...[100, 125, 150, 175, 200].map((level) => ['legend', level]),
+];
+sheet('rank-cards.png', 4 * 380, 4 * 205, (theme) =>
+  cards
+    .map(([id, level], index) => {
+      const card = rankCard(id, level);
+      const x = 10 + (index % 4) * 380;
+      const y = 10 + Math.floor(index / 4) * 205;
+      const stops = card.surface
+        .map((colour, at) => `<stop offset="${at / (card.surface.length - 1)}" stop-color="${colour}"/>`)
+        .join('');
+      const name = `${id}-${level}`;
+      return (
+        `<defs><linearGradient id="${name}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient>` +
+        `<clipPath id="clip-${name}"><rect width="${CARD_BOX.width}" height="${CARD_BOX.height}" rx="16"/></clipPath></defs>` +
+        `<g transform="translate(${x} ${y})"><g clip-path="url(#clip-${name})">` +
+        `<rect width="${CARD_BOX.width}" height="${CARD_BOX.height}" fill="url(#${name})"/>` +
+        card.pattern.map((shape) => `<path d="${shape.d}" fill="${shape.fill}" opacity="${shape.opacity}"/>`).join('') +
+        `</g>${place(shapes(rankArt(id)), 20, 24, 64)}` +
+        `<text x="100" y="62" font-family="sans-serif" font-size="22" font-weight="700" fill="${card.text}">${name}</text>` +
+        `<text x="100" y="84" font-family="sans-serif" font-size="13" fill="${card.quiet}">1,200 XP to go</text>` +
+        `<rect x="20" y="120" width="320" height="10" rx="5" fill="${card.track}"/><rect x="20" y="120" width="190" height="10" rx="5" fill="${card.bar}"/></g>` +
+        label('', x, y, theme.muted)
+      );
+    })
+    .join('')
+);
 
 // The ranks, large and at the sizes the app shows them.
 const column = 112;

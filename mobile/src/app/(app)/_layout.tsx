@@ -101,6 +101,7 @@ export default function AppLayout() {
         <Stack.Protected guard={hasUsername}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="account" />
+          <Stack.Screen name="picture" />
           <Stack.Screen name="change-password" />
           <Stack.Screen name="session" />
           <Stack.Screen name="history" />

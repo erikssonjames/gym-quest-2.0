@@ -3,7 +3,16 @@ import type { Href } from 'expo-router';
 import { formatCount, formatDay, formatNumber, joinMeta } from '@/lib/format';
 import type { IconName } from '@/ui/app-icon';
 
-import type { PlayerCard, PlayerPage, Post, PostKind, ReactionKind, Relation, ReportReason } from './api';
+import type {
+  PlayerCard,
+  PlayerPage,
+  Post,
+  PostKind,
+  ReactionKind,
+  Relation,
+  ReportReason,
+  SharedWorkout,
+} from './api';
 
 /** The name a player is shown by. One who has not picked a name yet is listed as a player. */
 export function playerName(player: { username?: string }): string {
@@ -23,12 +32,68 @@ const POST_ICON: Record<PostKind, IconName> = {
   LEADERBOARD: 'leaderboard',
 };
 
-/** What stands in front of a post. A post about XP that was earned takes the colour of a reward. */
-export function postIcon(kind: PostKind): { name: IconName; tone: 'neutral' | 'xp' | 'primary' } {
+const POST_TONE: Record<PostKind, 'xp' | 'primary' | 'record'> = {
+  WORKOUT: 'primary',
+  LEVEL: 'xp',
+  REWARD: 'xp',
+  RECORD: 'record',
+  LEADERBOARD: 'record',
+};
+
+/** What stands in front of a post: every kind has an icon and a colour it is told by. */
+export function postIcon(kind: PostKind): { name: IconName; tone: 'xp' | 'primary' | 'record' } {
+  return { name: POST_ICON[kind], tone: POST_TONE[kind] };
+}
+
+// How the backend writes a shared session: `50 min, 24 sets, 10,560 kg lifted`, then a line per
+// exercise, `Bench Press, 6 sets`, and `and 2 more exercises` after a long one.
+const TOTALS = /^([\d,]+) min, ([\d,]+) sets?(?:, ([\d,]+) kg lifted)?$/;
+const EXERCISE = /^(.+), ([\d,]+) sets?$/;
+const MORE = /^and ([\d,]+) more/;
+const whole = (digits: string) => Number(digits.replace(/,/g, ''));
+
+/**
+ * The session of a post in numbers. The backend sends them, except for a post from before it did:
+ * there they are read back out of its sentences. `undefined` when those say something else; the
+ * post then shows its sentences as they are.
+ */
+export function sharedWorkout(post: Post): SharedWorkout | undefined {
+  if (post.workout) {
+    return post.workout;
+  }
+  const totals = post.kind === 'WORKOUT' ? TOTALS.exec(post.lines[0] ?? '') : null;
+  if (!totals) {
+    return undefined;
+  }
+  const exercises: SharedWorkout['exercises'] = [];
+  let moreExercises = 0;
+  for (const line of post.lines.slice(1)) {
+    const more = MORE.exec(line);
+    const exercise = EXERCISE.exec(line);
+    if (more) {
+      moreExercises = whole(more[1]);
+    } else if (exercise) {
+      exercises.push({ name: exercise[1], sets: whole(exercise[2]) });
+    } else {
+      return undefined;
+    }
+  }
   return {
-    name: POST_ICON[kind],
-    tone: kind === 'LEVEL' || kind === 'REWARD' ? 'xp' : kind === 'WORKOUT' ? 'primary' : 'neutral',
+    minutes: whole(totals[1]),
+    sets: whole(totals[2]),
+    volumeKg: totals[3] ? whole(totals[3]) : undefined,
+    exercises,
+    moreExercises,
   };
+}
+
+/**
+ * A line of a post about records in its parts: `Bench Press: 70 kg for 8 reps, up from 60 kg` is
+ * the exercise, what was done and what it beat. A line written another way is all title.
+ */
+export function recordLine(line: string): { title: string; amount?: string; before?: string } {
+  const parts = /^(.+?): (.+?)(?:, (up from .+))?$/.exec(line);
+  return parts ? { title: parts[1], amount: parts[2], before: parts[3] } : { title: line };
 }
 
 /** The line under the author of a post: their level and rank, and the day it happened. */

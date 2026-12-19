@@ -31,6 +31,7 @@ public class UserAccount extends AssignedIdEntity {
     private String passwordHash;
     private String username;
     private String displayName;
+    private String avatar;
     private String timeZone;
     private int failedLogins;
     private Instant lockedUntil;
@@ -109,6 +110,16 @@ public class UserAccount extends AssignedIdEntity {
 
     public void setDisplayName(String displayName, Instant now) {
         this.displayName = displayName;
+        this.updatedAt = now;
+    }
+
+    /** The drawn avatar the player chose, by its name in the app, or null while they have chosen none. */
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar, Instant now) {
+        this.avatar = avatar;
         this.updatedAt = now;
     }
 

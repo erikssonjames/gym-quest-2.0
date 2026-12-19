@@ -1,5 +1,6 @@
 package com.gymquest.identity.web;
 
+import com.gymquest.identity.Face;
 import com.gymquest.identity.Role;
 import com.gymquest.identity.account.SocialProvider;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -116,6 +117,7 @@ final class AuthDtos {
                     String email,
             @Schema(description = "Missing until the user has picked one.") String username,
             String displayName,
+            @Schema(description = "What other players see next to the name.") @NotNull Face face,
             @NotNull List<Role> roles,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean hasPassword,
             @NotNull List<SocialProvider> providers,
@@ -177,6 +179,7 @@ final class AuthDtos {
             @NotNull UUID id,
             @Schema(description = "Missing until the user has picked one.") String username,
             String displayName,
+            @NotNull Face face,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean banned,
             @NotNull Instant createdAt) {}
 
@@ -189,7 +192,12 @@ final class AuthDtos {
                             description = "The time zone of the phone, as an IANA name such as `Europe/Stockholm`. "
                                     + "The app sends it when it differs from the one on the account.")
                     @Size(min = 1, max = 64)
-                    String timeZone) {}
+                    String timeZone,
+            @Schema(
+                            description = "One of the avatars the app draws, by its name. Choosing one takes the "
+                                    + "player's picture down.")
+                    @Pattern(regexp = "[a-z0-9-]{1,30}", message = "must be the name of an avatar")
+                    String avatar) {}
 
     @Schema(name = "ChangePasswordRequest")
     record ChangePasswordRequest(

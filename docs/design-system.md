@@ -36,10 +36,13 @@ component copied from gluestack works without renaming. A colour utility is the 
 | `textMuted` | `muted-foreground` | metadata, labels, placeholders |
 | `border` | `border` | the hairline around cards |
 | `borderStrong` | `input` | the edge of an input or other control |
-| `primary`, `primaryText`, `primarySoft` | `primary`, `primary-foreground`, `primary-soft` | the one main action, the active tab |
+| `primary`, `primaryText`, `primarySoft` | `primary`, `primary-foreground`, `primary-soft` | the one main action, the active tab. Teal since the user test; the artifact still shows the orange it had before |
 | `xp`, `xpText`, `xpSoft`, `xpBright` | `xp`, `xp-foreground`, `xp-soft`, `xp-bright` | XP, levels, badges, rewards |
 | `success`, `successSoft` | `success`, `success-soft` | a claimed quest |
 | `danger` | `destructive`, `destructive-foreground` | destructive actions, validation errors |
+| not in the artifact | `record`, `record-soft` | records and leaderboards: gold |
+| not in the artifact | `streak`, `streak-soft` | the week streak |
+| not in the artifact | `unread`, `unread-foreground` | the dot or number on something not seen yet |
 
 ## Sizes
 
@@ -120,8 +123,8 @@ Added for records, not (yet) in the design system artifact: `RecordRow` (a perso
 line in a list card) and `LeaderboardRow` (one place on a leaderboard, with the place where a
 row's icon would be), both in `game/rows.tsx`; `Segmented` (`segmented.tsx`, one choice out of two
 or three that takes effect at once: the division); and the icons `personalRecord` and
-`leaderboard`. A record pays no XP, so its amount is bold and never `xp`-coloured; only the tile
-of a record that was just set is. On a leaderboard the reader's own place is the one row with
+`leaderboard`. A record pays no XP, so its amount is bold and never `xp`-coloured; the tile
+of a record that was just set is `record`. On a leaderboard the reader's own place is the one row with
 colour, `primary`, as the player's own things are. The connected pieces are outside `ui`:
 `labels.ts` in `mobile/src/records` turns a record or a place from the API into the plain values
 the rows take, and `VideoProof` in `mobile/src/media` is the whole way from picking a video to
@@ -134,8 +137,8 @@ row whose title is a sentence (a notification); and an `href` on `LeaderboardRow
 the video a place rests on. The connected pieces are outside `ui`, in `mobile/src/social`:
 `PostCard` (one post, with the reactions and the way to the comments), `PlayerList` (the inside
 of a list card of players) and `ReportDialog`. A post about XP (a level, a reward) has an
-`xp`-coloured tile, a shared session a `primary` one, as the player's own things are, and the
-rest are neutral. The reader's own reaction is the one chip with colour, `primary`. An unread
+`xp`-coloured tile, a shared session a `primary` one, and a record or a place on a board a
+`record` one. The reader's own reaction is the one chip with colour, `primary`. An unread
 notification has a `primary` tile; reading it makes it neutral. Something that is switched on or
 off at once is a `Segmented` of two: `Public` and `Private`, `On` and `Off`. An agreement the person
 gives themselves (to the terms, to their body weight being kept) is a `CheckRow` (`check-row.tsx`):
@@ -157,6 +160,28 @@ Added as the game's art, not (yet) in the design system artifact
   with a round 2-unit line, like Lucide's, and given a meaning in `app-icon.tsx` like any other.
 - The level-up screen takes a `rank`. With one, the emblem stands where the disc does and the
   heading names the rank.
+
+Added after the first walk through the user test, not (yet) in the design system artifact:
+
+- **The level card is made of its rank.** `LevelCard` takes the `rank` and the `nextRank`; what each
+  rank is made of is data in `art/rank-cards.ts`, with colours of its own like the emblems. Novice
+  is plain. Past level 100 the card gains a star every 25 levels, five in all, and changes colour
+  with each. A test checks that every text can be read on every part of its surface.
+- **A rank that is not reached** is drawn `dull`: the same emblem without colour.
+- **Sections that stand together look different.** A `Section` takes an `icon`, a `tone` and a short
+  `note`. Quests lead with a `ProgressRing`, sessions with the date as a calendar leaf.
+- **A reward to claim is the loudest thing on a screen:** the `ClaimBanner` on Train, a tinted card
+  with a filled button on Quests, and a number in `xp` on the tab.
+- **Unread** is `UnreadCount` (things that want something from the player) or `UnreadDot` (things
+  that are only new), in `unread.tsx`. `mobile/src/unread` decides which: `news.ts` compares what
+  is there with the mark the player left, and `seen.ts` keeps the marks on the phone. A screen of
+  such a part calls `useSeeing`.
+- **Every kind of post has a shape of its own** (`game/post-body.tsx`): a session is figures over a
+  list, a level is the card of its rank, a reward is `xp`, and a record and a place on a board are
+  `record`.
+- **A player is led by their face.** `Avatar` (`avatar.tsx`) draws the picture or a drawing from
+  `art/avatars.ts`; `PlayerAvatar` in `mobile/src/social` knows which it is for a player. It is
+  decoration: the name always stands next to it as text.
 
 To look at the art outside the app, run `pnpm art` and open `mobile/art-preview/`: every emblem
 and icon on the light and the dark card, at the sizes the app uses, and each as an SVG file.

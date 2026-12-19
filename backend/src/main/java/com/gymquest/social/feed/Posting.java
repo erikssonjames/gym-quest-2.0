@@ -98,7 +98,7 @@ public class Posting {
                 workoutId,
                 workout.finishedAt(),
                 workout.name() == null || workout.name().isBlank() ? "Finished a session" : "Finished " + workout.name(),
-                Post.Details.lines(describe(workout)),
+                new Post.Details(describe(workout), null, null, null, null, inNumbers(workout)),
                 clock.instant()));
         log.atInfo().addKeyValue("postId", post.getId()).addKeyValue("workoutId", workoutId).log("workout shared");
         return post;
@@ -133,7 +133,7 @@ public class Posting {
                 null,
                 clock.instant(),
                 headline,
-                new Post.Details(List.of(), event.level(), event.rankId(), null, null));
+                new Post.Details(List.of(), event.level(), event.rankId(), null, null, null));
     }
 
     /** A reward that is earned once posts. A quest of a day or a week comes round again, and does not. */
@@ -152,7 +152,7 @@ public class Posting {
                 null,
                 event.occurredAt(),
                 headline,
-                new Post.Details(List.of(), null, null, event.xp(), null));
+                new Post.Details(List.of(), null, null, event.xp(), null, null));
     }
 
     /** A workout that set personal records posts them, one line each. */
@@ -180,7 +180,7 @@ public class Posting {
                 event.workoutId(),
                 event.achievedAt(),
                 "On the %s leaderboard with %s".formatted(event.exerciseName(), event.amount()),
-                new Post.Details(List.of(), null, null, null, event.boardId()));
+                new Post.Details(List.of(), null, null, null, event.boardId(), null));
     }
 
     /**
@@ -233,8 +233,7 @@ public class Posting {
     /** A workout in a few lines: how long and how much, then its exercises. */
     private List<String> describe(FinishedWorkouts.Outline workout) {
         List<String> lines = new ArrayList<>();
-        long minutes = Math.max(1, Duration.between(workout.startedAt(), workout.finishedAt()).toMinutes());
-        StringBuilder totals = new StringBuilder("%d min, %s".formatted(minutes, counted(workout.sets(), "set")));
+        StringBuilder totals = new StringBuilder("%d min, %s".formatted(minutesOf(workout), counted(workout.sets(), "set")));
         if (workout.volumeKg().signum() > 0) {
             totals.append(String.format(Locale.ENGLISH, ", %,d kg lifted", workout.volumeKg().longValue()));
         }
@@ -247,6 +246,24 @@ public class Posting {
             lines.add("and %s".formatted(counted(workout.exercises().size() - listed, "more exercise")));
         }
         return lines;
+    }
+
+    /** The same for the app to lay out, with the same exercises named. */
+    private Post.SharedWorkout inNumbers(FinishedWorkouts.Outline workout) {
+        List<Post.SharedExercise> named = workout.exercises().stream()
+                .limit(properties.workoutExercisesListed())
+                .map(exercise -> new Post.SharedExercise(exercise.name(), exercise.sets()))
+                .toList();
+        return new Post.SharedWorkout(
+                minutesOf(workout),
+                workout.sets(),
+                workout.volumeKg().signum() > 0 ? workout.volumeKg().longValue() : null,
+                named,
+                workout.exercises().size() - named.size());
+    }
+
+    private static int minutesOf(FinishedWorkouts.Outline workout) {
+        return (int) Math.max(1, Duration.between(workout.startedAt(), workout.finishedAt()).toMinutes());
     }
 
     private static String counted(int count, String unit) {

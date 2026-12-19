@@ -5,7 +5,7 @@ import { acknowledgeRestored, useSession } from '@/auth/session';
 import { formatCount, formatLongDate, formatTime, joinMeta } from '@/lib/format';
 import { PlayerLevelCard } from '@/progression/player-level-card';
 import { useQuests } from '@/quests/api';
-import { TodaysQuests } from '@/quests/todays-quests';
+import { RewardsToClaim, TodaysQuests } from '@/quests/todays-quests';
 import { useSessions } from '@/training/sessions';
 import { startWorkout, useTraining } from '@/training/store';
 import type { LocalWorkout } from '@/training/workout';
@@ -25,7 +25,8 @@ const RECENT = 5;
 
 /**
  * Train: where a workout starts. The order is fixed by the design system: header with the date and
- * the streak, level card, `Start workout`, today's quests, recent sessions. The streak and the
+ * the streak, level card, the rewards that wait to be claimed, `Start workout`, today's quests,
+ * recent sessions. The streak and the
  * quests are the backend's to count, so they are left out until it has answered once.
  */
 export default function TrainScreen() {
@@ -44,6 +45,8 @@ export default function TrainScreen() {
       />
 
       <PlayerLevelCard />
+
+      <RewardsToClaim />
 
       {session.status === 'signedIn' && session.restored && (
         <Card>
@@ -77,7 +80,7 @@ export default function TrainScreen() {
 
       <TodaysQuests />
 
-      <Section label="Recent sessions">
+      <Section label="Recent sessions" icon="history">
         {/* A failed refresh is only worth mentioning when there is nothing older to show. */}
         <ErrorNotice error={sessions.length === 0 ? history.error : undefined} />
         {!(sessions.length === 0 && history.isError) && (

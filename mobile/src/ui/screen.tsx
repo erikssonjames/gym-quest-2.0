@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 
-import { iconFor } from '@/ui/app-icon';
+import { AppIcon, iconFor, type IconName } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Text } from '@/ui/text';
 
@@ -72,13 +72,38 @@ function ScreenHeader({ title, subtitle, backTo, accessory }: ScreenHeaderProps)
   );
 }
 
+const SECTION_ICON = {
+  neutral: 'text-muted-foreground',
+  primary: 'text-primary',
+  xp: 'text-xp',
+  streak: 'text-streak',
+  record: 'text-record',
+};
+
+type SectionProps = {
+  label: string;
+  /**
+   * What the section is about, in front of its label. For a screen that lists unlike things under
+   * each other: the icon and its colour tell them apart before a word is read.
+   */
+  icon?: IconName;
+  tone?: keyof typeof SECTION_ICON;
+  /** A few words at the right end: `1 of 3 done`. */
+  note?: string;
+  children: React.ReactNode;
+};
+
 /** A group of related things under an uppercase label. */
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, icon, tone = 'neutral', note, children }: SectionProps) {
   return (
     <View className="gap-2">
-      <Text variant="label" className="px-1">
-        {label}
-      </Text>
+      <View className="flex-row items-center gap-1.5 px-1">
+        {icon && <AppIcon name={icon} size="sm" className={SECTION_ICON[tone]} />}
+        <Text variant="label" className={icon ? 'flex-1 text-foreground' : 'flex-1'}>
+          {label}
+        </Text>
+        {note && <Text variant="muted">{note}</Text>}
+      </View>
       {children}
     </View>
   );

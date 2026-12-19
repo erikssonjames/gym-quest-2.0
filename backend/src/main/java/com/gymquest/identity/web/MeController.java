@@ -1,6 +1,7 @@
 package com.gymquest.identity.web;
 
 import com.gymquest.identity.CurrentUser;
+import com.gymquest.identity.account.PictureScaler;
 import com.gymquest.identity.web.AuthDtos.BodyweightRequest;
 import com.gymquest.identity.web.AuthDtos.ChangePasswordRequest;
 import com.gymquest.identity.web.AuthDtos.ConsentRequest;
@@ -8,12 +9,17 @@ import com.gymquest.identity.web.AuthDtos.MeResponse;
 import com.gymquest.identity.web.AuthDtos.SessionResponse;
 import com.gymquest.identity.web.AuthDtos.UpdateProfileRequest;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,9 +52,42 @@ class MeController {
     }
 
     @PatchMapping
-    @Operation(operationId = "updateMe", summary = "Change username, display name or time zone")
+    @Operation(operationId = "updateMe", summary = "Change username, display name, time zone or avatar")
     MeResponse update(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody UpdateProfileRequest request) {
-        return profile.updateProfile(caller, request.username(), request.displayName(), request.timeZone());
+        return profile.updateProfile(
+                caller, request.username(), request.displayName(), request.timeZone(), request.avatar());
+    }
+
+    @PutMapping(
+            path = "/picture",
+            consumes = {MediaType.IMAGE_JPEG_VALUE, MediaType.IMAGE_PNG_VALUE})
+    @Operation(
+            operationId = "setPicture",
+            summary = "Be shown by a picture of your own",
+            description = "The body is the picture itself, a JPEG or a PNG of 10 MB at most. A square is taken from "
+                    + "its middle and kept small, without anything else the file held, such as where it was taken. "
+                    + "Everybody can see it. `picture_unreadable`, `picture_too_large`.",
+            requestBody =
+                    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                            required = true,
+                            content =
+                                    @Content(
+                                            mediaType = MediaType.IMAGE_JPEG_VALUE,
+                                            schema = @Schema(type = "string", format = "binary"))))
+    MeResponse setPicture(@AuthenticationPrincipal CurrentUser caller, HttpServletRequest request) throws IOException {
+        // Read by hand to stop at the limit, whatever length the request says it has.
+        byte[] upload = request.getInputStream().readNBytes(PictureScaler.MAX_BYTES + 1);
+        // Scaled before the transaction begins, so that no database connection waits for it.
+        return profile.setPicture(caller, PictureScaler.scale(upload));
+    }
+
+    @DeleteMapping("/picture")
+    @Operation(
+            operationId = "removePicture",
+            summary = "Take your picture down",
+            description = "You are shown by your avatar again. Fine when there was no picture.")
+    MeResponse removePicture(@AuthenticationPrincipal CurrentUser caller) {
+        return profile.removePicture(caller);
     }
 
     @PostMapping("/consent")

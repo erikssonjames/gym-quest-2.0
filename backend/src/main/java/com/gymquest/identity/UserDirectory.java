@@ -1,5 +1,6 @@
 package com.gymquest.identity;
 
+import com.gymquest.identity.account.ProfilePictures;
 import com.gymquest.identity.account.UserAccount;
 import com.gymquest.identity.account.UserAccountRepository;
 import java.math.BigDecimal;
@@ -19,8 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * What other modules may know about a user: the public name, for modules that show one user's
- * data to somebody else, whether the account is banned, for modules that show players to each
+ * What other modules may know about a user: the public name and the face that goes with it, for
+ * modules that show one user's data to somebody else, whether the account is banned, for modules that show players to each
  * other, the time zone, for modules that count in the user's own days, and what the user weighs
  * when they chose to tell, for modules that show the user their own numbers. It never gives out
  * an email address.
@@ -29,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserDirectory {
 
     private final UserAccountRepository accounts;
+    private final ProfilePictures pictures;
 
-    UserDirectory(UserAccountRepository accounts) {
+    UserDirectory(UserAccountRepository accounts, ProfilePictures pictures) {
         this.accounts = accounts;
+        this.pictures = pictures;
     }
 
     /** The usernames of these users, by id. A user who has not picked one yet, or is gone, is left out. */
@@ -40,6 +43,12 @@ public class UserDirectory {
         return accounts.findAllById(userIds).stream()
                 .filter(account -> account.getUsername() != null)
                 .collect(Collectors.toMap(UserAccount::getId, UserAccount::getUsername));
+    }
+
+    /** What these users are shown by, by id. One who is gone is left out. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Face> facesOf(Collection<UUID> userIds) {
+        return pictures.facesOf(accounts.findAllById(userIds));
     }
 
     /**

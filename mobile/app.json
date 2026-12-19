@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#D0450B",
+        "backgroundColor": "#0B7285",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -62,14 +62,14 @@
       [
         "expo-notifications",
         {
-          "color": "#D0450B",
+          "color": "#0B7285",
           "defaultChannel": "default"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "GymQuest lets you pick a video of a lift to have it verified.",
+          "photosPermission": "GymQuest lets you pick a video of a lift to have it verified, and a picture for your profile.",
           "cameraPermission": "GymQuest uses the camera to record a lift you want verified.",
           "microphonePermission": "GymQuest records sound with a video of a lift."
         }

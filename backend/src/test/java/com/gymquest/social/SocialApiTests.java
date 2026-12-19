@@ -228,6 +228,22 @@ class SocialApiTests {
                         "Overhead Press, 6 sets",
                         "Back Squat, 6 sets",
                         "Barbell Row, 6 sets");
+        // The same in numbers, for the app to lay out.
+        JsonNode done = workout.get("workout");
+        assertThat(done.get("minutes").asInt()).isEqualTo(50);
+        assertThat(done.get("sets").asInt()).isEqualTo(24);
+        assertThat(done.get("volumeKg").asLong()).isEqualTo(10_560);
+        assertThat(done.get("moreExercises").asInt()).isZero();
+        assertThat(done.get("exercises"))
+                .extracting(exercise -> exercise.get("name").asString() + " " + exercise.get("sets").asInt())
+                .containsExactly("Bench Press 6", "Overhead Press 6", "Back Squat 6", "Barbell Row 6");
+        assertThat(level.has("workout")).isFalse();
+        // Whoever reads a post sees its author the way they want to be shown.
+        assertThat(workout.get("author").get("face").has("avatar")).isFalse();
+        assertThat(api.patch("/api/v1/me", Map.of("avatar", "owl"), ada.accessToken()).status())
+                .isEqualTo(200);
+        assertThat(posts(ben, "WORKOUT").getFirst().get("author").get("face").get("avatar").asString())
+                .isEqualTo("owl");
         // Only its owner is told which session it is.
         assertThat(workout.has("workoutId")).isFalse();
         assertThat(posts(ada, "WORKOUT").getFirst().get("workoutId").asString()).isEqualTo(first);

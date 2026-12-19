@@ -1,11 +1,13 @@
 import type { Href } from 'expo-router';
 import { View } from 'react-native';
 
+import { formatXpAmount } from '@/lib/format';
 import { AppIcon, iconFor, IconTile, type IconName } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ListRow } from '@/ui/list-row';
 import { ProgressBar } from '@/ui/progress-bar';
+import { ProgressRing } from '@/ui/progress-ring';
 import { Text } from '@/ui/text';
 
 import { XpChip } from './chips';
@@ -33,9 +35,9 @@ type QuestProps = {
 
 type QuestCardProps = QuestProps & {
   /**
-   * Gives a claimable card the ready treatment: tinted, edged in `xp`, with a breathing halo. At
-   * most one card per screen: with several quests ready, glow the first, and none while a claim
-   * is being celebrated.
+   * Gives a claimable card a breathing halo. Every claimable card is tinted and edged in `xp`, but
+   * at most one per screen glows: with several quests ready the first, and none while a claim is
+   * being celebrated.
    */
   glow?: boolean;
   /** The claim was sent and has not come back yet. */
@@ -93,13 +95,13 @@ function QuestCard({
   return (
     <View className="relative">
       {ready && <Halo level="ready" breathing />}
-      <Card className={ready ? 'border-xp bg-xp-soft' : undefined}>
+      <Card className={claimable ? 'border-2 border-xp bg-xp-soft' : undefined}>
         <View className="flex-row items-center gap-3">
-          <IconTile name={icon} tone={claimable ? 'xp' : 'neutral'} />
+          <ProgressRing icon={claimable ? 'reward' : icon} value={progress} label={title} />
           <QuestText title={title} progressLabel={progressLabel} />
           <XpChip xp={xp} />
         </View>
-        <ProgressBar value={progress} tone={claimable ? 'xp' : 'primary'} label={title} />
+        {!claimable && <ProgressBar value={progress} tone="xp" label={title} />}
         {claimable && (
           // The button does not glow. On a ready card the card carries the halo.
           <Button variant="reward" isDisabled={claiming} onPress={onClaim} aria-label="Claim reward">
@@ -135,42 +137,50 @@ type QuestRowProps = QuestProps & {
 };
 
 /**
- * The same quest as one line of a list card, for today's quests on the Train screen. A claimable
- * quest reads `Ready`; claiming happens on the quest's own card.
+ * The same quest as one line of a list card, for today's quests on the Train screen. It leads with
+ * a ring that fills up, which no other list has. A claimable quest is tinted and ends in a filled
+ * `Claim`; claiming happens on the quest's own card, which the row leads to.
  */
 function QuestRow({ icon, title, progress, progressLabel, xp, state, href }: QuestRowProps) {
   const claimed = state === 'claimed';
   const claimable = state === 'claimable';
   return (
-    <ListRow
-      href={href}
-      leading={
-        <IconTile
-          name={claimed ? 'done' : icon}
-          tone={claimed ? 'success' : claimable ? 'xp' : 'neutral'}
-        />
-      }
-      title={title}
-      trailing={<XpChip xp={xp} claimed={claimed} />}>
-      <View className="flex-row items-center gap-2">
-        <ProgressBar
-          value={progress}
-          tone={claimed ? 'success' : claimable ? 'xp' : 'primary'}
-          size="sm"
-          label={title}
-          className="flex-1"
-        />
+    <View className={claimable ? 'bg-xp-soft' : undefined}>
+      <ListRow
+        href={href}
+        leading={
+          <ProgressRing
+            icon={claimed ? 'done' : claimable ? 'reward' : icon}
+            value={claimed ? 1 : progress}
+            tone={claimed ? 'success' : 'xp'}
+            label={title}
+          />
+        }
+        title={title}
+        quiet={claimed}
+        trailing={
+          claimable ? (
+            <View className="h-9 flex-row items-center gap-1 rounded-full bg-xp px-3">
+              <AppIcon name="xp" size="sm" className="text-xp-foreground" />
+              <Text variant="strong" className="font-extrabold text-xp-foreground">
+                Claim
+              </Text>
+            </View>
+          ) : (
+            <XpChip xp={xp} claimed={claimed} />
+          )
+        }>
         {claimable ? (
           <Text variant="muted" className="font-bold text-xp">
-            Ready
+            Done. {formatXpAmount(xp)} is yours
           </Text>
         ) : (
           <Text variant="muted" className="tabular-nums">
             {claimed ? 'Claimed' : progressLabel}
           </Text>
         )}
-      </View>
-    </ListRow>
+      </ListRow>
+    </View>
   );
 }
 

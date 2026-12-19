@@ -393,6 +393,31 @@
         "tags" : [ "admin" ]
       }
     },
+    "/api/v1/admin/users/{userId}/picture" : {
+      "delete" : {
+        "description" : "For a picture that breaks the terms. The player is told, and is shown by an avatar again. Fine when there was no picture.",
+        "operationId" : "takeDownPicture",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Take somebody's profile picture down",
+        "tags" : [ "admin" ]
+      }
+    },
     "/api/v1/admin/users/{userId}/roles" : {
       "put" : {
         "description" : "Takes effect when that user's access token is next renewed, within minutes.",
@@ -1340,7 +1365,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Change username, display name or time zone",
+        "summary" : "Change username, display name, time zone or avatar",
         "tags" : [ "me" ]
       }
     },
@@ -1478,6 +1503,61 @@
           "accessToken" : [ ]
         } ],
         "summary" : "Change the password, or set one on an account that has none",
+        "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/picture" : {
+      "delete" : {
+        "description" : "You are shown by your avatar again. Fine when there was no picture.",
+        "operationId" : "removePicture",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Take your picture down",
+        "tags" : [ "me" ]
+      },
+      "put" : {
+        "description" : "The body is the picture itself, a JPEG or a PNG of 10 MB at most. A square is taken from its middle and kept small, without anything else the file held, such as where it was taken. Everybody can see it. `picture_unreadable`, `picture_too_large`.",
+        "operationId" : "setPicture",
+        "requestBody" : {
+          "content" : {
+            "image/jpeg" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "binary"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Be shown by a picture of your own",
         "tags" : [ "me" ]
       }
     },
@@ -1873,6 +1953,36 @@
         } ],
         "summary" : "How many notifications the player has not read",
         "tags" : [ "notifications" ]
+      }
+    },
+    "/api/v1/pictures/{pictureId}" : {
+      "get" : {
+        "description" : "A square JPEG, 512 pixels wide. `picture_not_found` once it was replaced or taken down.",
+        "operationId" : "getPicture",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "pictureId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "binary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A player's picture",
+        "tags" : [ "me" ]
       }
     },
     "/api/v1/players" : {
@@ -3406,6 +3516,21 @@
         },
         "required" : [ "exerciseId", "exerciseName", "kind", "records" ]
       },
+      "Face" : {
+        "type" : "object",
+        "description" : "What a player is shown by: their picture, or else an avatar the app draws.",
+        "properties" : {
+          "avatar" : {
+            "type" : "string",
+            "description" : "The avatar the player chose, by its name. Missing while they have chosen none; the app then picks one by the player's id."
+          },
+          "pictureId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Their picture, to be read from `/api/v1/pictures/{pictureId}`. A new picture has a new id. Missing without one."
+          }
+        }
+      },
       "FeedPage" : {
         "type" : "object",
         "description" : "One stretch of a feed, the newest post first.",
@@ -3546,6 +3671,10 @@
             "format" : "date-time",
             "description" : "When the workout it is from counted as done."
           },
+          "face" : {
+            "$ref" : "#/components/schemas/Face",
+            "description" : "What the player is shown by next to the name."
+          },
           "me" : {
             "type" : "boolean",
             "description" : "It is the reader's own."
@@ -3587,7 +3716,7 @@
             "description" : "The weight of the set, or the weight added. Missing when there was none."
           }
         },
-        "required" : [ "achievedAt", "me", "rank", "submissionId", "userId", "value" ]
+        "required" : [ "achievedAt", "face", "me", "rank", "submissionId", "userId", "value" ]
       },
       "LeaderboardOverview" : {
         "type" : "object",
@@ -3607,7 +3736,7 @@
           },
           "leftOut" : {
             "type" : "boolean",
-            "description" : "A sanction leaves the player out of leaderboards: they are on none, and can hand in no video."
+            "description" : "A sanction leaves the player out of leaderboards: they are on none, and can hand in no video. They still read every board."
           }
         },
         "required" : [ "boards", "division", "leftOut" ]
@@ -3627,6 +3756,10 @@
           "id" : {
             "type" : "string",
             "description" : "A name, such as `bench-press`."
+          },
+          "leader" : {
+            "$ref" : "#/components/schemas/LeaderboardEntry",
+            "description" : "Who is first on the board in the player's division. Only in the list of boards, and missing there while nobody is on the board."
           },
           "measure" : {
             "type" : "string",
@@ -3727,6 +3860,10 @@
             "type" : "string",
             "description" : "Always an address the user has proven is theirs. Missing when there is none."
           },
+          "face" : {
+            "$ref" : "#/components/schemas/Face",
+            "description" : "What other players see next to the name."
+          },
           "hasPassword" : {
             "type" : "boolean"
           },
@@ -3761,7 +3898,7 @@
             "description" : "Missing until the user has picked one."
           }
         },
-        "required" : [ "ageConfirmed", "banned", "createdAt", "hasPassword", "id", "providers", "roles", "termsAccepted" ]
+        "required" : [ "ageConfirmed", "banned", "createdAt", "face", "hasPassword", "id", "providers", "roles", "termsAccepted" ]
       },
       "MetaResponse" : {
         "type" : "object",
@@ -4054,6 +4191,9 @@
           "displayName" : {
             "type" : "string"
           },
+          "face" : {
+            "$ref" : "#/components/schemas/Face"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -4063,12 +4203,16 @@
             "description" : "Missing until the user has picked one."
           }
         },
-        "required" : [ "banned", "createdAt", "id" ]
+        "required" : [ "banned", "createdAt", "face", "id" ]
       },
       "PlayerCard" : {
         "type" : "object",
         "description" : "A player as other players see them in a list.",
         "properties" : {
+          "face" : {
+            "$ref" : "#/components/schemas/Face",
+            "description" : "What the player is shown by next to the name."
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -4099,7 +4243,7 @@
             "description" : "The name the player goes by. Missing while they have not picked one."
           }
         },
-        "required" : [ "id", "level", "me", "rankId", "rankName", "relation" ]
+        "required" : [ "face", "id", "level", "me", "rankId", "rankName", "relation" ]
       },
       "PlayerPage" : {
         "type" : "object",
@@ -4108,6 +4252,10 @@
           "blocked" : {
             "type" : "boolean",
             "description" : "The reader has blocked them. Nothing of them is shown until that ends."
+          },
+          "face" : {
+            "$ref" : "#/components/schemas/Face",
+            "description" : "What the player is shown by next to the name."
           },
           "followers" : {
             "type" : "integer",
@@ -4157,7 +4305,7 @@
             "description" : "Whether the reader may read their posts and see whom they follow. False for a private account the reader does not follow, and for a blocked player."
           }
         },
-        "required" : [ "blocked", "followers", "following", "followsMe", "id", "level", "me", "privateAccount", "rankId", "rankName", "relation", "visible" ]
+        "required" : [ "blocked", "face", "followers", "following", "followsMe", "id", "level", "me", "privateAccount", "rankId", "rankName", "relation", "visible" ]
       },
       "PlayerRecord" : {
         "type" : "object",
@@ -4246,6 +4394,10 @@
             "type" : "string",
             "format" : "uuid",
             "description" : "The submission whose video can be watched from the leaderboard endpoints. Only with LEADERBOARD."
+          },
+          "workout" : {
+            "$ref" : "#/components/schemas/SharedWorkout",
+            "description" : "What was done, to lay out in place of the lines. Only with WORKOUT, and missing for a session that was shared before there was this."
           },
           "workoutId" : {
             "type" : "string",
@@ -4904,6 +5056,51 @@
         },
         "required" : [ "roles" ]
       },
+      "SharedExercise" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name", "sets" ]
+      },
+      "SharedWorkout" : {
+        "type" : "object",
+        "description" : "A shared session in numbers: what the post's lines say in words.",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "description" : "In the order they were first done. A long session names its first ones.",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedExercise"
+            }
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "moreExercises" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many exercises are not named."
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "volumeKg" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Missing when nothing was lifted."
+          }
+        },
+        "required" : [ "exercises", "minutes", "moreExercises", "sets" ]
+      },
       "SignUpRequest" : {
         "type" : "object",
         "properties" : {
@@ -5125,6 +5322,11 @@
         "type" : "object",
         "description" : "Fields left out stay as they are.",
         "properties" : {
+          "avatar" : {
+            "type" : "string",
+            "description" : "One of the avatars the app draws, by its name. Choosing one takes the player's picture down.",
+            "pattern" : "[a-z0-9-]{1,30}"
+          },
           "displayName" : {
             "type" : "string",
             "maxLength" : 40,

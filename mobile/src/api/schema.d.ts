@@ -241,6 +241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{userId}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take somebody's profile picture down
+         * @description For a picture that breaks the terms. The player is told, and is shown by an avatar again. Fine when there was no picture.
+         */
+        delete: operations["takeDownPicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{userId}/roles": {
         parameters: {
             query?: never;
@@ -740,7 +760,7 @@ export interface paths {
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
-        /** Change username, display name or time zone */
+        /** Change username, display name, time zone or avatar */
         patch: operations["updateMe"];
         trace?: never;
     };
@@ -823,6 +843,30 @@ export interface paths {
         put: operations["changePassword"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Be shown by a picture of your own
+         * @description The body is the picture itself, a JPEG or a PNG of 10 MB at most. A square is taken from its middle and kept small, without anything else the file held, such as where it was taken. Everybody can see it. `picture_unreadable`, `picture_too_large`.
+         */
+        put: operations["setPicture"];
+        post?: never;
+        /**
+         * Take your picture down
+         * @description You are shown by your avatar again. Fine when there was no picture.
+         */
+        delete: operations["removePicture"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1021,6 +1065,26 @@ export interface paths {
         };
         /** How many notifications the player has not read */
         get: operations["countUnreadNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pictures/{pictureId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A player's picture
+         * @description A square JPEG, 512 pixels wide. `picture_not_found` once it was replaced or taken down.
+         */
+        get: operations["getPicture"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1842,6 +1906,16 @@ export interface components {
             /** @description One per measure the player has a set for. */
             records: components["schemas"]["PersonalRecord"][];
         };
+        /** @description What a player is shown by: their picture, or else an avatar the app draws. */
+        Face: {
+            /** @description The avatar the player chose, by its name. Missing while they have chosen none; the app then picks one by the player's id. */
+            avatar?: string;
+            /**
+             * Format: uuid
+             * @description Their picture, to be read from `/api/v1/pictures/{pictureId}`. A new picture has a new id. Missing without one.
+             */
+            pictureId?: string;
+        };
         /** @description One stretch of a feed, the newest post first. */
         FeedPage: {
             /**
@@ -1928,6 +2002,8 @@ export interface components {
              * @description When the workout it is from counted as done.
              */
             achievedAt: string;
+            /** @description What the player is shown by next to the name. */
+            face: components["schemas"]["Face"];
             /** @description It is the reader's own. */
             me: boolean;
             /**
@@ -1968,7 +2044,7 @@ export interface components {
              * @enum {string}
              */
             division: "OPEN" | "WOMEN";
-            /** @description A sanction leaves the player out of leaderboards: they are on none, and can hand in no video. */
+            /** @description A sanction leaves the player out of leaderboards: they are on none, and can hand in no video. They still read every board. */
             leftOut: boolean;
         };
         /** @description One leaderboard as the player stands on it: one exercise, ranked by one measure, with the standard a video has to meet. */
@@ -1979,6 +2055,8 @@ export interface components {
             exerciseId: string;
             /** @description A name, such as `bench-press`. */
             id: string;
+            /** @description Who is first on the board in the player's division. Only in the list of boards, and missing there while nobody is on the board. */
+            leader?: components["schemas"]["LeaderboardEntry"];
             /**
              * @description What it ranks by. WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.
              * @enum {string}
@@ -2022,6 +2100,8 @@ export interface components {
             displayName?: string;
             /** @description Always an address the user has proven is theirs. Missing when there is none. */
             email?: string;
+            /** @description What other players see next to the name. */
+            face: components["schemas"]["Face"];
             hasPassword: boolean;
             /** Format: uuid */
             id: string;
@@ -2196,6 +2276,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             displayName?: string;
+            face: components["schemas"]["Face"];
             /** Format: uuid */
             id: string;
             /** @description Missing until the user has picked one. */
@@ -2203,6 +2284,8 @@ export interface components {
         };
         /** @description A player as other players see them in a list. */
         PlayerCard: {
+            /** @description What the player is shown by next to the name. */
+            face: components["schemas"]["Face"];
             /** Format: uuid */
             id: string;
             /**
@@ -2227,6 +2310,8 @@ export interface components {
         PlayerPage: {
             /** @description The reader has blocked them. Nothing of them is shown until that ends. */
             blocked: boolean;
+            /** @description What the player is shown by next to the name. */
+            face: components["schemas"]["Face"];
             /** Format: int64 */
             followers: number;
             /** Format: int64 */
@@ -2306,6 +2391,8 @@ export interface components {
              * @description The submission whose video can be watched from the leaderboard endpoints. Only with LEADERBOARD.
              */
             submissionId?: string;
+            /** @description What was done, to lay out in place of the lines. Only with WORKOUT, and missing for a session that was shared before there was this. */
+            workout?: components["schemas"]["SharedWorkout"];
             /**
              * Format: uuid
              * @description The shared session. Only with WORKOUT, and only for its owner.
@@ -2706,6 +2793,30 @@ export interface components {
         SetRolesRequest: {
             roles: "ADMIN"[];
         };
+        SharedExercise: {
+            name: string;
+            /** Format: int32 */
+            sets: number;
+        };
+        /** @description A shared session in numbers: what the post's lines say in words. */
+        SharedWorkout: {
+            /** @description In the order they were first done. A long session names its first ones. */
+            exercises: components["schemas"]["SharedExercise"][];
+            /** Format: int32 */
+            minutes: number;
+            /**
+             * Format: int32
+             * @description How many exercises are not named.
+             */
+            moreExercises: number;
+            /** Format: int32 */
+            sets: number;
+            /**
+             * Format: int64
+             * @description Missing when nothing was lifted.
+             */
+            volumeKg?: number;
+        };
         SignUpRequest: {
             /**
              * Format: date
@@ -2829,6 +2940,8 @@ export interface components {
         };
         /** @description Fields left out stay as they are. */
         UpdateProfileRequest: {
+            /** @description One of the avatars the app draws, by its name. Choosing one takes the player's picture down. */
+            avatar?: string;
             displayName?: string;
             /** @description The time zone of the phone, as an IANA name such as `Europe/Stockholm`. The app sends it when it differs from the one on the account. */
             timeZone?: string;
@@ -3327,6 +3440,26 @@ export interface operations {
                 "application/json": components["schemas"]["DeleteAccountRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    takeDownPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {
@@ -4154,6 +4287,50 @@ export interface operations {
             };
         };
     };
+    setPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    removePicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
     listSessions: {
         parameters: {
             query?: never;
@@ -4455,6 +4632,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnreadNotifications"];
+                };
+            };
+        };
+    };
+    getPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pictureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
         };

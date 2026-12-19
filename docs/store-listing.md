@@ -95,7 +95,7 @@ expected: the stores decide it, not this page.
 |---|---|
 | Violence, sexual content, nudity, profanity, drugs, gambling, horror | None |
 | Medical or treatment information | None. It is a game about training, and gives no advice |
-| User-generated content | Yes: usernames, comments, and videos on leaderboards |
+| User-generated content | Yes: usernames, profile pictures, comments, and videos on leaderboards |
 | Users can interact or exchange content | Yes: follow, react, comment. No private messages |
 | Unrestricted web access | No. The app opens its own policy pages in the browser |
 | Shares location | No |
@@ -111,6 +111,8 @@ Both stores ask. This is the answer, and each line is something a reviewer can f
 
 - Everybody agrees to terms that forbid objectionable content, at sign-up (terms, section 4).
 - Names and comments are checked against a list of words that are never allowed.
+- A profile picture is everybody's to see at once. A reviewer can take it down from the
+  player's page, and a reported player's review says whether there is one.
 - Every post, comment and player can be reported: the flag on a post or a comment, `Report` on
   a player's page.
 - Any player can be blocked from their page. Neither sees the other from then on.
@@ -132,6 +134,7 @@ of it is sent encrypted. A player can ask for deletion in the app and at the add
 | Fitness: workouts, sets, records | Yes | Yes | App functionality | No |
 | Health: body weight | Yes | Yes | App functionality (lifts next to the lifter's weight) | Yes, by consent |
 | Videos | Yes | Yes | Proof for a leaderboard or a skill quest; an accepted leaderboard video is public | Yes |
+| Photos: the profile picture | Yes | Yes | Shown to other players | Yes |
 | Other user content: comments, reactions | Yes | Yes | App functionality | Yes |
 | Device id: the push token | Yes | Yes | Notifications | Yes |
 | Crash data and diagnostics | Yes | Yes (by account id) | Fixing faults | No |
@@ -160,13 +163,14 @@ itself; it uses HTTPS.
 > Sign-up takes a code sent by email. The date of birth asked for there is checked against the
 > minimum age of 16 and is not stored.
 >
-> Content from users: comments on posts, usernames, and videos on leaderboards. Open the Feed
+> Content from users: comments on posts, usernames, profile pictures, and videos on leaderboards. Open the Feed
 > tab, then a post, to see the comments. Each comment and post has a flag to report it; a
 > player's page (tap a name) has Report and Block. A video is only shown after a reviewer
 > accepted it. The terms forbid objectionable content (section 4) and are agreed to at sign-up.
 >
-> The camera, microphone and photo library are used for one thing: recording or choosing a
-> video of a lift to hand in as proof. See Progress, Leaderboards, any board.
+> The camera and microphone are used for one thing: recording a video of a lift to hand in as
+> proof. See Progress, Leaderboards, any board. The photo library is used to choose such a video,
+> and to choose a profile picture: Profile, Change picture.
 >
 > Account deletion: Profile, Account, Delete account.
 

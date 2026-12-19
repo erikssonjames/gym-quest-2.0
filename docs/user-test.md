@@ -25,7 +25,12 @@ Open <http://localhost:8084>, at the width of a phone.
   quests are tomorrow's. Preparing replaces everything the last sitting did; the backend can keep
   running, but sign out in the app first. It does not work in the first hour after midnight, here
   or in UTC.
-- **Everybody's email address** is their name with `@quest.test`. The command prints the password.
+- **Everybody's email address** is their name with `@quest.test`. They share one
+  password, which the command prints: three words with spaces between them. It is also `PASSWORD` in
+  `backend/src/test/java/com/gymquest/support/TestApi.java`.
+- **`rookie` gets a password of its own** in A5 and another in A7. From then on sign in as `rookie`
+  with the one you chose last, and as everybody else with the printed one. Preparing again puts
+  the printed one back.
 - **It is a database of its own** (`gymquest_user_test`). The accounts of everyday development
   are not touched, and production is never involved.
 - **Emails** arrive in Mailpit, <http://localhost:8025>.
@@ -105,10 +110,15 @@ for 15 minutes: try it on `outdated` only after A11.
 **A5. Forgot the password.** Signed out, `Forgot your password?`, as `rookie`.
 1. Ask for a code for an address without an account. *The same answer as for one with.*
 2. Use the code from the email and set a new password. *`Password changed`; the old one no longer
-   works, the new one does.*
+   works, the new one does.* Remember it: `rookie` is used again in A6 to A8, B, C and H.
 
 **A6. The profile.** As `rookie`, Profile, `Account`. Change the username and the display name.
 *`Saved`, and Profile shows them.* Sign in uses the email, so the player is still found.
+
+**A6b. Picture and avatar.** As `rookie`, Profile, `Change picture`.
+1. Choose an avatar. *It shows at the top at once, and on Profile.*
+2. Choose a photo that is not square. *The middle of it, round, on Profile, the feed and the boards.*
+3. Take the photo down. *The avatar is back.* Try a file that is no picture. *Refused, with the reason.*
 
 **A7. Change the password.** The same screen, `Change`. A wrong current password, then the right
 one. *The wrong one is refused. Afterwards you are still signed in here and nowhere else.*
@@ -140,6 +150,12 @@ birth.* Continue without agreeing, then agree.
 
 **B1. Every tab**, as `veteran` and then as `rookie`: Train, Workouts, Feed, Progress, Profile.
 *With `rookie` every list says what will be there, and nothing looks broken or still loading.*
+
+**B1b. What is unread.** As `excluded`, look at the tab bar. *A number on Train for the rewards to
+claim and on Feed for the notifications, and a dot on Profile for the account standing.* Open
+Profile. *The decision is at the top, marked.* Read it and come back. *The dot and the marks are
+gone, also after a reload.* Claim rewards until a level is reached. *A dot on Progress, until it is
+opened.* As somebody who follows a player who has posted since: *a dot on Feed.*
 
 **B2. Both themes.** Switch the system between light and dark and look at every tab, a session, a
 post, a quest and the moments of D and F. *Everything can be read in both.*
@@ -197,7 +213,8 @@ to reach the level.
 moment, once. Going back and forth does not bring it again.*
 
 **D2. A rank.** As `rankup`, the same. *`Iron reached`, with its emblem.* Progress, then the rank.
-*`Ranks` lists them all, with yours marked.*
+*`Ranks` lists them all, with yours marked and
+the ones ahead of you grey. The level card on Train and Progress has the look of the new rank.*
 
 **D3. Skills.** Still `rankup`, Progress. *Push has grown by the push-ups, the other three have
 not.*
@@ -235,7 +252,8 @@ one shows as waiting and cannot be sent twice.*
 **F1. Finish today's quest.** As `almost`, Train. Log one set of eight reps and finish. *The first
 of today's quests can be claimed.* Claim it. *The XP arrives once, also when you press twice.*
 
-**F2. Claim what waits.** As `claimant`, `All quests`.
+**F2. Claim what waits.** As `claimant`. *Train says how many rewards wait and what they pay, and so
+does the tab.* Press it.
 1. Claim yesterday's, under `Still to claim`. *It leaves the list.*
 2. Claim the first step of the journey. *The next step takes its place.*
 3. Claim `Train today` or whatever is first today, then delete the session called `Today`. *The
@@ -272,12 +290,13 @@ place in Open, with the video, and a post on the feed.*
 **G5. Turned down.** As `retaker`, the squat board. *The reviewer's words, and a way to hand in
 another.*
 
-**G6. Left out.** As `excluded`, `Leaderboards`. *It says you are left out, no video can be handed
-in, and your 120 kg is not on the deadlift board.*
+**G6. Left out.** As `excluded`, `Leaderboards`. *It says you are left out and where to read why. Every
+board still says who leads it, opens, and plays its videos. No video can be handed in, and your
+120 kg is not on the deadlift board.*
 
 ## H. Social
 
-**H1. Find and follow.** As `rookie`, Feed, `Find players`: type `po`, open `popular`, follow. *The
+**H1. Find and follow.** As `rookie`, Feed, the button next to the bell: type `po`, open `popular`, follow. *The
 posts are on your feed at once.* Look at the lists of followers and following. Unfollow. *The
 posts are gone from the feed.*
 
@@ -305,8 +324,8 @@ when a reviewer has decided (I5).*
 are gone for both.* Unblock under `Privacy and notifications`. *They see each other again, and
 nobody follows anybody by itself.*
 
-**H9. Notifications.** As `notified`, the bell on Feed. *Ten, one of every kind, and the dot goes
-away.* Press each one. *It opens what it is about.*
+**H9. Notifications.** As `notified`, the bell on Feed. *Ten, one of every kind, and the number
+goes away.* Press each one. *It opens what it is about.*
 
 **H10. Privacy and notifications.** As `notified`.
 1. Make the account public. *Follows no longer ask.* What waits: answer it.
@@ -341,6 +360,9 @@ written.*
 2. Leave them out of leaderboards. *Off both boards.*
 3. Ban them. *As `oskar`: the screen of E6, within a few minutes where they were signed in.*
 4. Lift all three. *Everything is back, the places on the boards too.*
+
+**I7b. Take a picture down.** Give `maja` a photo (A6b), then `Find a player`, `maja`, `Take the
+picture down`. *Asked first. As `maja`: told, and shown by an avatar.*
 
 **I8. Delete an account.** Last of all. `viktor` with `Delete in 30 days`, and `elin` with
 `Erase now`. *An email to `viktor`; both are signed out and cannot be found.* Sign in as

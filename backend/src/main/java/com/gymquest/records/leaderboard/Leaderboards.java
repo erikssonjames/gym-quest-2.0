@@ -1,5 +1,6 @@
 package com.gymquest.records.leaderboard;
 
+import com.gymquest.identity.Face;
 import com.gymquest.identity.UserDirectory;
 import com.gymquest.media.VideoEvidence;
 import com.gymquest.moderation.LeaderboardExclusions;
@@ -51,8 +52,9 @@ public class Leaderboards {
      * One place on a board.
      *
      * @param username the name its player goes by, or null if they have not picked one
+     * @param face what its player is shown by
      */
-    public record Entry(int rank, RecordSubmission submission, String username) {}
+    public record Entry(int rank, RecordSubmission submission, String username, Face face) {}
 
     /**
      * One board as one player stands on it, whatever the division.
@@ -66,9 +68,12 @@ public class Leaderboards {
     /**
      * Every board, as one player stands on them.
      *
-     * @param leftOut the player is left out of leaderboards by a sanction
+     * @param leftOut the player is left out of leaderboards by a sanction. They still read them.
+     * @param leaders who is first on each board in the player's division, by the board's id. A
+     *     board nobody is on is missing.
      */
-    public record Overview(Division division, boolean leftOut, List<Standing> boards) {}
+    public record Overview(
+            Division division, boolean leftOut, List<Standing> boards, Map<String, Entry> leaders) {}
 
     /**
      * One board in one division.
@@ -123,20 +128,59 @@ public class Leaderboards {
     @Transactional(readOnly = true)
     public Overview overview(UUID userId) {
         Mine mine = mine(userId);
+        Division division = divisionOf(userId);
+        Set<UUID> leftOut = exclusions.all();
+        Map<String, RecordSubmission> first = new HashMap<>();
+        for (RecordBoard board : catalog.boards()) {
+            ranking(board.getId(), division, leftOut).stream()
+                    .findFirst()
+                    .ifPresent(best -> first.put(board.getId(), best));
+        }
+        Names names = named(
+                first.values().stream().map(RecordSubmission::getUserId).distinct().toList());
+        Map<String, Entry> leaders = new HashMap<>();
+        first.forEach((boardId, best) -> leaders.put(boardId, entry(0, best, names)));
         return new Overview(
-                divisionOf(userId),
-                exclusions.applyTo(userId),
-                catalog.boards().stream().map(mine::standing).toList());
+                division,
+                leftOut.contains(userId),
+                catalog.boards().stream().map(mine::standing).toList(),
+                leaders);
     }
 
     /** One board in one division: its first places, and the reader's own. */
     @Transactional(readOnly = true)
     public Table table(UUID userId, String boardId, Division division) {
         RecordBoard board = catalog.board(boardId).orElseThrow(Leaderboards::noSuchBoard);
-        Set<UUID> leftOut = exclusions.all();
-        Set<UUID> women = division == Division.WOMEN ? players.findIdsByDivision(Division.WOMEN) : null;
+        List<RecordSubmission> ranked = ranking(boardId, division, exclusions.all());
 
-        // A player's entry is the best of their accepted sets.
+        int listed = Math.min(ranked.size(), rules.get().board().size());
+        int own = -1;
+        for (int i = 0; i < ranked.size(); i++) {
+            if (ranked.get(i).getUserId().equals(userId)) {
+                own = i;
+            }
+        }
+        List<UUID> shown = new ArrayList<>(
+                ranked.subList(0, listed).stream().map(RecordSubmission::getUserId).toList());
+        if (own >= 0) {
+            shown.add(userId);
+        }
+        Names names = named(shown);
+        List<Entry> top = new ArrayList<>();
+        for (int i = 0; i < listed; i++) {
+            top.add(entry(i, ranked.get(i), names));
+        }
+        return new Table(
+                mine(userId).standing(board),
+                division,
+                ranked.size(),
+                top,
+                own < 0 ? null : entry(own, ranked.get(own), names));
+    }
+
+    /** The entries of a board in one division, the best first. A player's entry is the best of their accepted sets. */
+    private List<RecordSubmission> ranking(String boardId, Division division, Set<UUID> leftOut) {
+        Set<UUID> women = division == Division.WOMEN ? players.findIdsByDivision(Division.WOMEN) : null;
         Map<UUID, RecordSubmission> bestOf = new HashMap<>();
         for (RecordSubmission submission : submissions.findStandingOn(boardId)) {
             UUID player = submission.getUserId();
@@ -147,30 +191,7 @@ public class Leaderboards {
         }
         List<RecordSubmission> ranked = new ArrayList<>(bestOf.values());
         ranked.sort((one, other) -> one == other ? 0 : one.ranksAbove(other) ? -1 : 1);
-
-        int listed = Math.min(ranked.size(), rules.get().board().size());
-        int own = -1;
-        for (int i = 0; i < ranked.size(); i++) {
-            if (ranked.get(i).getUserId().equals(userId)) {
-                own = i;
-            }
-        }
-        List<UUID> named = new ArrayList<>(
-                ranked.subList(0, listed).stream().map(RecordSubmission::getUserId).toList());
-        if (own >= 0) {
-            named.add(userId);
-        }
-        Map<UUID, String> usernames = users.usernamesOf(named);
-        List<Entry> top = new ArrayList<>();
-        for (int i = 0; i < listed; i++) {
-            top.add(entry(i, ranked.get(i), usernames));
-        }
-        return new Table(
-                mine(userId).standing(board),
-                division,
-                ranked.size(),
-                top,
-                own < 0 ? null : entry(own, ranked.get(own), usernames));
+        return ranked;
     }
 
     /** Where the player competes. Saying the same again changes nothing. */
@@ -384,8 +405,20 @@ public class Leaderboards {
         return new Mine(entries, last, personal.of(userId));
     }
 
-    private static Entry entry(int index, RecordSubmission submission, Map<UUID, String> usernames) {
-        return new Entry(index + 1, submission, usernames.get(submission.getUserId()));
+    /** What the players of some entries go by, and are shown by. */
+    private record Names(Map<UUID, String> usernames, Map<UUID, Face> faces) {}
+
+    private Names named(List<UUID> userIds) {
+        return new Names(users.usernamesOf(userIds), users.facesOf(userIds));
+    }
+
+    private static Entry entry(int index, RecordSubmission submission, Names names) {
+        UUID player = submission.getUserId();
+        return new Entry(
+                index + 1,
+                submission,
+                names.usernames().get(player),
+                names.faces().getOrDefault(player, Face.NONE));
     }
 
     /** A hold can only be seen in a video that runs at least as long. */

@@ -20,6 +20,8 @@ import { ListRow, Stat } from '@/ui/list-row';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
+import { useSeeing } from '@/unread/seen';
+import { useProgressMark } from '@/unread/use-unread';
 
 /**
  * Progress: the level, what is held of it, the rank, the streak, the skills, the way to the
@@ -32,7 +34,9 @@ export default function ProgressScreen() {
   const quests = useQuests();
   const badges = useBadges();
   const records = useRecords();
-  const reached = useTierMoment(useMe().data?.id, badges.data);
+  const userId = useMe().data?.id;
+  const reached = useTierMoment(userId, badges.data);
+  useSeeing('progress', userId, useProgressMark());
 
   if (!progression.data) {
     return progression.isError ? (
@@ -75,7 +79,7 @@ export default function ProgressScreen() {
         </View>
       </Card>
 
-      <Section label="Skills">
+      <Section label="Skills" icon="countSkills" tone="xp">
         <Card size="flush">
           {skills.map((skill, index) => {
             const { label, icon } = skillOf(skill.skill);
@@ -95,11 +99,11 @@ export default function ProgressScreen() {
         </Card>
       </Section>
 
-      <Section label="Records">
+      <Section label="Records" icon="personalRecord" tone="record">
         <Card size="flush">
           <ListRow
             href="/records"
-            leading={<IconTile name="personalRecord" />}
+            leading={<IconTile name="personalRecord" tone="record" />}
             title="Personal records"
             subtitle={
               records.data
@@ -112,7 +116,7 @@ export default function ProgressScreen() {
           <Divider />
           <ListRow
             href="/leaderboards"
-            leading={<IconTile name="leaderboard" />}
+            leading={<IconTile name="leaderboard" tone="record" />}
             title="Leaderboards"
             subtitle="Sets a reviewer has seen on video"
           />
@@ -120,7 +124,7 @@ export default function ProgressScreen() {
       </Section>
 
       {badges.data && badges.data.length > 0 && (
-        <Section label="Badges">
+        <Section label="Badges" icon="rank" tone="xp">
           {reached && reached.tierXp !== undefined && (
             <RewardEarned
               key={`${reached.id}:${reached.tier}`}

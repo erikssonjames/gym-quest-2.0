@@ -1,5 +1,6 @@
 package com.gymquest.records.web;
 
+import com.gymquest.identity.Face;
 import com.gymquest.media.VideoEvidence;
 import com.gymquest.records.Division;
 import com.gymquest.records.Measure;
@@ -133,16 +134,19 @@ final class RecordDtos {
                     Division division,
             @Schema(
                             description = "A sanction leaves the player out of leaderboards: they are on none, and "
-                                    + "can hand in no video.",
+                                    + "can hand in no video. They still read every board.",
                             requiredMode = RequiredMode.REQUIRED)
                     boolean leftOut,
             @Schema(description = "In a fixed order.") @NotNull List<BoardResponse> boards) {
 
-        static OverviewResponse of(Leaderboards.Overview overview) {
+        static OverviewResponse of(Leaderboards.Overview overview, UUID reader) {
             return new OverviewResponse(
                     overview.division(),
                     overview.leftOut(),
-                    overview.boards().stream().map(BoardResponse::of).toList());
+                    overview.boards().stream()
+                            .map(standing -> BoardResponse.of(
+                                    standing, overview.leaders().get(standing.board().getId()), reader))
+                            .toList());
         }
     }
 
@@ -166,9 +170,17 @@ final class RecordDtos {
                             description = "The player's personal record by this board's measure: the set they can "
                                     + "hand in a video of, by sending its `workoutId`. Missing when they have "
                                     + "never done the exercise.")
-                    PersonalRecordResponse personalBest) {
+                    PersonalRecordResponse personalBest,
+            @Schema(
+                            description = "Who is first on the board in the player's division. Only in the list of "
+                                    + "boards, and missing there while nobody is on the board.")
+                    EntryResponse leader) {
 
         static BoardResponse of(Leaderboards.Standing standing) {
+            return of(standing, null, null);
+        }
+
+        static BoardResponse of(Leaderboards.Standing standing, Leaderboards.Entry leader, UUID reader) {
             return new BoardResponse(
                     standing.board().getId(),
                     standing.board().getExerciseId(),
@@ -176,7 +188,8 @@ final class RecordDtos {
                     standing.board().getStandard(),
                     standing.entry() == null ? null : SubmissionResponse.of(standing.entry()),
                     standing.last() == null ? null : SubmissionResponse.of(standing.last()),
-                    standing.best() == null ? null : PersonalRecordResponse.of(standing.best()));
+                    standing.best() == null ? null : PersonalRecordResponse.of(standing.best()),
+                    leader == null ? null : EntryResponse.of(leader, reader));
         }
     }
 
@@ -212,6 +225,7 @@ final class RecordDtos {
             @NotNull UUID userId,
             @Schema(description = "The name the player goes by. Missing while they have not picked one.")
                     String username,
+            @Schema(description = "What the player is shown by next to the name.") @NotNull Face face,
             @Schema(description = "What the board ranks by: kilograms, reps or seconds.") @NotNull BigDecimal value,
             @Schema(description = "The reps of the set. Missing for a hold.") Integer reps,
             @Schema(description = "The weight of the set, or the weight added. Missing when there was none.")
@@ -227,6 +241,7 @@ final class RecordDtos {
                     set.getId(),
                     set.getUserId(),
                     entry.username(),
+                    entry.face(),
                     set.getValue(),
                     set.getReps(),
                     set.getWeightKg(),

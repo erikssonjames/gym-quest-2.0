@@ -10,6 +10,8 @@ type ListRowProps = {
   title: string;
   /** How many lines the title may take. One, unless the title is a sentence. */
   titleLines?: number;
+  /** The title steps back too: the row is about something that is not the player's yet. */
+  quiet?: boolean;
   /** One line of metadata under the title. */
   subtitle?: string;
   /** Something other than a line of text under the title, such as a bar with its numbers. */
@@ -30,6 +32,7 @@ function ListRow({
   leading,
   title,
   titleLines = 1,
+  quiet = false,
   subtitle,
   children,
   trailing,
@@ -40,7 +43,10 @@ function ListRow({
     <View className="min-h-16 flex-row items-center gap-3 px-4 py-3">
       {leading}
       <View className="min-w-0 flex-1 gap-0.5">
-        <Text variant="strong" numberOfLines={titleLines}>
+        <Text
+          variant="strong"
+          className={quiet ? 'text-muted-foreground' : undefined}
+          numberOfLines={titleLines}>
           {title}
         </Text>
         {subtitle && <Text variant="muted">{subtitle}</Text>}

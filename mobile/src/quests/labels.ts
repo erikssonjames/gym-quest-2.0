@@ -129,9 +129,14 @@ export function questKey(quest: Quest): string {
   return `${quest.id}:${quest.period ?? ''}`;
 }
 
-/** How many rewards wait to be claimed, over the whole board. */
+/** The quests whose reward waits to be claimed, over the whole board. */
+export function readyQuests(board: QuestBoard): Quest[] {
+  return allQuests(board).filter((quest) => quest.state === 'CLAIMABLE');
+}
+
+/** How many rewards wait to be claimed. */
 export function readyCount(board: QuestBoard): number {
-  return allQuests(board).filter((quest) => quest.state === 'CLAIMABLE').length;
+  return readyQuests(board).length;
 }
 
 /**

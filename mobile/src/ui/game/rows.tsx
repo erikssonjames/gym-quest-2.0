@@ -2,6 +2,8 @@ import type { Href } from 'expo-router';
 import { View } from 'react-native';
 
 import {
+  calendarDay,
+  formatCount,
   formatDay,
   formatKg,
   formatNumber,
@@ -17,6 +19,28 @@ import { Text } from '@/ui/text';
 
 import { BadgeEmblem } from './badge-emblem';
 import { HeldChip, TierChip } from './chips';
+
+/** The day something was on, as a leaf of a calendar: the month over the day. */
+function DateTile({ date }: { date: Date | string }) {
+  const { month, day, spoken } = calendarDay(date);
+  return (
+    <View
+      accessible
+      accessibilityLabel={spoken}
+      className="h-11 w-11 overflow-hidden rounded-md border border-border bg-card">
+      <View className="h-4 items-center justify-center bg-secondary">
+        <Text variant="label" className="text-[9px] leading-[12px]">
+          {month}
+        </Text>
+      </View>
+      <View className="flex-1 items-center justify-center">
+        <Text variant="strong" className="text-[16px] leading-5 font-extrabold tabular-nums">
+          {day}
+        </Text>
+      </View>
+    </View>
+  );
+}
 
 type SessionRowProps = {
   /** The plan the session followed. A session without one is a freestyle session. */
@@ -37,7 +61,8 @@ type SessionRowProps = {
 
 /**
  * One finished workout as a line in a list of sessions. Sessions share one list card; a session
- * does not get its own. The XP is the only coloured thing in the row, so it never reads as metadata.
+ * does not get its own. A session leads with its day, as in a diary, so a list of them is told from
+ * any other list at a glance. The XP is the only coloured thing in the row, so it never reads as metadata.
  * The right end holds one thing: `Not synced`, the held chip or the XP, in that order of urgency.
  */
 function SessionRow({
@@ -53,12 +78,14 @@ function SessionRow({
   return (
     <ListRow
       href={href}
-      leading={<IconTile name="session" />}
+      leading={<DateTile date={endedAt} />}
       title={name ?? 'Freestyle session'}
       subtitle={joinMeta(
-        formatDay(endedAt),
-        `${formatNumber(sets)} ${sets === 1 ? 'set' : 'sets'}`,
-        formatKg(volumeKg)
+        // The tile says which day it was; these two are quicker to read as words.
+        ['Today', 'Yesterday'].find((word) => word === formatDay(endedAt)),
+        formatCount(sets, 'set'),
+        // Holds and bodyweight sets lift nothing that is counted.
+        volumeKg > 0 && formatKg(volumeKg)
       )}
       trailing={
         waiting ? (
@@ -218,7 +245,7 @@ type RecordRowProps = {
   detail?: string;
   /** The record itself, written out: `65 kg`, `12 reps`, `1 min 35 s`. */
   amount: string;
-  /** It was just set: the tile takes the colour of a reward. */
+  /** It was just set: the tile takes the colour of a record. */
   fresh?: boolean;
   /** Makes the row open another screen. The amount stays at the right end. */
   href?: Href;
@@ -232,7 +259,7 @@ function RecordRow({ icon, title, detail, amount, fresh = false, href }: RecordR
   return (
     <ListRow
       href={href}
-      leading={<IconTile name={icon} tone={fresh ? 'xp' : 'neutral'} />}
+      leading={<IconTile name={icon} tone={fresh ? 'record' : 'neutral'} />}
       title={title}
       subtitle={detail}
       trailing={
@@ -255,28 +282,37 @@ type LeaderboardRowProps = {
   amount: string;
   /** It is the reader's own place. */
   me?: boolean;
+  /** Who it is, as a picture: their avatar at 36px. */
+  face?: React.ReactNode;
   /** Makes the row open another screen: the video the place rests on. The amount stays at the right end. */
   href?: Href;
 };
 
+/** The places that stand out on a board. */
+const PODIUM = 3;
+
 /**
- * One place on a leaderboard as a line in a list card. The place stands where a row's icon would.
+ * One place on a leaderboard as a line in a list card. The place stands where a row's icon would,
+ * the first three in the colour of a record, with the player's face after it.
  * The reader's own place is the one row with colour: `primary`, as the player's own things are.
  */
-function LeaderboardRow({ rank, name, detail, amount, me = false, href }: LeaderboardRowProps) {
+function LeaderboardRow({ rank, name, detail, amount, me = false, face, href }: LeaderboardRowProps) {
   return (
     <ListRow
       href={href}
       leading={
-        <View
-          accessible
-          accessibilityLabel={`Place ${formatNumber(rank)}`}
-          className={`h-10 min-w-10 items-center justify-center rounded-md px-1 ${me ? 'bg-primary-soft' : 'bg-secondary'}`}>
-          <Text
-            variant="strong"
-            className={`font-extrabold tabular-nums ${me ? 'text-primary' : 'text-muted-foreground'}`}>
-            {formatNumber(rank)}
-          </Text>
+        <View className="flex-row items-center gap-2">
+          <View
+            accessible
+            accessibilityLabel={`Place ${formatNumber(rank)}`}
+            className={`h-9 min-w-9 items-center justify-center rounded-md px-1 ${me ? 'bg-primary-soft' : rank <= PODIUM ? 'bg-record-soft' : 'bg-secondary'}`}>
+            <Text
+              variant="strong"
+              className={`font-extrabold tabular-nums ${me ? 'text-primary' : rank <= PODIUM ? 'text-record' : 'text-muted-foreground'}`}>
+              {formatNumber(rank)}
+            </Text>
+          </View>
+          {face}
         </View>
       }
       title={me ? `${name} (you)` : name}
@@ -290,4 +326,4 @@ function LeaderboardRow({ rank, name, detail, amount, me = false, href }: Leader
   );
 }
 
-export { BadgeRow, HeldXpRow, LeaderboardRow, RecordRow, SessionRow, SkillRow, XpRow };
+export { BadgeRow, DateTile, HeldXpRow, LeaderboardRow, RecordRow, SessionRow, SkillRow, XpRow };

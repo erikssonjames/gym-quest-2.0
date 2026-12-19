@@ -17,6 +17,7 @@ import {
   type Post,
 } from '@/social/api';
 import { playerName } from '@/social/labels';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { PostCard } from '@/social/post-card';
 import { ReportDialog } from '@/social/report-dialog';
 import {
@@ -117,9 +118,12 @@ function CommentRow({ postId, comment, onReport }: CommentRowProps) {
       <View className="flex-row items-center gap-2">
         <Link href={{ pathname: '/players/[id]', params: { id: comment.author.id } }} asChild>
           <Pressable accessibilityRole="link" className="min-w-0 flex-1 active:opacity-80">
-            <Text variant="strong" numberOfLines={1}>
-              {playerName(comment.author)}
-            </Text>
+            <View className="flex-row items-center gap-2">
+              <PlayerAvatar player={comment.author} size={28} />
+              <Text variant="strong" className="min-w-0 flex-1" numberOfLines={1}>
+                {playerName(comment.author)}
+              </Text>
+            </View>
           </Pressable>
         </Link>
         <Text variant="muted">{formatDay(comment.createdAt)}</Text>

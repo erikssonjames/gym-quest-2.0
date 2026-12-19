@@ -3,15 +3,19 @@ import { View } from 'react-native';
 import { Uniwind } from 'uniwind';
 
 import { IconTile, type IconName } from '@/ui/app-icon';
+import { AVATARS } from '@/ui/art/avatars';
 import { RANK_IDS } from '@/ui/art/ranks';
+import { Avatar } from '@/ui/avatar';
 import { BrandMark } from '@/ui/brand-mark';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { BadgeEmblem } from '@/ui/game/badge-emblem';
 import { HeldChip, StreakChip, TierChip, XpChip } from '@/ui/game/chips';
+import { ClaimBanner } from '@/ui/game/claim-banner';
 import { LevelCard } from '@/ui/game/level-card';
 import { LevelUpModal } from '@/ui/game/level-up';
+import { LevelPost, RecordPost, RewardPost, WorkoutPost } from '@/ui/game/post-body';
 import { QuestCard, QuestRow, type QuestState } from '@/ui/game/quest-card';
 import { RankEmblem } from '@/ui/game/rank-emblem';
 import { EARNED_MOMENT_MS, RewardEarned } from '@/ui/game/reward';
@@ -30,6 +34,7 @@ import { ProgressBar } from '@/ui/progress-bar';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
+import { UnreadCount, UnreadDot } from '@/ui/unread';
 
 /**
  * Every game component with made-up data, to look at in both themes. Development builds only: the
@@ -47,7 +52,80 @@ export default function GalleryScreen() {
       />
       <ThemeSwitch />
 
-      <LevelCard level={4} totalXp={6436} xpIntoLevel={1936} xpForLevel={3500} />
+      <Section label="Level card by rank">
+        {LEVEL_CARDS.map(([level, rank, nextRank]) => (
+          <LevelCard
+            key={level}
+            level={level}
+            rank={rank}
+            nextRank={nextRank}
+            totalXp={level * level * 120}
+            xpIntoLevel={1936}
+            xpForLevel={3500}
+          />
+        ))}
+      </Section>
+
+      <Section label="Avatars">
+        <Card>
+          <View className="flex-row flex-wrap gap-3">
+            {AVATARS.map((avatar) => (
+              <Avatar key={avatar.id} drawing={avatar} size={56} />
+            ))}
+          </View>
+          <View className="flex-row flex-wrap items-center gap-4">
+            <Avatar drawing={AVATARS[0]} size={72} rank="diamond" />
+            <Avatar drawing={AVATARS[4]} size={44} rank="gold" />
+            <Avatar drawing={AVATARS[7]} size={28} />
+          </View>
+        </Card>
+      </Section>
+
+      <Section label="Unread">
+        <Card>
+          <View className="flex-row items-center gap-3">
+            <UnreadDot />
+            <UnreadCount count={1} />
+            <UnreadCount count={12} />
+            <UnreadCount count={3} tone="xp" />
+          </View>
+        </Card>
+      </Section>
+
+      <ClaimBanner count={2} xp={450} href="/gallery" />
+
+      <Section label="Posts">
+        <Card>
+          <WorkoutPost
+            title="Finished Leg day"
+            minutes={52}
+            sets={19}
+            volumeKg={10560}
+            exercises={[
+              { name: 'Back Squat', sets: 6 },
+              { name: 'Romanian Deadlift', sets: 4 },
+              { name: 'Leg Press', sets: 5 },
+            ]}
+            moreExercises={2}
+          />
+        </Card>
+        <Card>
+          <LevelPost title="Reached level 70" lines={['A new rank: Diamond']} rank="diamond" level={70} />
+        </Card>
+        <Card>
+          <RewardPost title="Earned the badge Granite, tier 2" lines={[]} xp={400} />
+        </Card>
+        <Card>
+          <RecordPost
+            icon="personalRecord"
+            title="Set 2 personal records"
+            records={[
+              { title: 'Bench Press', amount: '70 kg for 8 reps', before: 'up from 60 kg' },
+              { title: 'Back Squat', amount: '100 kg for 5 reps', before: 'up from 95 kg' },
+            ]}
+          />
+        </Card>
+      </Section>
 
       <Section label="Ranks">
         <Card>
@@ -55,6 +133,7 @@ export default function GalleryScreen() {
             {RANK_IDS.map((rank) => (
               <View key={rank} className="items-center gap-1">
                 <RankEmblem rank={rank} size={64} />
+                <RankEmblem rank={rank} size={32} dull />
                 <Text variant="muted">{rank}</Text>
               </View>
             ))}
@@ -84,11 +163,11 @@ export default function GalleryScreen() {
 
       <Section label="Progress bar">
         <Card>
-          <Text variant="muted">Quest in progress</Text>
+          <Text variant="muted">Anything else of the player</Text>
           <ProgressBar value={0.45} />
           <Text variant="muted">Quest claimed</Text>
           <ProgressBar value={1} tone="success" />
-          <Text variant="muted">Level, badge or reward waiting</Text>
+          <Text variant="muted">Level, badge or quest</Text>
           <ProgressBar value={0.28} tone="xp" />
         </Card>
       </Section>
@@ -276,6 +355,41 @@ export default function GalleryScreen() {
     </Screen>
   );
 }
+
+const RANK = {
+  novice: { id: 'novice', name: 'Novice', level: 1 },
+  bronze: { id: 'bronze', name: 'Bronze', level: 10 },
+  iron: { id: 'iron', name: 'Iron', level: 20 },
+  steel: { id: 'steel', name: 'Steel', level: 30 },
+  silver: { id: 'silver', name: 'Silver', level: 40 },
+  gold: { id: 'gold', name: 'Gold', level: 50 },
+  platinum: { id: 'platinum', name: 'Platinum', level: 60 },
+  diamond: { id: 'diamond', name: 'Diamond', level: 70 },
+  master: { id: 'master', name: 'Master', level: 80 },
+  champion: { id: 'champion', name: 'Champion', level: 90 },
+  legend: { id: 'legend', name: 'Legend', level: 99 },
+};
+type Rank = (typeof RANK)[keyof typeof RANK];
+
+/** A level in every rank, and one with every star beyond the last. */
+const LEVEL_CARDS: [number, Rank, Rank?][] = [
+  [4, RANK.novice, RANK.bronze],
+  [13, RANK.bronze, RANK.iron],
+  [22, RANK.iron, RANK.steel],
+  [35, RANK.steel, RANK.silver],
+  [47, RANK.silver, RANK.gold],
+  [51, RANK.gold, RANK.platinum],
+  [66, RANK.platinum, RANK.diamond],
+  [74, RANK.diamond, RANK.master],
+  [82, RANK.master, RANK.champion],
+  [97, RANK.champion, RANK.legend],
+  [99, RANK.legend],
+  [104, RANK.legend],
+  [131, RANK.legend],
+  [160, RANK.legend],
+  [180, RANK.legend],
+  [200, RANK.legend],
+];
 
 /** A badge emblem per icon: locked, on the way through its tiers, and with every tier reached. */
 const BADGE_EMBLEMS: [IconName, number, number][] = [

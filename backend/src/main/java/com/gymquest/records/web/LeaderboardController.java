@@ -44,7 +44,7 @@ class LeaderboardController {
             description = "A set gets on a leaderboard when its player hands in a video of it and a reviewer "
                     + "accepts the video.")
     OverviewResponse overview(@AuthenticationPrincipal CurrentUser caller) {
-        return OverviewResponse.of(leaderboards.overview(caller.userId()));
+        return OverviewResponse.of(leaderboards.overview(caller.userId()), caller.userId());
     }
 
     @PutMapping("/division")
@@ -56,7 +56,7 @@ class LeaderboardController {
                     + "again changes nothing.")
     OverviewResponse compete(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody DivisionRequest request) {
         leaderboards.compete(caller.userId(), request.division());
-        return OverviewResponse.of(leaderboards.overview(caller.userId()));
+        return OverviewResponse.of(leaderboards.overview(caller.userId()), caller.userId());
     }
 
     @GetMapping("/{boardId}")

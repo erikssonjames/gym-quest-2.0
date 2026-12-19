@@ -15,6 +15,7 @@ import { FEED, SOCIAL } from './keys';
  */
 
 export type Post = components['schemas']['Post'];
+export type SharedWorkout = components['schemas']['SharedWorkout'];
 export type FeedPage = components['schemas']['FeedPage'];
 export type PostKind = Post['kind'];
 export type ReactionKind = NonNullable<Post['myReaction']>;
@@ -29,6 +30,7 @@ export type ReportRequest = components['schemas']['ReportRequest'];
 export type ReportReason = ReportRequest['reason'];
 
 const HOME = [...FEED, 'home'] as const;
+const LATEST = [...FEED, 'latest'] as const;
 const PLAYERS = [...SOCIAL, 'players'] as const;
 const SETTINGS = [...SOCIAL, 'settings'] as const;
 const REQUESTS = [...SOCIAL, 'requests'] as const;
@@ -49,6 +51,18 @@ export function useFeed() {
       ),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next,
+  });
+}
+
+/** How often the app looks for new posts while it is open. */
+const LATEST_EVERY_MS = 2 * 60_000;
+
+/** The top of the feed, asked for now and then, to tell the player that there is something new on it. */
+export function useLatestPosts() {
+  return useQuery({
+    queryKey: LATEST,
+    queryFn: async () => unwrap(await api.GET('/api/v1/feed', { params: { query: {} } })),
+    refetchInterval: LATEST_EVERY_MS,
   });
 }
 

@@ -15,6 +15,7 @@ import {
   useDeleteUserAccount,
   useImposeSanction,
   useLiftSanction,
+  useTakeDownPicture,
   usePlayer,
   usePlayerRecord,
   usePlayerSanctions,
@@ -32,6 +33,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
 } from '@/ui/alert-dialog';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { IconTile } from '@/ui/app-icon';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -128,6 +130,7 @@ export default function PlayerScreen() {
           player.data.banned && 'Banned'
         )}
         backTo="/admin/reviews"
+        accessory={<PlayerAvatar player={player.data} size={72} />}
       />
 
       <ErrorNotice error={impose.error ?? lift.error} />
@@ -137,6 +140,7 @@ export default function PlayerScreen() {
           <Stat value={formatNumber(record.data.trust)} label="Trust of 100" />
           <Stat value={formatNumber(inPlace.length)} label="Sanctions in place" />
         </View>
+        {player.data.face?.pictureId && <TakeDownPicture userId={id} />}
       </Card>
 
       <Section label="Sanctions">
@@ -271,6 +275,51 @@ export default function PlayerScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+/**
+ * Taking a player's own picture down, when it breaks the terms. It is not a sanction: they are
+ * told, shown by their avatar, and can choose another photo.
+ */
+function TakeDownPicture({ userId }: { userId: string }) {
+  const takeDown = useTakeDownPicture();
+  const [asking, setAsking] = useState(false);
+  const close = () => setAsking(false);
+
+  return (
+    <>
+      <ErrorNotice error={takeDown.error} />
+      <Button variant="secondary" onPress={() => setAsking(true)}>
+        <ButtonText>Take the picture down</ButtonText>
+      </Button>
+      <AlertDialog isOpen={asking} onClose={close} size="md">
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <Text variant="heading">Take this picture down?</Text>
+          </AlertDialogHeader>
+          <AlertDialogBody>
+            <Text className="text-muted-foreground">
+              The picture is deleted, and the player is told and shown by their avatar. They can
+              choose another photo.
+            </Text>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <Button variant="secondary" className="flex-1" isDisabled={takeDown.isPending} onPress={close}>
+              <ButtonText>Keep it</ButtonText>
+            </Button>
+            <SubmitButton
+              variant="destructive"
+              className="flex-1"
+              submitting={takeDown.isPending}
+              onPress={() => takeDown.mutate(userId, { onSettled: close })}>
+              Take down
+            </SubmitButton>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

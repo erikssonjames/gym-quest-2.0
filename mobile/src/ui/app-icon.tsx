@@ -28,7 +28,9 @@ import {
   Flag,
   Flame,
   Gavel,
+  Gift,
   Hourglass,
+  Image as ImageIcon,
   Images,
   Info,
   KeyRound,
@@ -53,6 +55,7 @@ import {
   Share2,
   ShieldCheck,
   Smartphone,
+  Target,
   ThumbsUp,
   Timer,
   Trash2,
@@ -142,6 +145,10 @@ const ICONS = {
   // The game. A quest or a badge leads with the icon of the thing it counts. Where no icon set
   // has a drawing of that thing, it is one of GymQuest's own (`art/glyphs.ts`).
   xp: Zap,
+  /** A reward that waits to be claimed. */
+  reward: Gift,
+  /** The quests of the day. */
+  quests: Target,
   streak: Flame,
   session: Dumbbell,
   countWorkouts: Dumbbell,
@@ -217,6 +224,10 @@ const ICONS = {
   /** Pick a video that is already on the phone. */
   pickVideo: Images,
 
+  // Faces.
+  /** The player's own picture. */
+  picture: ImageIcon,
+
   // The skills. The two movements lead with what is moved and which way, the two parts of the
   // body with their outline.
   skillPush: glyph('push'),
@@ -242,12 +253,17 @@ function AppIcon({ name, ...props }: AppIconProps) {
 const tileStyle = tva({
   base: 'h-10 w-10 items-center justify-center rounded-md',
   variants: {
-    /** What the row is about: plain data, the player's own things, something that pays out, done. */
+    /**
+     * What the row is about: plain data, the player's own things, something that pays out, done,
+     * the streak, a record or a leaderboard.
+     */
     tone: {
       neutral: 'bg-secondary',
       primary: 'bg-primary-soft',
       xp: 'bg-xp-soft',
       success: 'bg-success-soft',
+      streak: 'bg-streak-soft',
+      record: 'bg-record-soft',
       danger: 'bg-secondary',
     },
     size: {
@@ -272,6 +288,8 @@ const tileIconStyle = tva({
       primary: 'text-primary',
       xp: 'text-xp',
       success: 'text-success',
+      streak: 'text-streak',
+      record: 'text-record',
       danger: 'text-destructive',
     },
     size: {

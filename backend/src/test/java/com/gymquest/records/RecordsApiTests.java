@@ -420,6 +420,14 @@ class RecordsApiTests {
         assertThat(ranking(player, "deadlift", "OPEN")).containsExactly(name + " 150");
         assertThat(table(rival, "deadlift", "OPEN").has("mine")).isFalse();
         assertThat(overview(rival).get("leftOut").asBoolean()).isTrue();
+        // They still read what the others lifted, on the board and in the list of boards.
+        assertThat(ranking(rival, "deadlift", "OPEN")).containsExactly(name + " 150");
+        JsonNode leader = board(rival, "deadlift").get("leader");
+        assertThat(leader.get("username").asString()).isEqualTo(name);
+        assertThat(leader.get("value").asDouble()).isEqualTo(150);
+        assertThat(leader.get("me").asBoolean()).isFalse();
+        assertThat(leader.has("face")).isTrue();
+        assertThat(board(player, "deadlift").get("leader").get("me").asBoolean()).isTrue();
         assertThat(submit(rival, "deadlift", Ids.newId().toString(), rivalWorkout, Ids.newId().toString()).code())
                 .isEqualTo("left_out_of_leaderboards");
         // Lifted, they are back where they were.

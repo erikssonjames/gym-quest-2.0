@@ -31,6 +31,16 @@ final class ExportPlan {
 
     static final List<Part> PARTS = List.of(
             rows("account", "app_user", "id", "t.id", "password_hash", "failed_logins", "locked_until", "version"),
+            new Part(
+                    "profilePicture",
+                    List.of("profile_picture.user_id"),
+                    // The picture itself as base64, which a program can turn back into the JPEG.
+                    """
+                    SELECT (to_jsonb(t) - 'image')
+                               || jsonb_build_object('jpegBase64', translate(encode(t.image, 'base64'), chr(10), '')) AS row
+                    FROM profile_picture t
+                    WHERE t.user_id = :user
+                    """),
             rows("roles", "user_role", "user_id", "t.role"),
             rows("signInProviders", "social_login", "user_id", "t.created_at"),
             rows(

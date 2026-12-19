@@ -1,9 +1,11 @@
 // The ranks are data of the backend. The rules its tests run on are the ones in force.
 import rules from '../../../../backend/src/test/resources/progression/rules.json';
 
+import { AVATARS, avatarOf } from './avatars';
 import { badgeColours } from './badges';
 import { GLYPHS } from './glyphs';
-import { RANK_IDS, rankArt } from './ranks';
+import { RANK_CARD_IDS, rankCard, starsAt } from './rank-cards';
+import { dullRankArt, grey, RANK_IDS, rankArt } from './ranks';
 import { ART_BOX, mirror, ringArcs } from './shapes';
 
 /** Every number of a path, in the order it is written. */
@@ -70,5 +72,68 @@ describe('glyphs', () => {
       const keys = nodes.map(([, attributes]) => attributes.key);
       expect(new Set(keys).size).toBe(nodes.length);
     }
+  });
+});
+
+/** How far apart two colours are in lightness, as the accessibility guidelines count it. */
+function contrast(one: string, other: string): number {
+  const light = (colour: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((at) => parseInt(colour.slice(at, at + 2), 16) / 255)
+      .map((part) => (part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [dark, bright] = [light(one), light(other)].sort((a, b) => a - b);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
+describe('rank cards', () => {
+  it('has a card for every rank but the first, which is plain, and none it does not know', () => {
+    expect(RANK_CARD_IDS).toEqual(RANK_IDS.slice(1));
+    expect(rankCard('novice', 1)).toBeUndefined();
+    expect(rankCard('a-rank-of-next-year', 300)).toBeUndefined();
+  });
+
+  it('gains a star at level 100 and every 25 levels after, five in all', () => {
+    expect([99, 100, 124, 125, 150, 175, 200, 999].map(starsAt)).toEqual([0, 1, 1, 2, 3, 4, 5, 5]);
+  });
+
+  it('can be read: every text on every part of its surface', () => {
+    const cards = [
+      ...RANK_CARD_IDS.map((id) => rankCard(id, 1)),
+      ...[100, 125, 150, 175, 200].map((level) => rankCard('legend', level)),
+    ];
+    expect(new Set(cards.map((card) => JSON.stringify(card?.surface))).size).toBe(cards.length);
+    for (const card of cards) {
+      for (const ground of card?.surface ?? []) {
+        expect(contrast(card!.text, ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(card!.quiet, ground)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(card!.bar, card!.track)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe('a rank that is not reached', () => {
+  it('is drawn without colour', () => {
+    expect(grey('#ffffff')).toBe('#ffffff');
+    expect(dullRankArt('gold').every(({ fill }) => fill.slice(1, 3) === fill.slice(3, 5))).toBe(true);
+    expect(dullRankArt('gold')).toHaveLength(rankArt('gold').length);
+  });
+});
+
+describe('avatars', () => {
+  it('are found by the name the backend keeps', () => {
+    expect(new Set(AVATARS.map(({ id }) => id)).size).toBe(AVATARS.length);
+    for (const { id } of AVATARS) {
+      expect(id).toMatch(/^[a-z0-9-]{1,30}$/);
+      expect(avatarOf(id, 'anybody').id).toBe(id);
+    }
+  });
+
+  it('give somebody who chose none the same one every time, and not everybody the same', () => {
+    const users = Array.from({ length: 40 }, (_, index) => `019ab000-0000-7000-8000-0000000000${index + 10}`);
+    expect(avatarOf(undefined, users[0])).toBe(avatarOf('an-avatar-of-next-year', users[0]));
+    expect(new Set(users.map((user) => avatarOf(undefined, user).id)).size).toBeGreaterThan(5);
   });
 });

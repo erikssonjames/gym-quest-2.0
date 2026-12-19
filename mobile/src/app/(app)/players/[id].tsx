@@ -14,6 +14,7 @@ import {
   type PlayerPage,
 } from '@/social/api';
 import { followAction, hiddenReason, playerName, playerStanding } from '@/social/labels';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { PostCard } from '@/social/post-card';
 import { ReportDialog } from '@/social/report-dialog';
 import {
@@ -28,7 +29,6 @@ import { iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
-import { RankEmblem } from '@/ui/game/rank-emblem';
 import { NoteList } from '@/ui/note-list';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
@@ -62,7 +62,7 @@ export default function PlayerScreen() {
         title={playerName(player)}
         subtitle={playerStanding(player)}
         backTo="/feed"
-        accessory={<RankEmblem rank={player.rankId} size={56} />}
+        accessory={<PlayerAvatar player={player} size={72} rank={player.rankId} />}
       />
 
       <Card>
@@ -72,12 +72,20 @@ export default function PlayerScreen() {
         </View>
         {player.followsMe && <Text variant="muted">Follows you</Text>}
         {player.me ? (
-          <Link href="/social-settings" asChild>
-            <Button variant="secondary">
-              <ButtonIcon as={iconFor('privacy')} />
-              <ButtonText>Privacy and notifications</ButtonText>
-            </Button>
-          </Link>
+          <View className="gap-2">
+            <Link href="/picture" asChild>
+              <Button variant="secondary">
+                <ButtonIcon as={iconFor('picture')} />
+                <ButtonText>Picture and avatar</ButtonText>
+              </Button>
+            </Link>
+            <Link href="/social-settings" asChild>
+              <Button variant="secondary">
+                <ButtonIcon as={iconFor('privacy')} />
+                <ButtonText>Privacy and notifications</ButtonText>
+              </Button>
+            </Link>
+          </View>
         ) : (
           <FollowButton player={player} />
         )}

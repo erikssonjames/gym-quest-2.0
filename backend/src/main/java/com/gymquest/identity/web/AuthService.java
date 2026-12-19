@@ -5,6 +5,7 @@ import com.gymquest.identity.Role;
 import com.gymquest.identity.account.Consents;
 import com.gymquest.identity.account.EmailCodes;
 import com.gymquest.identity.account.Passwords;
+import com.gymquest.identity.account.ProfilePictures;
 import com.gymquest.identity.account.SocialLogin;
 import com.gymquest.identity.account.SocialLoginRepository;
 import com.gymquest.identity.account.SocialProvider;
@@ -45,6 +46,7 @@ class AuthService {
     private final Passwords passwords;
     private final EmailCodes emailCodes;
     private final Consents consents;
+    private final ProfilePictures pictures;
     private final SessionService sessions;
     private final AccessTokens accessTokens;
     private final SocialTokenVerifier socialTokens;
@@ -58,6 +60,7 @@ class AuthService {
             Passwords passwords,
             EmailCodes emailCodes,
             Consents consents,
+            ProfilePictures pictures,
             SessionService sessions,
             AccessTokens accessTokens,
             SocialTokenVerifier socialTokens,
@@ -69,6 +72,7 @@ class AuthService {
         this.passwords = passwords;
         this.emailCodes = emailCodes;
         this.consents = consents;
+        this.pictures = pictures;
         this.sessions = sessions;
         this.accessTokens = accessTokens;
         this.socialTokens = socialTokens;
@@ -273,6 +277,7 @@ class AuthService {
                 user.getEmail(),
                 user.getUsername(),
                 user.getDisplayName(),
+                pictures.faceOf(user),
                 user.getRoles().stream().sorted().toList(),
                 user.hasPassword(),
                 providers,
