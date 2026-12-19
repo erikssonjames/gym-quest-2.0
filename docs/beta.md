@@ -45,6 +45,8 @@ Things only the owner of the accounts can do, each needed by something a section
       `gymquest_reports_oldest_open_timestamp_seconds`, at 12 hours
       ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
 - [ ] **The user test** (section 13), so that what it finds is fixed before strangers find it.
+      The script is [user-test.md](user-test.md), and what it found
+      [user-test-findings.md](user-test-findings.md).
 
 ## Building
 

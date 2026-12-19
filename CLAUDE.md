@@ -6,7 +6,8 @@ The project is built in sections. **Read `docs/roadmap.md` first**: it says whic
 and lists the open questions each section must settle before work starts. `docs/architecture.md`
 describes the system; `docs/decisions/` holds the reasoning; `docs/operations.md` is the runbook:
 what is watched in production, what each alert means, how to restore. `docs/store-listing.md` is
-what the stores are told, and `docs/beta.md` how the app gets to them.
+what the stores are told, and `docs/beta.md` how the app gets to them. `docs/user-test.md` is the
+script every flow is walked through by, and `docs/user-test-findings.md` what that found.
 
 ## Layout
 
@@ -27,6 +28,7 @@ Backend, from `backend/` (Docker must be running; tests start their own PostgreS
 ./gradlew test -PupdateOpenApi     # rewrite api/openapi.json after changing the API
 ./gradlew bootRun                  # run on :8080 against docker compose (run `docker compose up -d` first)
 ./gradlew simulateProgression      # play made-up players through the XP rules and the level curve
+./gradlew preparePlayers           # put the players of the user test into gymquest_user_test
 ```
 
 The load check runs with k6 against the built image, never against production:
@@ -97,6 +99,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A level is worked out by the backend from XP and the rules in force. It is not stored, and the
   app never computes one (`docs/decisions/0016`).
 - Schema changes are Flyway migrations and must work with app versions already installed on phones.
+- The time comes from the `Clock` bean, never from the system: the players of the user test get their
+  past by setting it (`docs/decisions/0038`). A new or changed flow in the app is also a change to
+  `docs/user-test.md`, and a new state worth starting from a player in `usertest.Cast`.
 - Every entry point sets the log keys in `com.gymquest.platform.LogKeys` that it knows: the HTTP filter
   does it for requests, `JobRunner` for jobs.
 - A scheduled job runs its body through `platform.jobs.JobRunner.run(name, how often, body)`,
@@ -233,6 +238,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   player agree again, so it is not for fixing a typo.
 - A test that signs up sends a date of birth and the terms' version (`TestApi.requestSignUp`,
   `TestApi.confirmSignUp`); a new account through Google or Apple needs both as well.
+- The prepared players are made through the API, so a change to the XP rules, the quests or the
+  integrity thresholds can leave one of them short of their state. `PreparedPlayersTests` says which
+  promise broke; the numbers are in `usertest.Cast`. It also fails for a player the script never
+  names.
 - The export hands out whole rows. A new column with a secret in it (a hash, a token) has to be
   named as hidden in `ExportPlan`, or the export gives it out.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever

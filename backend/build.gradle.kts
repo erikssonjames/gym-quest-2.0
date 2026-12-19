@@ -124,3 +124,12 @@ tasks.register<JavaExec>("simulateProgression") {
             .getOrElse(listOf("src/test/resources/progression/rules.json"))
     )
 }
+
+// Puts the prepared players of the user test (docs/user-test.md) into a database of their own on
+// this computer. Run it before every sitting: what the players are short of is different every day.
+tasks.register<JavaExec>("preparePlayers") {
+    group = "application"
+    description = "Prepares the players of the user test in the local database gymquest_user_test."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.gymquest.usertest.PreparePlayers"
+}

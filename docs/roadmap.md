@@ -23,7 +23,7 @@ Status values: `not started`, `in progress`, `done`.
 | 11 | Operations hardening | Full job set, health-check dashboard, alerting, backups and restore drill, load check | all | done, except a bucket for the backups and a build with source maps (see below) |
 | 12 | Launch readiness | Privacy policy, GDPR export/delete, store listings, UGC compliance, beta rollout | all | done, except what needs the store accounts and a lawyer's reading (see below) |
 | 12.1 | Closing what was left open | The gaps sections 1 to 12 listed that need neither an account nor a phone: a plan saved without a connection and put in order, the earned moment for a workout paid later, a moment for a badge's tier, held XP in one number, a report answered to whoever made it, comments a stretch at a time, a switch for the posts that make themselves, the decided reviews, a development build profile, the alert for a report that waits | 12 | done, except what needs the accounts (see below) |
-| 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | not started: see below |
+| 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | in progress: everything is prepared, James walks through it (see below) |
 
 ## Section 1: where it stands
 
@@ -518,6 +518,26 @@ Left out on purpose, as the sections before had decided: pounds, exercises of th
 changing the email address, a history of an exercise, a leaderboard of the people one follows,
 transcoding, the simulator playing quests. None of them stands between the app and its test.
 
+## Section 13: where it stands
+
+Ready to be walked through ([decision 38](decisions/0038-prepared-players-are-played-through-the-api.md)):
+
+- **The script** ([user-test.md](user-test.md)): the flows by area, each with its player, the steps
+  and what must be seen. Every screen of a real build is in a flow.
+- **34 prepared players,** and `./gradlew preparePlayers`, which puts them there again in about a
+  minute, in a database of their own. A test prepares them on every build.
+- **A backend for the sittings,** the docker compose profile `user-test`.
+- **The list of findings** ([user-test-findings.md](user-test-findings.md)), with two that were seen
+  while the script was written.
+
+Left:
+
+- **The test itself.** James walks through the script by hand. The section is done when every flow
+  was walked and what it found is written down.
+- **A sitting on a phone,** which needs a development build for push and the camera.
+- **The stores' reviewer account and the screenshots.** The reviewer needs an account in
+  production, which the command does not make.
+
 ## Section 13: what it must do
 
 Every section so far was checked by whoever built it, one screen at a time, in the browser. Nobody
@@ -905,13 +925,8 @@ event model allows write-time fan-out later.
   and that the export lives in `operations` while the thirty days of grace stay
   ([decision 37](decisions/0037-a-players-copy-of-their-data-and-how-erasure-stands.md)). The
   staging question, asked again by section 11: still no, the beta runs against production.
-- **13** — How a prepared player is made: by a seeder that writes the rows of every module with
-  dates in the past, by sending workouts through the API and a way to move the clock, or by a
-  ledger source of its own for test XP. Nothing seeds data today; the tests make their players
-  through the API, which is bound by the day's limit and the late rules. Where the test runs: a
-  local stack, production (which holds only test data until the release), or a staging
-  environment, which is section 11's question too. On what: the browser, or a development build
-  on a phone, which would also settle the runs on a real phone that every section left open.
-  Whether the seeding is kept out of a production build, and how. Where the script lives and where
-  findings go (a file in `docs/`, or issues). Whether it runs before section 12, so that what it
-  finds is fixed before the beta rollout, or once more after it.
+- **13** — Settled ([decision 38](decisions/0038-prepared-players-are-played-through-the-api.md)).
+  The players' past is played through the API on a clock that can be set, by a command among the
+  tests, so it is in no production build. The test runs on a local stack with a database of its
+  own, in the browser first and on a phone once there is a development build. The script and the
+  findings are files in `docs/`. It runs before the beta.
