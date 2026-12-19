@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useState } from 'react';
 
 import { joinMeta } from '@/lib/format';
-import { useExercises } from '@/training/api';
+import { useExercises, useLastSets } from '@/training/api';
 import { equipmentLabel, kindOf, MUSCLE_GROUPS, muscleGroupLabel } from '@/training/labels';
 import { addDraftExercise } from '@/training/plan-draft';
 import { addExercise } from '@/training/store';
@@ -22,6 +22,7 @@ import { EmptyState, ErrorState } from '@/ui/states';
 export default function ExercisesScreen() {
   const { for: target } = useLocalSearchParams<{ for?: string }>();
   const catalog = useExercises();
+  const lastSets = useLastSets();
   const [search, setSearch] = useState('');
 
   if (!catalog.data) {
@@ -36,7 +37,8 @@ export default function ExercisesScreen() {
     if (target === 'plan') {
       addDraftExercise(exercise);
     } else {
-      addExercise(exercise.id);
+      // As many sets as the last time. The first time it is one, and the player adds to it.
+      addExercise(exercise.id, lastSets(exercise.id).length);
     }
     router.back();
   };

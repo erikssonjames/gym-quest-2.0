@@ -57,6 +57,17 @@ export function formatDuration(seconds: number): string {
   return `${rest} s`;
 }
 
+/** A clock that is running, from seconds: `0:08`, `23:41`, `1:02:41`. */
+export function formatClock(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const two = (value: number) => value.toString().padStart(2, '0');
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return hours > 0
+    ? `${hours}:${two(minutes)}:${two(total % 60)}`
+    : `${minutes}:${two(total % 60)}`;
+}
+
 /** A count with its noun: `1 set`, `6 sets`. */
 export function formatCount(count: number, singular: string, plural: string = `${singular}s`): string {
   return `${formatNumber(count)} ${count === 1 ? singular : plural}`;

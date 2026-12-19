@@ -1,5 +1,6 @@
 import {
   clampFraction,
+  formatClock,
   formatCount,
   formatDay,
   formatDuration,
@@ -99,6 +100,14 @@ describe('what a set records', () => {
     expect(formatWeight(62.5)).toBe('62.5 kg');
     expect(formatWeight(0.25)).toBe('0.25 kg');
     expect(formatWeight(1002.5)).toBe('1,002.5 kg');
+  });
+
+  it('writes a running clock', () => {
+    expect(formatClock(8)).toBe('0:08');
+    expect(formatClock(1421.9)).toBe('23:41');
+    expect(formatClock(3761)).toBe('1:02:41');
+    // A phone whose clock was set back does not count below nothing.
+    expect(formatClock(-5)).toBe('0:00');
   });
 
   it('writes a length of time in its two largest units', () => {

@@ -30,3 +30,4 @@ the script says), `rough` (it works and is unclear or ugly).
 | 9 | D2 | rough | Ranks that are not reached look like the ones that are | fixed |
 | 10 | H1 | rough | The feed is dull, and a finished session is a wall of text | fixed |
 | 11 | F2 | rough | A quest that waits to be claimed is easily missed | fixed |
+| 12 | C3 | rough | Logging a set is a form that is filled in again for every set. Nothing shows what is left, what was done the last time, or how long it has been, and a mistake has to be removed and logged again. A set is a row with a tick now ([decision 41](decisions/0041-a-set-is-a-row-to-tick.md)) | fixed |

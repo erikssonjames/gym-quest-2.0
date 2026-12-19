@@ -1,6 +1,7 @@
 package com.gymquest.training.workout;
 
 import com.gymquest.identity.CurrentUser;
+import com.gymquest.training.workout.WorkoutDtos.LastSets;
 import com.gymquest.training.workout.WorkoutDtos.SaveWorkoutRequest;
 import com.gymquest.training.workout.WorkoutDtos.WorkoutPage;
 import com.gymquest.training.workout.WorkoutDtos.WorkoutResponse;
@@ -9,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -45,6 +47,16 @@ class WorkoutController {
             @Parameter(description = "How many to return, 50 at most.") @RequestParam(defaultValue = "20")
                     int limit) {
         return workouts.history(caller, cursor, limit);
+    }
+
+    @GetMapping("/last-sets")
+    @Operation(
+            operationId = "listLastSets",
+            summary = "Every exercise the player has done, with the sets of the last time",
+            description = "All exercises at once, so that the app can keep the answer and fill in the next "
+                    + "session without a connection. Only finished workouts count.")
+    List<LastSets> lastSets(@AuthenticationPrincipal CurrentUser caller) {
+        return workouts.lastSets(caller);
     }
 
     @GetMapping("/{workoutId}")

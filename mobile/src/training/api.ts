@@ -12,7 +12,14 @@ import { refreshProgressionSoon } from '@/progression/api';
 
 import { byName, withPlanChanges, type ListedPlan } from './plans';
 import { forgetPlan, getTraining, keepPlan, keepPlanDeleted, useTraining } from './store';
-import type { Exercise, PlanExercise, WorkoutPlan, WorkoutSummary } from './workout';
+import {
+  groupByExercise,
+  type Exercise,
+  type PlanExercise,
+  type SetValues,
+  type WorkoutPlan,
+  type WorkoutSummary,
+} from './workout';
 
 /**
  * What training asks the backend for. The answers are also kept on the phone (see
@@ -24,6 +31,7 @@ import type { Exercise, PlanExercise, WorkoutPlan, WorkoutSummary } from './work
 const EXERCISES = ['exercises'] as const;
 const PLANS = ['workout-plans'] as const;
 const HISTORY = ['workouts', 'history'] as const;
+const LAST_SETS = ['workouts', 'last-sets'] as const;
 
 /** The exercise catalog, by name. It changes rarely, so it is asked for at most once an hour. */
 export function useExercises() {
@@ -162,6 +170,24 @@ export function useWorkoutHistory() {
   });
 }
 
+/**
+ * Looks up the sets an exercise was done with the last time, in their order. Empty for one that was
+ * never done, and until the backend has answered once. A workout this phone has finished and not
+ * got through yet is the last time already.
+ */
+export function useLastSets(): (exerciseId: string) => SetValues[] {
+  const { finished } = useTraining();
+  const { data } = useQuery({
+    queryKey: LAST_SETS,
+    queryFn: async () => unwrap(await api.GET('/api/v1/workouts/last-sets')),
+  });
+  const byExercise = new Map<string, SetValues[]>(data?.map(({ exerciseId, sets }) => [exerciseId, sets]));
+  for (const { exerciseId, sets } of finished.flatMap((workout) => groupByExercise(workout.sets))) {
+    byExercise.set(exerciseId, sets);
+  }
+  return (exerciseId) => byExercise.get(exerciseId) ?? [];
+}
+
 /** One workout with its sets, as the backend has it. */
 export function useWorkout(workoutId: string, enabled: boolean) {
   return useQuery({
@@ -194,6 +220,7 @@ export function useDeleteWorkout() {
         }
       );
       queryClient.invalidateQueries({ queryKey: HISTORY });
+      queryClient.invalidateQueries({ queryKey: LAST_SETS });
       refreshProgressionSoon();
     },
   });

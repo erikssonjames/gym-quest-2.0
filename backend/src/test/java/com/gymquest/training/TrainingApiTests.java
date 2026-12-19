@@ -387,6 +387,65 @@ class TrainingApiTests {
     }
 
     @Test
+    void everyExerciseComesWithTheSetsOfTheLastFinishedWorkoutThatHadIt() {
+        Map<String, Object> plank = Map.of(
+                "id", Ids.newId().toString(),
+                "exerciseId", exercises.get("plank"),
+                "durationSeconds", 60,
+                "performedAt", START.toString());
+        String older = save(workout(
+                START.plus(Duration.ofHours(1)), benchSet(50, 10, START), plank));
+        String newer = save(workout(
+                START.plus(Duration.ofDays(2)),
+                benchSet(60, 8, START.plus(Duration.ofDays(1))),
+                benchSet(57.5, 10, START.plus(Duration.ofDays(1)))));
+        // One that is still being logged is not the last time yet.
+        save(workout(null, benchSet(80, 1, START.plus(Duration.ofDays(3)))));
+
+        Reply last = api.get("/api/v1/workouts/last-sets", player.accessToken());
+        assertThat(last.status()).isEqualTo(200);
+        assertThat(last.body()).hasSize(2);
+        JsonNode bench = lastSetsOf(last, "bench-press");
+        assertThat(bench).hasSize(2);
+        assertThat(bench.get(0).get("weightKg").decimalValue()).isEqualByComparingTo("60");
+        assertThat(bench.get(0).get("reps").asInt()).isEqualTo(8);
+        assertThat(bench.get(1).get("weightKg").decimalValue()).isEqualByComparingTo("57.5");
+        // The plank was not part of the newer workout, so it comes from the older one.
+        JsonNode held = lastSetsOf(last, "plank");
+        assertThat(held).hasSize(1);
+        assertThat(held.get(0).get("durationSeconds").asInt()).isEqualTo(60);
+        assertThat(held.get(0).has("reps")).isFalse();
+
+        // A deleted workout never happened, and nobody sees another player's.
+        api.delete("/api/v1/workouts/" + newer, player.accessToken());
+        bench = lastSetsOf(api.get("/api/v1/workouts/last-sets", player.accessToken()), "bench-press");
+        assertThat(bench).hasSize(1);
+        assertThat(bench.get(0).get("weightKg").decimalValue()).isEqualByComparingTo("50");
+        api.delete("/api/v1/workouts/" + older, player.accessToken());
+        assertThat(api.get("/api/v1/workouts/last-sets", player.accessToken()).body()).isEmpty();
+        SignedIn other = api.register(newEmail());
+        assertThat(api.get("/api/v1/workouts/last-sets", other.accessToken()).body()).isEmpty();
+        assertThat(api.get("/api/v1/workouts/last-sets", null).status()).isEqualTo(401);
+    }
+
+    /** Stores a workout under a new id, and returns the id. */
+    private String save(Map<String, Object> workout) {
+        String id = Ids.newId().toString();
+        assertThat(api.put("/api/v1/workouts/" + id, workout, player.accessToken()).status())
+                .isEqualTo(200);
+        return id;
+    }
+
+    private JsonNode lastSetsOf(Reply last, String slug) {
+        for (JsonNode exercise : last.body()) {
+            if (exercise.get("exerciseId").asString().equals(exercises.get(slug))) {
+                return exercise.get("sets");
+            }
+        }
+        throw new AssertionError("no last sets of " + slug);
+    }
+
+    @Test
     void workoutsLeftUnfinishedForTooLongAreRemoved() {
         String stale = Ids.newId().toString();
         String recent = Ids.newId().toString();

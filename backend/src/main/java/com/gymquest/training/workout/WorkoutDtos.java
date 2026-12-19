@@ -77,6 +77,14 @@ final class WorkoutDtos {
             @Schema(requiredMode = RequiredMode.REQUIRED) int setCount,
             @NotNull BigDecimal volumeKg) {}
 
+    @Schema(name = "DoneSet", description = "What one set was, without when it was done.")
+    record DoneSet(Integer reps, BigDecimal weightKg, Integer durationSeconds) {}
+
+    @Schema(name = "LastSets", description = "One exercise as the player did it the last time.")
+    record LastSets(
+            @NotNull UUID exerciseId,
+            @Schema(description = "In the order they were done.") @NotNull List<DoneSet> sets) {}
+
     @Schema(name = "WorkoutPage")
     record WorkoutPage(
             @NotNull List<WorkoutSummary> items,

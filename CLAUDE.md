@@ -147,7 +147,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A workout belongs to the phone until it is finished: screens change it through
   `mobile/src/training/store.ts`, never with a request of their own, and `sync.ts` sends it as a whole
   (`docs/decisions/0014`). A finished workout is final on the backend: it can be deleted, not
-  changed. A plan that cannot be saved because the backend cannot be reached waits in the same
+  changed. Every set of a session is a row (`SessionExercise.rows`), and it is logged once `sets` has
+  one with the row's id: only ticked sets are sent (`docs/decisions/0041`). A plan that cannot be saved because the backend cannot be reached waits in the same
   store; screens read plans through `usePlans`, which lays what waits over what the backend has.
 - A moment plays once. What the phone has shown is the phone's to remember, per user: the level
   (`progression/level-up.tsx`), the tier of every badge (`quests/tier-moment.ts`), and the

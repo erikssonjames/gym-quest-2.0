@@ -181,12 +181,25 @@ for nonsense. *Results as you type; nonsense says nothing was found.*
 3. Open it, `Edit workout`, move one, remove one, save. *The plan shows it.*
 4. Make a second one and delete it.
 
-**C3. A session from a plan.** Open the plan, `Start workout`. *The exercises and their targets are
-there.* Log one weighted set, one bodyweight set and one hold (add `Plank`), remove a set, and
-leave with `Back`. *Train shows `Continue workout`.* Go on and finish. *The earned XP.*
+In a session every set is a row with a tick. A row that is not ticked is not logged.
 
-**C4. Bounds.** In a session, try a bench press of 900 kg, 0 reps, and letters. *Refused at the
-field, with the most it can be.*
+**C3. A session from a plan.** Open the plan, `Start workout`. *The exercises are there with a row
+for every planned set, and the first one stands out.*
+1. Tick one weighted set, one bodyweight set and one hold (add `Plank`). *The row fills, the bar at
+   the top grows, and the next set stands out.*
+2. Change the reps of a ticked set, then take a tick away and put it back. *The numbers stay.*
+3. `…` on an exercise, `Remove last set`. *Asked first only when that set is ticked.*
+4. Leave with `Back`. *Train shows `Continue workout`, and the session is as it was.*
+5. `Finish` with sets left. *Says how many are not ticked.* Finish. *Only the ticked ones are on the
+   session, and the earned XP.*
+
+**C3b. The last time.** Start the same plan again. *Every exercise that was done says `Last time` with
+its best set, and the rows hold what each set was.* Type a heavier weight into the first row. *The
+rows after it that had the same weight follow, and once it is ticked the line says by how much it
+is over the last time.* Tick all of it, then a set of the next exercise. *The first one folds up.*
+
+**C4. Bounds.** In a session, try to tick a bench press of 900 kg, 0 reps, and letters. *Refused
+under the row, with the most it can be.*
 
 **C5. Discard.** Start a freestyle session, log a set, `Discard workout`. *Asked first; afterwards
 it is in no list.*
@@ -222,7 +235,8 @@ not.*
 **D4. The day's limit.** As `maxedout`, three sets. *No XP, and the session says the day's limit is
 why.*
 
-**D5. Typed in afterwards.** As `elin`, log six sets of ten push-ups as fast as you can, finish.
+**D5. Typed in afterwards.** As `elin`, tick six sets of ten push-ups as fast as you can. *From the fifth on, the
+screen says to tick each set as you do it.* Finish.
 *Half the XP, and the session says why.*
 
 ## E. Integrity and standing

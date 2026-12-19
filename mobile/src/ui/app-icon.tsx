@@ -22,6 +22,7 @@ import {
   Database,
   Download,
   Dumbbell,
+  Ellipsis,
   Eye,
   EyeOff,
   FileText,
@@ -123,6 +124,10 @@ const ICONS = {
   /** Takes one thing off a list that is still being put together. */
   remove: X,
   edit: Pencil,
+  /** Opens what else can be done with the thing it stands on. */
+  more: Ellipsis,
+  /** Shows what a line stands for. */
+  unfold: ChevronDown,
   /** Moves one line of a list a place up or down. */
   moveUp: ChevronUp,
   moveDown: ChevronDown,
