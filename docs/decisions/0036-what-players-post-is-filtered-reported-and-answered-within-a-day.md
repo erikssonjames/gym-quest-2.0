@@ -20,7 +20,7 @@ what happened. A video is seen by a reviewer before anybody else sees it.
   an everyday meaning.
 - **A report is answered within 24 hours.** The terms and the support page promise it. A report
   is the one kind of review with a time on it, so the service counts them apart:
-  `gymquest_reports_oldest_open_timestamp_seconds`, and a line on the Operations screen whenever
+  `heroweight_reports_oldest_open_timestamp_seconds`, and a line on the Operations screen whenever
   one waits.
 - **Upholding a report removes the content** (section 9), and the reviewer bans the account from
   the player's page when the terms call for it. Nothing does that by itself.
@@ -41,8 +41,8 @@ what happened. A video is seen by a reviewer before anybody else sees it.
 **Consequence.**
 
 - **The 24 hours rest on one person,** and on an alert that does not exist yet: the metric is
-  there, the rule belongs in `k3s-config` (`apps/gymquest2/monitoring.yaml`), next to
-  `GymQuestReviewsWaiting`, which only fires after three days. Until that rule is added, the
+  there, the rule belongs in `k3s-config` (`apps/heroweight/monitoring.yaml`), next to
+  `HeroWeightReviewsWaiting`, which only fires after three days. Until that rule is added, the
   promise is kept by looking.
 - A name chosen before the list existed, or before a word was added to it, stays until somebody
   reports it.

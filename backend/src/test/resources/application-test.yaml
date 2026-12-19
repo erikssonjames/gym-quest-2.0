@@ -1,5 +1,5 @@
 # Settings for integration tests (profile "test", switched on by @ApiIntegrationTest).
-gymquest:
+heroweight:
   operations:
     jobs:
       # Tests run the data health checks themselves: some tests take a table away for a moment.
@@ -34,5 +34,5 @@ gymquest:
       client-ids: test-google-client
       issuers: https://accounts.google.com
     apple:
-      client-ids: com.jameseriksson.gymquest
+      client-ids: com.jameseriksson.heroweight
       issuers: https://appleid.apple.com

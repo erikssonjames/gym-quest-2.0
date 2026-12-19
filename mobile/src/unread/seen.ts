@@ -13,7 +13,7 @@ export type Area = 'feed' | 'progress' | 'standing';
 const marks = new Map<string, string | null>();
 const listeners = new Set<() => void>();
 
-const keyOf = (area: Area, userId: string) => `gymquest.seen.${area}.${userId}`;
+const keyOf = (area: Area, userId: string) => `heroweight.seen.${area}.${userId}`;
 
 function put(key: string, mark: string | null) {
   marks.set(key, mark);

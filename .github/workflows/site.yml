@@ -29,12 +29,12 @@ jobs:
           context: .
           file: site/Dockerfile
           load: true
-          tags: gymquest-site:check
+          tags: heroweight-site:check
           cache-from: type=gha,scope=site
           cache-to: type=gha,mode=max,scope=site
       - name: The image serves the page
         run: |
-          docker run -d -p 8080:8080 gymquest-site:check
+          docker run -d -p 8080:8080 heroweight-site:check
           curl -sf --retry 10 --retry-connrefused --retry-delay 1 localhost:8080/healthz
           curl -sf localhost:8080/ | grep -q 'id="rank-legend"'
           curl -sf -o /dev/null localhost:8080/img/og.png
@@ -48,6 +48,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: github.event_name == 'push'
         run: |
-          image="ghcr.io/erikssonjames/gymquest-site:main-$(date +%s)-${GITHUB_SHA::7}"
-          docker tag gymquest-site:check "$image"
+          image="ghcr.io/erikssonjames/heroweight-site:main-$(date +%s)-${GITHUB_SHA::7}"
+          docker tag heroweight-site:check "$image"
           docker push "$image"

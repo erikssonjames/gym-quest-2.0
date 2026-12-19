@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "GymQuest",
-    "slug": "gymquest",
+    "name": "HeroWeight",
+    "slug": "heroweight",
     "owner": "erikssonjames",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "gymquest",
+    "scheme": "heroweight",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.jameseriksson.gymquest",
+      "bundleIdentifier": "com.jameseriksson.heroweight",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.jameseriksson.gymquest"
+      "package": "com.jameseriksson.heroweight"
     },
     "web": {
       "bundler": "metro",
@@ -54,8 +54,8 @@
         "@sentry/react-native/expo",
         {
           "url": "https://glitchtip.jameseriksson.com/",
-          "organization": "gymquest",
-          "project": "gymquest-app",
+          "organization": "heroweight",
+          "project": "heroweight-app",
           "disableAutoUpload": true
         }
       ],
@@ -69,9 +69,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "GymQuest lets you pick a video of a lift to have it verified, and a picture for your profile.",
-          "cameraPermission": "GymQuest uses the camera to record a lift you want verified.",
-          "microphonePermission": "GymQuest records sound with a video of a lift."
+          "photosPermission": "HeroWeight lets you pick a video of a lift to have it verified, and a picture for your profile.",
+          "cameraPermission": "HeroWeight uses the camera to record a lift you want verified.",
+          "microphonePermission": "HeroWeight records sound with a video of a lift."
         }
       ],
       "expo-sharing",

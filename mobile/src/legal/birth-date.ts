@@ -52,5 +52,5 @@ export function validateBirthDate(
 }
 
 export function tooYoung(minimumAge: number): string {
-  return `You have to be ${minimumAge} or older to have a GymQuest account.`;
+  return `You have to be ${minimumAge} or older to have a HeroWeight account.`;
 }

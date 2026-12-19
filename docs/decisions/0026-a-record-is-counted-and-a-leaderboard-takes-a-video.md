@@ -99,7 +99,7 @@ the sanction takes effect at once.
 - Workouts from before this section count for nothing in records. Nothing goes back over them, as
   in sections 4, 5 and 7.
 - A hold can only be handed in if it fits in a video, which is three minutes
-  (`gymquest.media.max-video-duration`). That bounds the plank board, where many players hold
+  (`heroweight.media.max-video-duration`). That bounds the plank board, where many players hold
   longer: the first to hand in three minutes leads it. Raising the limit is a setting, and costs
   reviewers' time.
 - A board is read whole and ranked in memory. That is fine for thousands of entries. A ranking

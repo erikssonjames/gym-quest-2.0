@@ -7,7 +7,7 @@ export const SPARKLE_PATH =
   'M8 0C8.6 5 11 7.4 16 8 11 8.6 8.6 11 8 16 7.4 11 5 8.6 0 8 5 7.4 7.4 5 8 0Z';
 
 /**
- * The GymQuest mark on its primary square: a dumbbell tilted upwards with two sparkles. The app
+ * The HeroWeight mark on its primary square: a dumbbell tilted upwards with two sparkles. The app
  * icon and the splash image are the same drawing, made by `scripts/render-brand.mjs`; change both
  * together.
  */
@@ -16,7 +16,7 @@ function BrandMark({ size = 64 }: { size?: number }) {
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="GymQuest"
+      accessibilityLabel="HeroWeight"
       className="overflow-hidden bg-primary"
       style={{ width: size, height: size, borderRadius: size * 0.225 }}>
       <Svg

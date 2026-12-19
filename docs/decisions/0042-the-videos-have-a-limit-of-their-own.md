@@ -1,11 +1,11 @@
 # 42. The videos have a limit of their own
 
 Cloudflare R2 is free up to 10 GB a month and has no limit that can be set: a bucket takes whatever
-is sent to it, and a budget alert only writes an email. GymQuest has no income yet, so the bill must
+is sent to it, and a budget alert only writes an email. HeroWeight has no income yet, so the bill must
 not grow by itself.
 
 **Decision.** The backend keeps the sum. An upload is refused (`video_storage_full`) when the videos
-of all players together would pass `gymquest.media.max-stored`, 8 GB unless `MEDIA_MAX_STORED` says
+of all players together would pass `heroweight.media.max-stored`, 8 GB unless `MEDIA_MAX_STORED` says
 otherwise.
 
 - **An upload counts from its start,** with the size it was announced with, and starts take turns. So

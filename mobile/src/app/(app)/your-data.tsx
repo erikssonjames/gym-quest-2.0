@@ -20,7 +20,7 @@ import { Text } from '@/ui/text';
 import { TextField } from '@/ui/text-field';
 
 /**
- * What a player can do about the data GymQuest keeps on them: take a copy, tell or take back
+ * What a player can do about the data HeroWeight keeps on them: take a copy, tell or take back
  * their body weight, read the privacy policy and the terms, and find who to write to. Deleting
  * the account is on the Account screen, where the rest of the account is.
  */
@@ -35,7 +35,7 @@ export default function YourDataScreen() {
     <Screen>
       <ScreenHeader
         title="Your data"
-        subtitle="What GymQuest keeps about you is yours to see, to take with you and to have erased."
+        subtitle="What HeroWeight keeps about you is yours to see, to take with you and to have erased."
         backTo="/profile"
       />
 
@@ -90,7 +90,7 @@ function CopySection() {
     <Section label="Your copy">
       <Card className="gap-3">
         <Text className="text-muted-foreground">
-          One file with everything GymQuest keeps about your account: your sessions and sets, XP,
+          One file with everything HeroWeight keeps about your account: your sessions and sets, XP,
           quests, records, posts and the rest. It is in a format other programs can read.
         </Text>
         <ErrorNotice error={download.error} />
@@ -111,7 +111,7 @@ function validateKg(value: string): string | undefined {
 }
 
 /**
- * The one thing about the body GymQuest keeps, and only for a player who chooses to tell it. The
+ * The one thing about the body HeroWeight keeps, and only for a player who chooses to tell it. The
  * first time it is saved the player agrees to it being kept; removing it takes that back.
  */
 function BodyweightSection({ user }: { user: Me }) {
@@ -154,10 +154,10 @@ function BodyweightSection({ user }: { user: Me }) {
           <CheckRow
             checked={agreed}
             onChange={setAgreed}
-            label="I agree to GymQuest keeping my body weight"
+            label="I agree to HeroWeight keeping my body weight"
             error={attempted && !agreed ? 'Agree to save your weight' : undefined}>
             <Text>
-              I agree to GymQuest keeping my body weight for this. I can remove it here at any time.
+              I agree to HeroWeight keeping my body weight for this. I can remove it here at any time.
             </Text>
           </CheckRow>
         )}

@@ -1,6 +1,6 @@
 # The user test
 
-Every flow a player, a reviewer and an admin can take through GymQuest, written down to be walked
+Every flow a player, a reviewer and an admin can take through HeroWeight, written down to be walked
 through by hand. Each flow says who to sign in as, what to do, and what must be seen. Whatever
 differs goes into [user-test-findings.md](user-test-findings.md), also when it is only ugly or
 confusing. Fixing it is separate work.
@@ -27,11 +27,11 @@ Open <http://localhost:8084>, at the width of a phone.
   or in UTC.
 - **Everybody's email address** is their name with `@quest.test`. They share one
   password, which the command prints: three words with spaces between them. It is also `PASSWORD` in
-  `backend/src/test/java/com/gymquest/support/TestApi.java`.
+  `backend/src/test/java/com/heroweight/support/TestApi.java`.
 - **`rookie` gets a password of its own** in A5 and another in A7. From then on sign in as `rookie`
   with the one you chose last, and as everybody else with the printed one. Preparing again puts
   the printed one back.
-- **It is a database of its own** (`gymquest_user_test`). The accounts of everyday development
+- **It is a database of its own** (`heroweight_user_test`). The accounts of everyday development
   are not touched, and production is never involved.
 - **Emails** arrive in Mailpit, <http://localhost:8025>.
 - **A video to hand in:** `backend/src/test/resources/usertest/proof.mp4`.
@@ -168,7 +168,7 @@ tools, Network, Offline) and go through the tabs. *What was seen before is still
 needs the backend says so, with a way to try again.*
 
 **B5. Too old a version.** Start the backend once with `USER_TEST_MIN_APP_VERSION=9.0.0`.
-*`Update GymQuest`, and nothing else can be reached.* Start it again without.
+*`Update HeroWeight`, and nothing else can be reached.* Start it again without.
 
 ## C. Training
 
@@ -391,7 +391,7 @@ order, after everything above.* Anything else is a finding, and the most serious
 *`Something went wrong`, and `Try again` brings the app back.*
 
 **J2. The backend is gone.** `docker compose stop user-test-backend`, then use the app. *Every screen
-says it cannot reach GymQuest. Nothing that was logged is lost.* Start it again with
+says it cannot reach HeroWeight. Nothing that was logged is lost.* Start it again with
 `docker compose --profile user-test up -d`.
 
 ## What no flow reaches

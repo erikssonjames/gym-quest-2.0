@@ -37,7 +37,7 @@ function isKept(query: Query): boolean {
 }
 
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
-  persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'gymquest.query-cache' }),
+  persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'heroweight.query-cache' }),
   maxAge: CACHE_LIFETIME_MS,
   // A new build may read the stored answers differently, so it starts with none.
   buster: appVersion,

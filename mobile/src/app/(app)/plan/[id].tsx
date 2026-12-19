@@ -118,7 +118,7 @@ function Waiting({ plan }: { plan: ListedPlan }) {
           <IconTile name="notSynced" />
           <View className="flex-1 gap-0.5">
             <Text variant="strong">Saved on this phone</Text>
-            <Text variant="muted">It is sent to GymQuest as soon as there is a connection.</Text>
+            <Text variant="muted">It is sent to HeroWeight as soon as there is a connection.</Text>
           </View>
         </View>
       </Card>

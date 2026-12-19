@@ -111,7 +111,7 @@ export function BirthDateField({ value, onChange, error, minimumAge }: BirthDate
         <FormControlHelper>
           <FormControlHelperText>
             {minimumAge
-              ? `GymQuest is for people who are ${minimumAge} or older. We check the date and do not keep it.`
+              ? `HeroWeight is for people who are ${minimumAge} or older. We check the date and do not keep it.`
               : 'We check the date and do not keep it.'}
           </FormControlHelperText>
         </FormControlHelper>

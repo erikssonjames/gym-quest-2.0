@@ -13,7 +13,7 @@ import type { PickedVideo } from './upload';
 /** The camera could not be used because the player said no to it. */
 export class CameraRefused extends Error {
   constructor() {
-    super('GymQuest is not allowed to use the camera. You can change that in the phone settings.');
+    super('HeroWeight is not allowed to use the camera. You can change that in the phone settings.');
     this.name = 'CameraRefused';
   }
 }

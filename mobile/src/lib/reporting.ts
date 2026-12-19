@@ -30,7 +30,7 @@ export function startReporting() {
   Sentry.init({
     dsn,
     environment: __DEV__ ? 'development' : 'production',
-    release: `gymquest-app@${appVersion}`,
+    release: `heroweight-app@${appVersion}`,
     sendDefaultPii: false,
     // GlitchTip keeps no sessions, so none are sent.
     enableAutoSessionTracking: false,

@@ -8,19 +8,19 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://gymquest-api.jameseriksson.com"
+        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://gymquest-api.jameseriksson.com"
+        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://gymquest-api.jameseriksson.com"
+        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com"
       }
     }
   },

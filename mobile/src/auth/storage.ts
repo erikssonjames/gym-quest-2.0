@@ -9,7 +9,7 @@ export type Tokens = {
   refreshToken: string;
 };
 
-const KEY = 'gymquest.session';
+const KEY = 'heroweight.session';
 
 // On a phone the tokens go into the keychain / keystore. The browser has no equivalent, so the web
 // build, which exists for development, falls back to localStorage.

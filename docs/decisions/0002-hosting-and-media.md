@@ -8,5 +8,5 @@ uploads to R2 directly with presigned URLs and reads through short-lived signed 
 Cloudflare tunnel are capped at 100 MB on the free plan, and the home disk and uplink would carry every
 upload and playback. R2 speaks the S3 API, has no egress fees, and keeps large files off the tunnel.
 
-**Consequence.** Locally, an S3-compatible stand-in replaces R2; it is chosen when section 6 starts. The old GymQuest deployment (`apps/gym-quest`) is left
+**Consequence.** Locally, an S3-compatible stand-in replaces R2; it is chosen when section 6 starts. The deployment of the older browser app is left
 alone; this app gets its own name and namespace.

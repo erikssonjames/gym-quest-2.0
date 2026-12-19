@@ -1,7 +1,7 @@
 # 39. A player is shown by a picture or an avatar
 
 The first walk through the app asked for profile pictures, and for an avatar for players who do not
-want one. A picture is the first thing in GymQuest that a player uploads for everybody to see.
+want one. A picture is the first thing in HeroWeight that a player uploads for everybody to see.
 
 **Decision.**
 

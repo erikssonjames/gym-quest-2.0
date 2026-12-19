@@ -9,7 +9,7 @@ import { Svg } from 'react-native-svg';
 
 const SCOPE = 'BADGE';
 
-// GymQuest calls this a chip: a pill that carries one short fact. The tone says what kind.
+// HeroWeight calls this a chip: a pill that carries one short fact. The tone says what kind.
 const badgeStyle = tva({
   base: 'h-[26px] flex-row items-center justify-center gap-1 rounded-full px-2',
   variants: {

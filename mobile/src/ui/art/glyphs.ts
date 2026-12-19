@@ -1,5 +1,5 @@
 /**
- * The icons GymQuest draws itself, for the things of the game no icon set has a drawing of: what
+ * The icons HeroWeight draws itself, for the things of the game no icon set has a drawing of: what
  * a quest counts and the four skills. They are drawn like the Lucide icons they sit next to, on a
  * 24-unit grid with a round 2-unit line, and reach the app through `app-icon.tsx` under the name
  * of what they mean.

@@ -22,7 +22,7 @@ import { notificationHref } from './labels';
  */
 
 /** Where the phone keeps the name it gave itself. It outlives a sign-out, not a reinstall. */
-const DEVICE_KEY = 'gymquest.push-device';
+const DEVICE_KEY = 'heroweight.push-device';
 
 /** The channel Android shows pushes in. The backend sends every push to it by this name. */
 const CHANNEL = 'default';
@@ -56,7 +56,7 @@ async function register(): Promise<void> {
   if (Platform.OS === 'android') {
     // Android only asks the player once there is a channel to ask about.
     await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'GymQuest',
+      name: 'HeroWeight',
       importance: AndroidImportance.DEFAULT,
     });
   }
