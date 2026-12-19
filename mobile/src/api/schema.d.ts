@@ -773,7 +773,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Tell GymQuest what you weigh
+         * Tell HeroWeight what you weigh
          * @description Optional. The first time the player has to agree to it being kept (`consent`), or the answer is `consent_required`. Nobody else is shown the number.
          */
         put: operations["setBodyweight"];
@@ -816,7 +816,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Everything GymQuest keeps about the account, as one document
+         * Everything HeroWeight keeps about the account, as one document
          * @description `data` has one list of rows per kind of thing: the account, the devices, the workouts with their sets, the XP, the quests, the records, the posts and so on. `videoFiles` lists an address for each of the player's videos that works for a few minutes. Passwords and the hashes of tokens are left out, and so is what other players reported about the player. Meant to be saved as a file.
          */
         get: operations["exportMyData"];

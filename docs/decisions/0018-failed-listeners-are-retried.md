@@ -4,8 +4,8 @@
 `event_publication` whose listener failed, through Spring Modulith's `FailedEventPublications`. An
 event counts as failed when its listener threw, or when it was stored but not finished within five
 minutes (`spring.modulith.events.staleness`), which is what a service that stopped half-way leaves
-behind. A failed event is retried once it is a minute old (`gymquest.events.retry-after`) and on
-every run after that, until it is a day old (`gymquest.events.give-up-after`). After that it stays
+behind. A failed event is retried once it is a minute old (`heroweight.events.retry-after`) and on
+every run after that, until it is a day old (`heroweight.events.give-up-after`). After that it stays
 in the table, untouched.
 
 **Why.** [Decision 15](0015-events-between-modules-use-the-outbox.md) left a failed listener waiting

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>HeroWeight: turn your training into a quest</title>
+<meta name="description" content="HeroWeight is a workout log you play. Log your sets, earn XP, finish quests and climb eleven ranks. Free, without ads. Coming to iPhone.">
+<link rel="canonical" href="{{url}}/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{url}}/">
+<meta property="og:site_name" content="HeroWeight">
+<meta property="og:title" content="Turn your training into a quest">
+<meta property="og:description" content="A workout log you play. Log your sets, earn XP, finish quests and climb eleven ranks.">
+<meta property="og:image" content="{{url}}/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Turn your training into a quest. The HeroWeight app and its ranks.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{style}}">
+<script src="{{script}}" type="module"></script>
+</head>
+<body>
+{{sprite}}
+<header class="top">
+  <img src="/icon.png" width="40" height="40" alt="">
+  <span>HeroWeight</span>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-words">
+      <h1>Turn your training into a quest.</h1>
+      <p class="lead">HeroWeight is a workout log you play. Log your sets, earn XP, finish quests and climb from Novice to Legend.</p>
+      {{cta}}
+      <p class="fine">Free. No ads, no in-app purchases.</p>
+    </div>
+    <div class="hero-phones">
+      <div class="phone phone-back"><img src="/img/progress.webp" width="780" height="1688" alt="The Progress screen: rank, total level and the level of each skill."></div>
+      <div class="phone phone-front"><img src="/img/train.webp" width="780" height="1688" alt="The Train screen: a gold level card at level 59, two rewards to claim and today's three quests." fetchpriority="high"></div>
+    </div>
+  </section>
+
+  <section class="panel m-bronze" data-level="10">
+    {{use:pattern-bronze pattern}}
+    <div class="words">
+      <h2>Tick a set. Get paid in XP.</h2>
+      <p>Weight and reps, bodyweight, or holds by the second. Each set is filled in with what you did last time, so most of them are one tap.</p>
+      <p>No signal in the gym? Log anyway. It syncs when you are back.</p>
+      <ul class="skills" aria-label="The four skills">
+        <li>{{use:glyph-push glyph}}Push</li>
+        <li>{{use:glyph-pull glyph}}Pull</li>
+        <li>{{use:glyph-legs glyph}}Legs</li>
+        <li>{{use:glyph-core glyph}}Core</li>
+      </ul>
+      <p class="quiet">Every exercise trains one of four skills, and each has a level of its own.</p>
+    </div>
+    <div class="show">
+      <div class="phone"><img src="/img/session.webp" width="780" height="1688" loading="lazy" alt="Logging a push day: five of nine sets are ticked off."></div>
+      <div class="earned">
+        <span class="earned-label">Workout complete</span>
+        <b>+900 XP</b>{{use:sparkle spark spark-a}}{{use:sparkle spark spark-b}}{{use:sparkle spark spark-c}}
+        <span class="earned-skill">Push 900</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel flip m-steel" data-level="30">
+    {{use:pattern-steel pattern}}
+    <div class="words">
+      <h2>A reason to go today.</h2>
+      <p>Three quests a day and three a week, drawn fresh each time. A journey that shows its next step when you finish the last one. Badges that keep counting for as long as you train.</p>
+      <p>Your streak counts weeks, not days. Rest days are part of training, so they never break it.</p>
+    </div>
+    <div class="show">
+      <div class="phone"><img src="/img/quests.webp" width="780" height="1688" loading="lazy" alt="The Quests screen: one of today's quests is done and its reward can be claimed."></div>
+    </div>
+  </section>
+
+  <section class="ranks" data-level="40">
+    <h2>Eleven ranks. No last level.</h2>
+    <p class="lead">Everybody starts at level 1. The ranks end at 99, and the levels go on.</p>
+    <ol class="stairs">
+          {{stairs}}
+    </ol>
+  </section>
+
+  <section class="panel m-gold" data-level="50">
+    {{use:pattern-gold pattern}}
+    <div class="words">
+      <h2>Every place on the board is on video.</h2>
+      <p>Twelve boards: the big barbell lifts, bodyweight feats and holds, each in Open and Women.</p>
+      <p>To get on one you hand in a video of the set. A person watches it and checks it against a written standard. After that every player can watch it, so nobody has to take your word for it.</p>
+    </div>
+    <div class="show">
+      <div class="phone"><img src="/img/leaderboard.webp" width="780" height="1688" loading="lazy" alt="The bench press leaderboard with six players, and what the video has to show."></div>
+    </div>
+  </section>
+
+  <section class="panel flip m-diamond" data-level="70">
+    {{use:pattern-diamond pattern}}
+    <div class="words">
+      <h2>Bring your gym friends.</h2>
+      <p>Follow them, see when they set a record or reach a rank, and tell them it was strong.</p>
+      <p>A workout is only on the feed if you share it. Keep your account private and you choose who follows you.</p>
+    </div>
+    <div class="show">
+      <div class="phone"><img src="/img/feed.webp" width="780" height="1688" loading="lazy" alt="The feed: a finished leg day with its figures, and a post about reaching level 25."></div>
+    </div>
+  </section>
+
+  <section class="yours" data-level="80">
+    <h2>Your training stays yours.</h2>
+    <dl>
+      <div><dt>No ads, no tracking</dt><dd>Nothing is sold, and nothing follows you to other apps.</dd></div>
+      <div><dt>Take it with you</dt><dd>Download everything HeroWeight keeps about you, from the app.</dd></div>
+      <div><dt>Leave when you like</dt><dd>Delete your account in the app. After thirty days, in case you change your mind, it is erased.</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel close m-legend">
+    {{use:pattern-legend pattern}}
+    {{use:rank-legend close-emblem}}
+    <h2>Everybody starts at level 1.</h2>
+    <p class="climbed">You just scrolled to 99. The gym takes a little longer.</p>
+    {{cta}}
+    <p class="quiet">Free, in the EU and EEA first. For people who are 16 or older.</p>
+  </section>
+</main>
+
+<footer>
+  <nav aria-label="About HeroWeight">
+    <a href="{{legal}}/privacy">Privacy</a>
+    <a href="{{legal}}/terms">Terms</a>
+    <a href="{{legal}}/support">Help and contact</a>
+  </nav>
+  <p>HeroWeight is a game, not a coach or a doctor: train within your limits. The screens show made-up players. iPhone is a trademark of Apple Inc.</p>
+</footer>
+
+{{climb}}
+</body>
+</html>

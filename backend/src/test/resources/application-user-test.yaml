@@ -1,6 +1,6 @@
-# Settings for preparing the players of the user test (com.gymquest.usertest, docs/user-test.md),
+# Settings for preparing the players of the user test (com.heroweight.usertest, docs/user-test.md),
 # on top of the profile "local" or the one tests use. Nothing here is secret.
-gymquest:
+heroweight:
   jobs:
     # The preparation plays months in a minute. A job that looked at the clock meanwhile would
     # only get in its way, so the jobs run once, at the start, or not at all.

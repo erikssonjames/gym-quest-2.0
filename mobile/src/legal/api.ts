@@ -21,7 +21,7 @@ export function useGiveConsent() {
   });
 }
 
-/** Tells GymQuest what the player weighs. `consent` has to be true the first time. */
+/** Tells HeroWeight what the player weighs. `consent` has to be true the first time. */
 export function useSetBodyweight() {
   return useMutation({
     mutationFn: async (input: { kg: number; consent: boolean }) =>
@@ -46,14 +46,14 @@ export function useRemoveBodyweight() {
 }
 
 /**
- * Fetches everything GymQuest keeps about the account and hands it to the player as a file. The
+ * Fetches everything HeroWeight keeps about the account and hands it to the player as a file. The
  * document is taken as text: the app has no use for what is in it.
  */
 export function useDownloadMyData() {
   return useMutation({
     mutationFn: async () => {
       const text = unwrap(await api.GET('/api/v1/me/export', { parseAs: 'text' })) as unknown as string;
-      await saveExport(`gymquest-data-${new Date().toISOString().slice(0, 10)}.json`, text);
+      await saveExport(`heroweight-data-${new Date().toISOString().slice(0, 10)}.json`, text);
     },
   });
 }

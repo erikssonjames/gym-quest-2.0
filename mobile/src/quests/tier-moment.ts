@@ -7,7 +7,7 @@ import { EARNED_MOMENT_MS } from '@/ui/game/reward';
 import type { Badge } from './api';
 import { sameTiers, tierNews, tierShown, type ShownTiers } from './tier-news';
 
-const storageKey = (userId: string) => `gymquest.quests.shown-tiers.${userId}`;
+const storageKey = (userId: string) => `heroweight.quests.shown-tiers.${userId}`;
 
 /**
  * The badge whose new tier is being celebrated on the screen that lists the badges, if any. The

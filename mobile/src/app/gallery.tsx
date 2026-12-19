@@ -341,7 +341,7 @@ export default function GalleryScreen() {
           />
         </Card>
         <Card size="flush" className="h-40">
-          <ErrorState error={new Error('Could not reach GymQuest.')} onRetry={() => undefined} />
+          <ErrorState error={new Error('Could not reach HeroWeight.')} onRetry={() => undefined} />
         </Card>
       </Section>
 

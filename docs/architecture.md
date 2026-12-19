@@ -24,6 +24,7 @@ shares, a nightly backup of the database, and GlitchTip for crash reports
 ```
 backend/      Spring Boot API (Gradle, Java 25)
 mobile/       Expo React Native app (TypeScript)
+site/         the landing page (static files, an image of its own)
 docs/         this folder
 .github/      CI workflows
 api/          openapi.json, the API contract generated from the backend
@@ -31,11 +32,11 @@ docker-compose.yml   local PostgreSQL, Mailpit to catch email, S3Mock in place o
 ```
 
 The manifests the cluster runs are not here: they are in `erikssonjames/k3s-config`
-(`apps/gymquest2`, `apps/glitchtip`, `infra/observability`).
+(`apps/heroweight`, `apps/glitchtip`, `infra/observability`).
 
 ## Backend
 
-A modular monolith. Each module is a top-level package under `com.gymquest`; Spring Modulith verifies
+A modular monolith. Each module is a top-level package under `com.heroweight`; Spring Modulith verifies
 in a test that modules only touch each other's public API.
 
 | Module | Owns |

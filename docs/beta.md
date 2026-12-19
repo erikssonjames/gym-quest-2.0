@@ -1,6 +1,6 @@
 # The beta
 
-How GymQuest gets from "runs in the browser on a developer machine" to "in the stores", in three
+How HeroWeight gets from "runs in the browser on a developer machine" to "in the stores", in three
 steps that each have a way in and a way out. Nothing here has been run yet: there is no Apple or
 Google developer account behind the app, and no build.
 
@@ -14,7 +14,7 @@ Decided on 2026-12-19: the app goes to the App Store first, and to Google Play l
   [list of categories](https://support.google.com/googleplay/android-developer/answer/13996367)
   counts fitness trackers as health apps. The examples it gives for the rule are medical apps, so
   it may be read more kindly, but a refusal would come after the work. There is no business behind
-  GymQuest.
+  HeroWeight.
 - **Apple takes a private person.** Their legal name is shown as the seller.
 
 Android stays supported in the code. What is said about Google Play below waits until there is a
@@ -44,12 +44,13 @@ Things only the owner of the accounts can do, each needed by something a section
       testers for 14 days before it may publish to production.
 - [ ] **Whether you are a trader,** which Apple asks before an app can be sold or given away in the
       EU. A trader's address, phone number and email are shown on the App Store.
-- [x] **An EAS project:** `@erikssonjames/gymquest`, made on 2026-12-19. Its id is in `app.json`
-      (`extra.eas.projectId`). `eas init` also writes settings of the plugins into `app.json`
-      (`android.permissions`, `extra.router`): they were taken out again, because they are worked
-      out at every build.
+- [ ] **The EAS project made anew** as `@erikssonjames/heroweight`. The one made on 2026-12-19 has the
+      app's former name, and EAS refuses a build whose `slug` is not the project's. Its id is still in
+      `app.json` (`extra.eas.projectId`): take it out and run `eas init`. That also writes settings of
+      the plugins into `app.json` (`android.permissions`, `extra.router`): take them out again,
+      because they are worked out at every build.
 - [ ] **Push credentials** from `eas credentials`: an APNs key, and for Android later an FCM key
-      and `google-services.json`. Then `PUSH_ENABLED=true` in `apps/gymquest2`.
+      and `google-services.json`. Then `PUSH_ENABLED=true` in `apps/heroweight`.
 - [ ] **Two R2 buckets:** one for videos (sections 6 to 8: `MEDIA_S3_*`, and CORS on the bucket),
       one private for backups (section 11). Videos stop at 8 GB, so that both stay within the 10 GB
       that are free ([decision 42](decisions/0042-the-videos-have-a-limit-of-their-own.md)).
@@ -58,13 +59,15 @@ Things only the owner of the accounts can do, each needed by something a section
       Metro already gives a bundle its id. What is left: an auth token for GlitchTip as the EAS
       secret `SENTRY_AUTH_TOKEN`, and `disableAutoUpload` taken out of `app.json`. Without the
       token the upload fails the build, which is why it is still switched off.
-- [ ] **A mailbox that is read** behind `gymquest@jameseriksson.com`, or `MAIL_REPLY_TO` and
+- [ ] **The name** searched in the trademark registers of the EU, Sweden and the USA, and reserved in
+      App Store Connect ([decision 45](decisions/0045-the-app-is-called-heroweight.md)).
+- [ ] **A mailbox that is read** behind `heroweight@jameseriksson.com`, or `MAIL_REPLY_TO` and
       `LEGAL_CONTACT_EMAIL` pointing at one. The policy, the terms and the stores all send
       people there.
 - [ ] **A sending subdomain for email** (step 1.2 of the roadmap), so the first real sign-up
       codes do not land in spam.
-- [x] **The alert for reports that wait:** `GymQuestReportWaiting` in `k3s-config`, on
-      `gymquest_reports_oldest_open_timestamp_seconds`, at 12 hours
+- [x] **The alert for reports that wait:** `HeroWeightReportWaiting` in `k3s-config`, on
+      `heroweight_reports_oldest_open_timestamp_seconds`, at 12 hours
       ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
 - [ ] **The user test** (section 13), so that what it finds is fixed before strangers find it.
       The script is [user-test.md](user-test.md), and what it found
@@ -80,7 +83,7 @@ Things only the owner of the accounts can do, each needed by something a section
 - `preview`: an installable build for a few phones, without the stores.
 - `production`: the build that goes to TestFlight and to Google Play.
 
-All three talk to `https://gymquest-api.jameseriksson.com`.
+All three talk to `https://heroweight-api.jameseriksson.com`.
 
 ```
 npx eas-cli@latest device:create                                   # once for each iPhone, before the first two

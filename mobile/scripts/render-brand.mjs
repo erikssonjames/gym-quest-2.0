@@ -1,4 +1,4 @@
-// Draws the GymQuest mark and writes every image that carries it: the app icons, the splash images
+// Draws the HeroWeight mark and writes every image that carries it: the app icons, the splash images
 // and the favicon. Run with `pnpm brand` after changing anything here, and commit the results.
 //
 // The mark is a dumbbell tilted upwards with two sparkles: the training, and what it pays out. The

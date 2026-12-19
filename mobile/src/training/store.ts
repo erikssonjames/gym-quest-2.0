@@ -82,7 +82,7 @@ let state: TrainingState = EMPTY;
 let writing: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 
-const storageKey = (user: string) => `gymquest.training.${user}`;
+const storageKey = (user: string) => `heroweight.training.${user}`;
 
 function set(next: TrainingState) {
   state = next;

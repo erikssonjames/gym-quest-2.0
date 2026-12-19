@@ -37,7 +37,7 @@ describe('validateBirthDate', () => {
 
   it('tells somebody too young so', () => {
     expect(validateBirthDate({ day: '2', month: '12', year: '2010' }, 16, TODAY)).toBe(
-      'You have to be 16 or older to have a GymQuest account.'
+      'You have to be 16 or older to have a HeroWeight account.'
     );
   });
 

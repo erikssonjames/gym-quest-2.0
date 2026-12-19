@@ -1,5 +1,5 @@
 /**
- * How GymQuest writes numbers and dates, as the design system's "Words" rules say. Everything a
+ * How HeroWeight writes numbers and dates, as the design system's "Words" rules say. Everything a
  * screen shows goes through these, so `12,400 kg` reads the same everywhere.
  */
 

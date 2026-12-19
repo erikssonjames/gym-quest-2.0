@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     tags: ['v*.*.*']
-    paths-ignore: [mobile/**, docs/**, '**.md']
+    paths-ignore: [mobile/**, site/**, docs/**, '**.md']
 
 permissions:
   contents: read
@@ -41,6 +41,6 @@ jobs:
           build-args: |
             GIT_COMMIT=${{ steps.image.outputs.commit }}
             VERSION=${{ steps.image.outputs.version }}
-          tags: ghcr.io/erikssonjames/gymquest-api:${{ steps.image.outputs.tag }}
+          tags: ghcr.io/erikssonjames/heroweight-api:${{ steps.image.outputs.tag }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

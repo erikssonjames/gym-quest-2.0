@@ -1,4 +1,4 @@
-# GymQuest
+# HeroWeight
 
 A strength-training log turned into a game.
 
@@ -52,23 +52,24 @@ cd .. && docker compose --profile user-test up -d --build     # a backend for th
 
 ## Deployment
 
-The backend runs on the home k3s cluster at <https://gymquest-api.jameseriksson.com>
+The backend runs on the home k3s cluster at <https://heroweight-api.jameseriksson.com>
 (`/api/v1/meta` shows the deployed version and commit).
 
 - **How updates flow.** A push to `main` that touches the backend builds
-  `ghcr.io/erikssonjames/gymquest-api:main-<unix ts>-<sha7>`. Flux on the cluster picks up the newest
+  `ghcr.io/erikssonjames/heroweight-api:main-<unix ts>-<sha7>`. Flux on the cluster picks up the newest
   tag within a few minutes and rolls it out. A `vX.Y.Z` git tag also publishes an `X.Y.Z` image.
-- **Where it is defined.** `apps/gymquest2/` in `erikssonjames/k3s-config` (namespace `gymquest2`).
-  The older `apps/gym-quest` there is the previous app and is unrelated.
-- **Where data lives.** PostgreSQL 18 in the same namespace, on the 20 Gi volume `gymquest2-postgres`.
+- **Where it is defined.** `apps/heroweight/` in `erikssonjames/k3s-config` (namespace `heroweight`).
+  The landing page (`site/`) is the image `heroweight-site` in the same folder, published by a push
+  to `main` that touches it, at <https://heroweight.jameseriksson.com>.
+- **Where data lives.** PostgreSQL 18 in the same namespace, on the 20 Gi volume `heroweight-postgres`.
   Removing the app from `k3s-config` deletes that volume.
-- **Secrets.** Encrypted in `k3s-config` with SOPS + age (`apps/gymquest2/secrets.sops.yaml`); see
+- **Secrets.** Encrypted in `k3s-config` with SOPS + age (`apps/heroweight/secrets.sops.yaml`); see
   `infra/SECRETS.md` in that repo. Besides the database password the backend needs `AUTH_TOKEN_SECRET`
   (it does not start without it) and the SMTP settings for email; `application.yaml` lists them all.
 - **Videos** go to a Cloudflare R2 bucket (`MEDIA_S3_ENDPOINT`, `MEDIA_S3_BUCKET`,
   `MEDIA_S3_ACCESS_KEY`, `MEDIA_S3_SECRET_KEY`). It is not set up yet, so handing in a video for
   a skill quest or a leaderboard ends in an error in production.
-- **Logs.** `kubectl -n gymquest2 logs deploy/gymquest-api`, or Grafana (Loki) on the cluster. Lines are
+- **Logs.** `kubectl -n heroweight logs deploy/heroweight-api`, or Grafana (Loki) on the cluster. Lines are
   JSON, so filter on `requestId`, `clientSessionId`, `userId` or `sessionId`.
 - **Watching it.** The database is dumped every night and the dump restored every week, alerts
   come by email, crash reports go to GlitchTip on the cluster, and admins have an Operations

@@ -81,11 +81,11 @@ import { GLYPHS, type GlyphName } from '@/ui/art/glyphs';
 import { Icon } from '@/ui/icon';
 
 /**
- * One of GymQuest's own drawings as an icon. It is made the way Lucide makes its own, so it takes
+ * One of HeroWeight's own drawings as an icon. It is made the way Lucide makes its own, so it takes
  * the same colour, size and line as the icons next to it.
  */
 function glyph(name: GlyphName): LucideIcon {
-  return createLucideIcon(`gymquest-${name}`, GLYPHS[name]);
+  return createLucideIcon(`heroweight-${name}`, GLYPHS[name]);
 }
 
 /**
@@ -100,7 +100,7 @@ const ICONS = {
   done: CircleCheck,
   /** The tick in a box the person ticked. */
   check: Check,
-  /** What GymQuest keeps about the player, and the way to a copy of it. */
+  /** What HeroWeight keeps about the player, and the way to a copy of it. */
   yourData: Archive,
   download: Download,
   /** A document to read: the privacy policy, the terms. */
@@ -148,7 +148,7 @@ const ICONS = {
   exerciseHold: Timer,
 
   // The game. A quest or a badge leads with the icon of the thing it counts. Where no icon set
-  // has a drawing of that thing, it is one of GymQuest's own (`art/glyphs.ts`).
+  // has a drawing of that thing, it is one of HeroWeight's own (`art/glyphs.ts`).
   xp: Zap,
   /** A reward that waits to be claimed. */
   reward: Gift,

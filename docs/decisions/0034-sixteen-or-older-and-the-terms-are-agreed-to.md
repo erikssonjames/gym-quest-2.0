@@ -5,7 +5,7 @@ account, and nothing was agreed to.
 
 **Decision.**
 
-- **A person has to be 16 to have an account** (`gymquest.legal.minimum-age`).
+- **A person has to be 16 to have an account** (`heroweight.legal.minimum-age`).
 - **The date of birth is asked for, checked and thrown away.** Sign-up sends it with the first
   request, so somebody too young is refused (`too_young`) before a code is mailed, and again with
   the code. The account keeps `age_confirmed_at` and nothing else. No column holds the date.

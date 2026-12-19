@@ -1,10 +1,10 @@
 # Operations
 
-How GymQuest is watched in production, what each alert means, and what to do when something is
+How HeroWeight is watched in production, what each alert means, and what to do when something is
 wrong. The reasoning is in decisions [31](decisions/0031-the-service-checks-its-own-data.md),
 [32](decisions/0032-no-staging-a-restore-drill-instead.md) and
 [33](decisions/0033-crash-reports-go-to-glitchtip.md). The cluster itself is described in
-`erikssonjames/k3s-config`; this app is `apps/gymquest2` there, and GlitchTip `apps/glitchtip`.
+`erikssonjames/k3s-config`; this app is `apps/heroweight` there, and GlitchTip `apps/glitchtip`.
 
 ## Where to look
 
@@ -12,10 +12,10 @@ wrong. The reasoning is in decisions [31](decisions/0031-the-service-checks-its-
 |---|---|
 | Is the data in order, did the jobs run, is anything waiting | The app: Profile, Admin, **Operations** (`/admin/operations`). The same as JSON: `GET /api/v1/admin/operations` |
 | An alert | Your inbox. Alertmanager mails every `warning` and `critical` alert of the cluster |
-| Traffic, response times, memory, backups | Grafana, dashboard **GymQuest** (`https://grafana.jameseriksson.com`) |
-| The exception behind an error | GlitchTip, `https://glitchtip.jameseriksson.com`, projects `gymquest-api` and `gymquest-app` |
-| The log lines of one request or one launch of the app | Grafana, Explore, Loki: `{namespace="gymquest2"} \| json \| requestId="..."`, or `clientSessionId`, `userId`, `jobName` |
-| The deployed build | `https://gymquest-api.jameseriksson.com/api/v1/meta` |
+| Traffic, response times, memory, backups | Grafana, dashboard **HeroWeight** (`https://grafana.jameseriksson.com`) |
+| The exception behind an error | GlitchTip, `https://glitchtip.jameseriksson.com`, projects `heroweight-api` and `heroweight-app` |
+| The log lines of one request or one launch of the app | Grafana, Explore, Loki: `{namespace="heroweight"} \| json \| requestId="..."`, or `clientSessionId`, `userId`, `jobName` |
+| The deployed build | `https://heroweight-api.jameseriksson.com/api/v1/meta` |
 
 Health and metrics are on port 8081 inside the cluster (`MANAGEMENT_SERVER_PORT`), which the
 ingress does not route: `/actuator/health` is not reachable from outside, on purpose.
@@ -44,7 +44,7 @@ A check with the status `ERROR` could not run: it took longer than thirty second
 migration changed a column it reads. Until it runs again nothing watches what it watched.
 
 To see every row a check finds, not only the first five, run its query from
-`backend/src/main/java/com/gymquest/operations/checks/DataChecks.java` in `psql`, replacing
+`backend/src/main/java/com/heroweight/operations/checks/DataChecks.java` in `psql`, replacing
 `:settled` with `now() - interval '1 hour'`.
 
 ## The jobs
@@ -68,33 +68,33 @@ nightly) and `restore-drill` (Sunday 04:30).
 
 ## The alerts
 
-Rules: `apps/gymquest2/monitoring.yaml` in `k3s-config`. Mail: `infra/observability` there. A
+Rules: `apps/heroweight/monitoring.yaml` in `k3s-config`. Mail: `infra/observability` there. A
 group of alerts is mailed a minute after it starts, once a day while it lasts, and when it ends.
 
 | Alert | Severity | Means |
 |---|---|---|
-| `GymQuestApiDown` | critical | Prometheus has not reached the API for five minutes. `kubectl -n gymquest2 get pods`, then the pod's log |
+| `HeroWeightApiDown` | critical | Prometheus has not reached the API for five minutes. `kubectl -n heroweight get pods`, then the pod's log |
 | `PublicEndpointDown` (cluster-wide) | critical | The API does not answer from outside. If the pod is well, it is the tunnel, Traefik or the certificate |
-| `GymQuestEventsAbandoned` | critical | See `events-handled` above |
-| `GymQuestBackupMissing` | critical | No backup succeeded for 26 hours. `kubectl -n gymquest2 get jobs`, then `kubectl -n gymquest2 logs job/<name> -c dump` |
-| `GymQuestDataCheckFailing` | warning | A check has found something for two runs in a row. The Operations screen says what |
-| `GymQuestDataCheckBroken`, `GymQuestDataChecksStale` | warning | A check cannot run, or none has run for three hours |
-| `GymQuestEventsLate` | warning | Events have waited over an hour and are still retried: a listener keeps failing. GlitchTip has the exception |
-| `GymQuestJobOverdue`, `GymQuestJobFailing` | warning | A job has not succeeded in twice its interval, or failed three times in a row |
-| `GymQuestServerErrors`, `GymQuestErrorsLogged` | warning | Requests end in 5xx, or a line was logged at ERROR. GlitchTip has each one |
-| `GymQuestSlow` | warning | 95% of requests take over a second for fifteen minutes |
-| `GymQuestDatabaseConnectionsWaiting`, `GymQuestHeapNearlyFull` | warning | The connection pool or the memory limit is the bottleneck |
-| `GymQuestReviewsWaiting` | warning | Something has waited in the review queue for three days |
-| `GymQuestRestoreDrillMissing` | warning | No backup was proven to restore for eight days. `kubectl -n gymquest2 logs job/<name>` of the last `restore-drill` |
-| `GymQuestDatabaseLarge` | warning | The database passed 14 GB of a 20 GiB volume that cannot be resized: time to move it |
+| `HeroWeightEventsAbandoned` | critical | See `events-handled` above |
+| `HeroWeightBackupMissing` | critical | No backup succeeded for 26 hours. `kubectl -n heroweight get jobs`, then `kubectl -n heroweight logs job/<name> -c dump` |
+| `HeroWeightDataCheckFailing` | warning | A check has found something for two runs in a row. The Operations screen says what |
+| `HeroWeightDataCheckBroken`, `HeroWeightDataChecksStale` | warning | A check cannot run, or none has run for three hours |
+| `HeroWeightEventsLate` | warning | Events have waited over an hour and are still retried: a listener keeps failing. GlitchTip has the exception |
+| `HeroWeightJobOverdue`, `HeroWeightJobFailing` | warning | A job has not succeeded in twice its interval, or failed three times in a row |
+| `HeroWeightServerErrors`, `HeroWeightErrorsLogged` | warning | Requests end in 5xx, or a line was logged at ERROR. GlitchTip has each one |
+| `HeroWeightSlow` | warning | 95% of requests take over a second for fifteen minutes |
+| `HeroWeightDatabaseConnectionsWaiting`, `HeroWeightHeapNearlyFull` | warning | The connection pool or the memory limit is the bottleneck |
+| `HeroWeightReviewsWaiting` | warning | Something has waited in the review queue for three days |
+| `HeroWeightRestoreDrillMissing` | warning | No backup was proven to restore for eight days. `kubectl -n heroweight logs job/<name>` of the last `restore-drill` |
+| `HeroWeightDatabaseLarge` | warning | The database passed 14 GB of a 20 GiB volume that cannot be resized: time to move it |
 
 Alertmanager, Prometheus and Grafana run on the node they watch. When the node or its
 connection is down, nothing is sent.
 
 ## Backup and restore
 
-**What is backed up.** The whole `gymquest` database, every night, as
-`/backups/gymquest-<UTC time>.dump` on the volume `gymquest2-backups`, with a `.manifest` next
+**What is backed up.** The whole `heroweight` database, every night, as
+`/backups/heroweight-<UTC time>.dump` on the volume `heroweight-backups`, with a `.manifest` next
 to it that lists what the dump holds. Fourteen days are kept, and never fewer than three dumps.
 Videos are not in it: they are in the object store.
 
@@ -102,13 +102,13 @@ Videos are not in it: they are in the object store.
 private R2 bucket and an API token that can read and write it, then on the server
 
 ```
-sops apps/gymquest2/secrets.sops.yaml
+sops apps/heroweight/secrets.sops.yaml
 ```
 
 and add `BACKUP_S3_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`, or
 `https://<account id>.eu.r2.cloudflarestorage.com` for a bucket in the EU jurisdiction),
 `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY`. Commit and push. The next
-backup copies every dump it has to `gymquest2/` in the bucket and keeps thirty days there. Its
+backup copies every dump it has to `heroweight/` in the bucket and keeps thirty days there. Its
 log says so; until then it says `No copy off the node`.
 
 **What the buckets may hold.** R2 is free up to 10 GB and has no limit of its own. The backend refuses
@@ -118,43 +118,43 @@ the log then says `a video was refused because the store is full`. The backups a
 **A backup now:**
 
 ```
-kubectl -n gymquest2 create job --from=cronjob/postgres-backup backup-$(date +%s)
+kubectl -n heroweight create job --from=cronjob/postgres-backup backup-$(date +%s)
 ```
 
 **The restore drill** runs every Sunday and can be run at any time:
 
 ```
-kubectl -n gymquest2 create job --from=cronjob/restore-drill drill-$(date +%s)
-kubectl -n gymquest2 logs -f job/drill-<the number>
+kubectl -n heroweight create job --from=cronjob/restore-drill drill-$(date +%s)
+kubectl -n heroweight logs -f job/drill-<the number>
 ```
 
 It starts an empty PostgreSQL inside its own pod, restores the newest dump, and compares what
 it holds with the manifest. It touches nothing else. `Restore drill passed.` is its last line.
 
-**Restoring production for real.** Decide first which dump (`kubectl -n gymquest2 exec` into a
+**Restoring production for real.** Decide first which dump (`kubectl -n heroweight exec` into a
 pod that mounts the volume, or read the backup jobs' logs). Then, on the server:
 
 ```
 # 1. Stop the API, so that nothing writes.
-kubectl -n gymquest2 scale deployment/gymquest-api --replicas=0
+kubectl -n heroweight scale deployment/heroweight-api --replicas=0
 
 # 2. Keep what is there now, whatever state it is in.
-kubectl -n gymquest2 create job --from=cronjob/postgres-backup before-restore-$(date +%s)
+kubectl -n heroweight create job --from=cronjob/postgres-backup before-restore-$(date +%s)
 
 # 3. Restore into a fresh database, from a pod that has the volume.
-kubectl -n gymquest2 run restore --rm -it --restart=Never --image=postgres:18-alpine \
+kubectl -n heroweight run restore --rm -it --restart=Never --image=postgres:18-alpine \
   --overrides='{"spec":{"containers":[{"name":"restore","image":"postgres:18-alpine","stdin":true,"tty":true,
-    "command":["sh"],"env":[{"name":"PGPASSWORD","valueFrom":{"secretKeyRef":{"name":"gymquest2-secrets","key":"POSTGRES_PASSWORD"}}}],
+    "command":["sh"],"env":[{"name":"PGPASSWORD","valueFrom":{"secretKeyRef":{"name":"heroweight-secrets","key":"POSTGRES_PASSWORD"}}}],
     "volumeMounts":[{"name":"b","mountPath":"/backups"}]}],
-    "volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"gymquest2-backups"}}]}}'
+    "volumes":[{"name":"b","persistentVolumeClaim":{"claimName":"heroweight-backups"}}]}}'
 #    and in that shell:
-psql -h postgres -U gymquest -d postgres -c 'DROP DATABASE gymquest' -c 'CREATE DATABASE gymquest'
-pg_restore -h postgres -U gymquest -d gymquest --no-owner --exit-on-error /backups/gymquest-<time>.dump
-cat /backups/gymquest-<time>.manifest                       # what the dump held ...
-psql -h postgres -U gymquest -d gymquest -Atc 'select count(*) from app_user' -c 'select count(*) from workout'   # ... and what is there now
+psql -h postgres -U heroweight -d postgres -c 'DROP DATABASE heroweight' -c 'CREATE DATABASE heroweight'
+pg_restore -h postgres -U heroweight -d heroweight --no-owner --exit-on-error /backups/heroweight-<time>.dump
+cat /backups/heroweight-<time>.manifest                       # what the dump held ...
+psql -h postgres -U heroweight -d heroweight -Atc 'select count(*) from app_user' -c 'select count(*) from workout'   # ... and what is there now
 
 # 4. Start the API. Flyway finds the schema at the version the dump had and migrates from there.
-kubectl -n gymquest2 scale deployment/gymquest-api --replicas=1
+kubectl -n heroweight scale deployment/heroweight-api --replicas=1
 ```
 
 Everything written between the dump and the restore is lost, and the phones do not know: a
@@ -164,7 +164,7 @@ workout that was synced in that time is on its phone as synced. Tell the players
 ([decision 37](decisions/0037-a-players-copy-of-their-data-and-how-erasure-stands.md)). One whose
 thirty days had begun before the dump carries its date in the row, and the nightly
 `account-cleanup` erases it again by itself. One an admin erased at once does not: find those in
-Loki, `{namespace="gymquest2"} | json | message="account deletion started by an admin"`, and
+Loki, `{namespace="heroweight"} | json | message="account deletion started by an admin"`, and
 start each again from the player's page. Loki keeps seven days. For a dump older than that, go
 by the emails in which people asked.
 
@@ -180,7 +180,7 @@ once there is data: the restore time is how long production would be down.
 ## People and their data
 
 What the privacy policy promises, and what to do when somebody writes in
-(`gymquest@jameseriksson.com`, or wherever `LEGAL_CONTACT_EMAIL` points). The law gives a month
+(`heroweight@jameseriksson.com`, or wherever `LEGAL_CONTACT_EMAIL` points). The law gives a month
 to answer; none of these takes more than minutes.
 
 | Somebody asks | Do |
@@ -196,10 +196,10 @@ to answer; none of these takes more than minutes.
 
 **A report of a post, a comment or a player** is promised an answer within 24 hours
 ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
-The Operations screen shows a line of its own while one waits, and `GymQuestReportWaiting`
-fires when one has waited twelve hours (on `gymquest_reports_oldest_open_timestamp_seconds`),
+The Operations screen shows a line of its own while one waits, and `HeroWeightReportWaiting`
+fires when one has waited twelve hours (on `heroweight_reports_oldest_open_timestamp_seconds`),
 which leaves the other twelve to answer it. Whoever reported it is told the answer by the app,
-so deciding the review is all there is to do. `GymQuestReviewsWaiting` is the slower alert for
+so deciding the review is all there is to do. `HeroWeightReviewsWaiting` is the slower alert for
 everything else in the queue, after three days.
 
 **A word that should not be postable** goes into
@@ -215,15 +215,15 @@ number on a page and its setting no longer agree.
 ## Crash reports
 
 GlitchTip takes the reports of the backend (`SENTRY_DSN` on the API's deployment) and of the
-app (`EXPO_PUBLIC_SENTRY_DSN` when the app is built). The organization `gymquest` and the two
+app (`EXPO_PUBLIC_SENTRY_DSN` when the app is built). The organization `heroweight` and the two
 projects were made from GlitchTip's Django shell, since nobody can sign up:
 
 ```
 kubectl -n glitchtip exec -i deploy/glitchtip -- ./manage.py shell   # Organization, Project, ProjectKey
 ```
 
-- `gymquest-api`: `https://cfb808e79e0147f899b25754e49cd659@glitchtip.jameseriksson.com/1`
-- `gymquest-app`: `https://e2697f95ec844852bd11498bc79ddc06@glitchtip.jameseriksson.com/2`
+- `heroweight-api`: `https://cfb808e79e0147f899b25754e49cd659@glitchtip.jameseriksson.com/1`
+- `heroweight-app`: `https://e2697f95ec844852bd11498bc79ddc06@glitchtip.jameseriksson.com/2`
 
 An address like these is not a secret: every build of the app carries its own. The API's
 deployment uses the first with GlitchTip's address inside the cluster
@@ -238,19 +238,28 @@ kubectl -n glitchtip exec -i deploy/glitchtip -- ./manage.py shell -c "
 from apps.organizations_ext.constants import OrganizationUserRole
 from apps.organizations_ext.models import Organization
 from apps.users.models import User
-org = Organization.objects.get(slug='gymquest')
+org = Organization.objects.get(slug='heroweight')
 for user in User.objects.filter(is_superuser=True):
     org.users.filter(pk=user.pk).exists() or org.add_user(user, role=OrganizationUserRole.OWNER)
 "
 ```
 
 **Trying it.** In a development build of the app, Profile, Development, `Crash trial` fails on
-purpose in two ways. With `EXPO_PUBLIC_SENTRY_DSN` set, both show up in `gymquest-app` within
+purpose in two ways. With `EXPO_PUBLIC_SENTRY_DSN` set, both show up in `heroweight-app` within
 seconds, tagged with the reference the crash screen showed.
 
 **What a report holds:** the error and its stack, the build, the platform and device model, the
 account's id, and the ids that find the matching log lines. No name, no email address, no IP
 address, no request body. GlitchTip keeps it for 90 days.
+
+## The landing page
+
+`https://heroweight.jameseriksson.com` is the image `heroweight-site` (`site/` in this repository),
+defined in `apps/heroweight/site.yaml` in `k3s-config`. It has no data, no secrets and no link to the
+API: when one of the two is down, the other is not affected. The uptime probe named `heroweight`
+watches it and raises `PublicEndpointDown`. It writes no access log, by intention
+([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md)). Going back to the page before is putting its previous image tag back in
+`k3s-config`.
 
 ## The load check
 
@@ -263,13 +272,13 @@ round is about thirty requests in fourteen seconds.
 needs a backend whose mail goes there. Against the built image, with production's memory limit:
 
 ```
-docker build -t gymquest-api:load backend
-docker exec gym-quest-20-postgres-1 psql -U gymquest -d postgres -c "create database gymquest_load"
-docker run -d --name gq-load-api --memory=768m --cpus=2 -p 8080:8080 \
+docker build -t heroweight-api:load backend
+docker exec heroweight-postgres-1 psql -U heroweight -d postgres -c "create database heroweight_load"
+docker run -d --name hw-load-api --memory=768m --cpus=2 -p 8080:8080 \
   --add-host=host.docker.internal:host-gateway -e SPRING_PROFILES_ACTIVE=local -e APP_ENV=local \
-  -e DATABASE_URL=jdbc:postgresql://host.docker.internal:5433/gymquest_load \
+  -e DATABASE_URL=jdbc:postgresql://host.docker.internal:5433/heroweight_load \
   -e MEDIA_S3_ENDPOINT=http://host.docker.internal:9090 -e SPRING_MAIL_HOST=host.docker.internal \
-  gymquest-api:load
+  heroweight-api:load
 docker run --rm -i --add-host=host.docker.internal:host-gateway -e PLAYERS=50 -e HOLD=3m \
   grafana/k6 run - < backend/load/training-day.js
 ```
@@ -326,4 +335,4 @@ limit; the two processors and PostgreSQL next to them are. So the pool stays at 
   and to `operations.export.ExportPlan`: as a part of the export, or with the reason it is not.
   A test fails until it is in both. If it is a new kind of data, the privacy policy has a table
   to add it to.
-- **An alert:** a rule in `apps/gymquest2/monitoring.yaml`, and a row in the table above.
+- **An alert:** a rule in `apps/heroweight/monitoring.yaml`, and a row in the table above.

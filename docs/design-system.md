@@ -1,8 +1,8 @@
 # Design system
 
-The GymQuest design system is the reference for how the app looks and reads: colour, type, spacing,
+The HeroWeight design system is the reference for how the app looks and reads: colour, type, spacing,
 shape, icons, the reward layer and the wording. It is kept as a design-system artifact in Claude
-("GymQuest"), where its tokens and components can be browsed with live previews:
+("HeroWeight"), where its tokens and components can be browsed with live previews:
 <https://claude.ai/artifact/1toXjkeGRT6MrwrC3Ld9WT>. This page says where each part of it lives in the
 code. [Decision 13](decisions/0013-gluestack-on-uniwind.md) explains the libraries.
 
@@ -16,7 +16,7 @@ code. [Decision 13](decisions/0013-gluestack-on-uniwind.md) explains the librari
 | Components | `mobile/src/ui/` |
 | Game components | `mobile/src/ui/game/` |
 | Icons | `mobile/src/ui/app-icon.tsx` |
-| The game's art: rank emblems, badge emblems, GymQuest's own icons | `mobile/src/ui/art/` (the drawings), `RankEmblem` and `BadgeEmblem` in `mobile/src/ui/game/` |
+| The game's art: rank emblems, badge emblems, HeroWeight's own icons | `mobile/src/ui/art/` (the drawings), `RankEmblem` and `BadgeEmblem` in `mobile/src/ui/game/` |
 | The mark | `mobile/src/ui/brand-mark.tsx` in the app; `mobile/scripts/render-brand.mjs` for the icon, splash and favicon |
 | Tab bar | `mobile/src/navigation/tabs.ts` says what is on it. `mobile/src/app/(app)/(tabs)/_layout.ios.tsx` is the system's own bar on an iPhone, `_layout.tsx` the app's on Android and in the browser ([decision 43](decisions/0043-the-iphone-draws-its-own-tab-bar.md)) |
 | Numbers and dates | `mobile/src/lib/format.ts` |
@@ -157,7 +157,7 @@ Added as the game's art, not (yet) in the design system artifact
   `tiers`. It replaces the round icon tile of a `BadgeRow`: neutral while locked, `xp` on
   `xpSoft` with a tier, a filled `xp` disc with every tier reached.
 - The icons `countSets`, `countReps`, `countSkills`, `skillPush`, `skillPull`, `skillLegs`
-  and `skillCore` are GymQuest's own (`art/glyphs.ts`). A new one is drawn on a 24-unit grid
+  and `skillCore` are HeroWeight's own (`art/glyphs.ts`). A new one is drawn on a 24-unit grid
   with a round 2-unit line, like Lucide's, and given a meaning in `app-icon.tsx` like any other.
 - The level-up screen takes a `rank`. With one, the emblem stands where the disc does and the
   heading names the rank.

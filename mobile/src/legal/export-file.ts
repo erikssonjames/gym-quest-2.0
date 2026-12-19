@@ -16,6 +16,6 @@ export async function saveExport(name: string, json: string): Promise<void> {
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/json',
     UTI: 'public.json',
-    dialogTitle: 'Your GymQuest data',
+    dialogTitle: 'Your HeroWeight data',
   });
 }

@@ -16,13 +16,13 @@ allowance that covers a beta; switching later means changing those five values.
 
 - A six-digit code can be guessed, so it is short-lived (30 minutes to finish a sign-up, 15 to reset a
   password), stops working after five wrong attempts, and a new one can be requested once a minute.
-  Only a hash of the code is stored. These numbers are settings under `gymquest.identity`.
+  Only a hash of the code is stored. These numbers are settings under `heroweight.identity`.
 - Mail is sent after the transaction commits, off the request thread. A failed send is logged and the
   user asks for a new code; the request that triggered it has already succeeded.
 - Without a configured SMTP server the backend sends nothing and logs a warning per email, without the
   message text, because that text holds the code.
 - The sender address must be on a domain verified with the provider, and a verified root domain does
-  not cover its subdomains. Mail goes out from `gymquest@jameseriksson.com`: an address people can
+  not cover its subdomains. Mail goes out from `heroweight@jameseriksson.com`: an address people can
   answer, not `no-reply`. Moving to a subdomain used only for this app, so its reputation is separate
   from other mail on the root domain, is left for before launch.
 - Every email has an HTML part and a plain-text part with the same words, built from one

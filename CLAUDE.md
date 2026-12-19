@@ -1,4 +1,4 @@
-# GymQuest
+# HeroWeight
 
 A mobile app that turns gym training into a quest game. Spring Boot backend, Expo React Native app.
 
@@ -11,9 +11,11 @@ script every flow is walked through by, and `docs/user-test-findings.md` what th
 
 ## Layout
 
-- `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.gymquest`.
+- `backend/` — Spring Boot API (Java 25, Gradle). One module per top-level package under `com.heroweight`.
   `backend/load/` holds the load check, a k6 script.
 - `mobile/` — Expo app (TypeScript, Expo Router, gluestack-ui on Uniwind, TanStack Query and Form).
+- `site/` — the landing page on heroweight.jameseriksson.com: static files and the ad images
+  (`site/README.md`). Built from the app's own art and the ranks.
 - `api/openapi.json` — the API contract. Generated from the backend, consumed by the app.
 - `docker-compose.yml` — local PostgreSQL on port 5433, Mailpit, which catches the emails the
   backend sends in development (inbox on http://localhost:8025), and S3Mock on port 9090, which
@@ -28,7 +30,7 @@ Backend, from `backend/` (Docker must be running; tests start their own PostgreS
 ./gradlew test -PupdateOpenApi     # rewrite api/openapi.json after changing the API
 ./gradlew bootRun                  # run on :8080 against docker compose (run `docker compose up -d` first)
 ./gradlew simulateProgression      # play made-up players through the XP rules and the level curve
-./gradlew preparePlayers           # put the players of the user test into gymquest_user_test
+./gradlew preparePlayers           # put the players of the user test into heroweight_user_test
 ```
 
 The load check runs with k6 against the built image, never against production:
@@ -102,7 +104,7 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - The time comes from the `Clock` bean, never from the system: the players of the user test get their
   past by setting it (`docs/decisions/0038`). A new or changed flow in the app is also a change to
   `docs/user-test.md`, and a new state worth starting from a player in `usertest.Cast`.
-- Every entry point sets the log keys in `com.gymquest.platform.LogKeys` that it knows: the HTTP filter
+- Every entry point sets the log keys in `com.heroweight.platform.LogKeys` that it knows: the HTTP filter
   does it for requests, `JobRunner` for jobs.
 - A scheduled job runs its body through `platform.jobs.JobRunner.run(name, how often, body)`,
   which logs a failure with the job's name and writes down how the run went. That row is what
@@ -118,6 +120,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   player is left out (`docs/decisions/0037`). A test fails for a column that is neither. New
   kinds of data also go into the privacy policy (`backend/src/main/resources/legal/privacy.html`)
   and `docs/store-listing.md`.
+- What the landing page claims is what the store listing says (`docs/store-listing.md`): change both.
+  It keeps no data and loads nothing from another host (`docs/decisions/0044`).
 - An account is for somebody of 16 or older who agreed to the terms in force
   (`identity.account.Consents`, `docs/decisions/0034`). The date of birth is checked and never
   stored. Anything that creates an account goes through `Consents.record`.
@@ -161,7 +165,7 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   on being looked at asks `useIsFocused` (`docs/decisions/0043`).
 - A player is shown by `PlayerAvatar`, never by a letter or an icon. A picture is drawn again by the
   backend before it is kept, and can be read by anybody who has its id (`docs/decisions/0039`).
-- The game's art (rank emblems, rank cards, badge emblems, avatars, GymQuest's own icons) is data in
+- The game's art (rank emblems, rank cards, badge emblems, avatars, HeroWeight's own icons) is data in
   `mobile/src/ui/art`, drawn by the app and never an image file. It imports neither React nor
   React Native, so `pnpm art` can run it. A rank or a badge is found by the `id` the backend
   sends, and one the app has no drawing for still gets one (`docs/decisions/0030`).
@@ -191,8 +195,8 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Stop the Expo dev server before installing or removing packages. On Windows Metro holds files in
   `node_modules` open and the install fails part-way.
 - Deployment goes through the `k3s-home-deploy` skill and the shared `k3s-config` repo. This app is
-  `apps/gymquest2` there (namespace `gymquest2`, host `gymquest-api.jameseriksson.com`). The cluster's
-  existing `apps/gym-quest` is the old app and must not be touched.
+  `apps/heroweight` there (namespace `heroweight`, hosts `heroweight-api.jameseriksson.com` and, for the landing page,
+  `heroweight.jameseriksson.com`). The old browser app that had the second host is gone.
 - `@Transactional` rolls back on `ApiException`. Where a failure must still be recorded (a wrong
   password or code is counted, a reused refresh token ends its session) the method says
   `noRollbackFor = ApiException.class`, and must throw before it changes anything else.
@@ -254,7 +258,7 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - The export hands out whole rows. A new column with a secret in it (a hash, a token) has to be
   named as hidden in `ExportPlan`, or the export gives it out.
 - Cluster secrets use SOPS + age (`infra/SECRETS.md` in `k3s-config`), not Azure Key Vault, whatever
-  older docs say. New secrets go into `apps/gymquest2/secrets.sops.yaml`.
+  older docs say. New secrets go into `apps/heroweight/secrets.sops.yaml`.
 - In production health and metrics are on port 8081 (`MANAGEMENT_SERVER_PORT` in `k3s-config`),
   which the ingress does not route: `/actuator/health` answers 404 from outside, and
   `/api/v1/meta` is what to ask instead. Do not give `management.server.port` a default in
@@ -266,7 +270,7 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A data health check only counts a gap that is an hour old, and only follows a workout from the
   moment the later module's migration ran in that database. A test that wants a check to find
   something makes the row old by hand, and `OperationsApiTests` makes the migrations a day old.
-- The alerts' rules, the backup CronJobs and GlitchTip are in `k3s-config` (`apps/gymquest2`,
+- The alerts' rules, the backup CronJobs and GlitchTip are in `k3s-config` (`apps/heroweight`,
   `apps/glitchtip`, `infra/observability`), not in this repository. Alertmanager's routes are in
   an encrypted Secret there, because it holds the address the mail goes to.
 - Under heavy load the first thing requests wait for is a database connection (ten,

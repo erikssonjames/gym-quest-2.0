@@ -5,7 +5,7 @@ spring:
     host: localhost
     port: 1025
 
-gymquest:
+heroweight:
   web:
     # Expo web picks whichever local port is free.
     cors-allowed-origin-patterns: "http://localhost:*"

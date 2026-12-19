@@ -7,7 +7,7 @@ import { EARNED_MOMENT_MS } from '@/ui/game/reward';
 import { useProgression } from './api';
 import { levelNews, reachedRank } from './level-news';
 
-const storageKey = (userId: string) => `gymquest.progression.shown-level.${userId}`;
+const storageKey = (userId: string) => `heroweight.progression.shown-level.${userId}`;
 
 /**
  * Shows the level-up screen when the player's overall level has gone up, over whatever screen they

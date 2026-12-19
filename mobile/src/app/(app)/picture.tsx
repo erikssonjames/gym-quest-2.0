@@ -44,7 +44,7 @@ export default function PictureScreen() {
     <Screen>
       <ScreenHeader
         title="Picture and avatar"
-        subtitle="Everybody who uses GymQuest can see it next to your name."
+        subtitle="Everybody who uses HeroWeight can see it next to your name."
         backTo="/profile"
       />
 

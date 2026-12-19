@@ -8,7 +8,7 @@ section: whether thirty days of grace is "without undue delay".
 **Decision: the export.**
 
 - **One document, on request, at once** (`GET /api/v1/me/export`, in the app under Profile, Your
-  data): a JSON file with one list of rows per kind of thing GymQuest keeps about the account.
+  data): a JSON file with one list of rows per kind of thing HeroWeight keeps about the account.
 - **It lives in `operations`.** That is the one module that reads every module's tables, and the
   export has to read them all. It reads and changes nothing.
 - **It hands out whole rows** (`operations.export.ExportPlan`), so a column added later is in it

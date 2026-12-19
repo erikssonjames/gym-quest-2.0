@@ -25,7 +25,7 @@ const UIButton = createButton({
   Spinner: ActivityIndicator,
   Icon: StyledUIIcon,
 });
-// GymQuest: a button is 52px tall with radius-md and fills the width it is given. Pressed drops to
+// HeroWeight: a button is 52px tall with radius-md and fills the width it is given. Pressed drops to
 // 80% opacity and disabled to 50%. `reward` is for claiming a reward and nothing else.
 const buttonStyle = tva({
   base: 'flex-row items-center justify-center gap-2 rounded-md data-[active=true]:opacity-80 data-[disabled=true]:opacity-50 data-[focus-visible=true]:web:outline-none data-[focus-visible=true]:web:ring-2 data-[focus-visible=true]:web:ring-ring',

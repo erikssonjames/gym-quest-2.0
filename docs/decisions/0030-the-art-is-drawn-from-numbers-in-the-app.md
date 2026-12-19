@@ -38,7 +38,7 @@ lives, what a rank looks like, what a badge looks like when it has any number of
 - **A quest's category is what it counts,** as it was. Seven icons: workouts, sets, reps, held
   time, training days, skills and the streak. A skill quest counts nothing and leads with the
   skill it is a feat of, not with a camera.
-- **GymQuest draws the icons no icon set has.** Sets are a tally, reps a bar that goes up and
+- **HeroWeight draws the icons no icon set has.** Sets are a tally, reps a bar that goes up and
   comes down, and the skills trained four diamonds. Push is a barbell with an arrow away from the
   body, pull the bar of a cable with an arrow towards it, legs a pair of legs and core a waist. A
   first set drew the skills as figures (a push-up, a pull-up, a squat, an L-sit) and was thrown
