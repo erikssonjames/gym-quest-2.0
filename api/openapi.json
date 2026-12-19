@@ -112,6 +112,39 @@
         "tags" : [ "admin" ]
       }
     },
+    "/api/v1/admin/reviews/decided" : {
+      "get" : {
+        "description" : "30 at a time, each with who decided it and what they wrote down. A review whose subject went away before anybody decided is not listed, and neither is one about an account that was erased since. `review_not_found` for a `before` that is not a decided review.",
+        "operationId" : "listDecidedReviews",
+        "parameters" : [ {
+          "description" : "The `next` of the stretch before. Left out, the latest decisions.",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DecidedReviewPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "What reviewers decided, the latest first",
+        "tags" : [ "admin" ]
+      }
+    },
     "/api/v1/admin/reviews/{reviewId}/decision" : {
       "put" : {
         "description" : "The decision is final and is stored with the reviewer. What follows from it (XP paid, a sanction lifted) happens a moment later. Sending the same decision again changes nothing; a review that was decided otherwise, or whose subject went away, answers `review_closed`.",
@@ -774,12 +807,21 @@
     },
     "/api/v1/feed/posts/{postId}/comments" : {
       "get" : {
-        "description" : "The latest 200. Comments of players on the other side of a block are left out.",
+        "description" : "The latest 50, the oldest of them first, and with `before` the 50 before those. Comments of players on the other side of a block are left out, so a stretch can hold fewer. `comment_not_found` for a `before` that is not a comment of this post.",
         "operationId" : "listComments",
         "parameters" : [ {
           "in" : "path",
           "name" : "postId",
           "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The `earlier` of the stretch after. Left out, the latest comments.",
+          "in" : "query",
+          "name" : "before",
+          "required" : false,
           "schema" : {
             "type" : "string",
             "format" : "uuid"
@@ -790,10 +832,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Comment"
-                  }
+                  "$ref" : "#/components/schemas/CommentPage"
                 }
               }
             },
@@ -803,7 +842,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "The comments under a post, the oldest first",
+        "summary" : "The comments under a post, a stretch at a time",
         "tags" : [ "social" ]
       }
     },
@@ -2530,7 +2569,7 @@
     },
     "/api/v1/social/reports/{reportId}" : {
       "put" : {
-        "description" : "The phone names the report (UUIDv7), so sending it again changes nothing, and neither does reporting the same thing twice. It waits for a reviewer; upheld, a post or a comment is removed. The reporter is not told how it went. `post_not_found`, `comment_not_found` or `player_not_found` for something the reporter cannot see, `cannot_report_self`, and `too_many_reports` after 20 in a day.",
+        "description" : "The phone names the report (UUIDv7), so sending it again changes nothing, and neither does reporting the same thing twice. It waits for a reviewer; upheld, a post or a comment is removed. The reporter is told how it went, in their notifications. `post_not_found`, `comment_not_found` or `player_not_found` for something the reporter cannot see, `cannot_report_self`, and `too_many_reports` after 20 in a day.",
         "operationId" : "report",
         "parameters" : [ {
           "in" : "path",
@@ -2585,7 +2624,7 @@
         "tags" : [ "social" ]
       },
       "put" : {
-        "description" : "Whoever follows the account keeps following. An account that becomes public lets in everybody who was waiting.",
+        "description" : "Whoever follows the account keeps following. An account that becomes public lets in everybody who was waiting. With the automatic posts off, nothing is posted for the player from then on; what is on the feed stays, and what is reached meanwhile is not posted later.",
         "operationId" : "updateSocialSettings",
         "requestBody" : {
           "content" : {
@@ -2612,7 +2651,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Make the account private or public",
+        "summary" : "Make the account private or public, and switch the automatic posts",
         "tags" : [ "social" ]
       }
     },
@@ -2981,6 +3020,11 @@
             "format" : "int32",
             "description" : "The highest tier the player holds. 0 before the first."
           },
+          "tierXp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What the tier the player holds paid when it was reached, for the app to say so the first time it shows the tier. Missing before the first tier."
+          },
           "tiers" : {
             "type" : "integer",
             "format" : "int32",
@@ -3050,6 +3094,24 @@
           }
         },
         "required" : [ "author", "createdAt", "id", "removable", "text" ]
+      },
+      "CommentPage" : {
+        "type" : "object",
+        "description" : "One stretch of the comments under a post, the oldest of it first.",
+        "properties" : {
+          "comments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Comment"
+            }
+          },
+          "earlier" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "What to pass as `before` for the stretch before this one. Missing when this one begins with the post's first comment."
+          }
+        },
+        "required" : [ "comments" ]
       },
       "CommentRequest" : {
         "type" : "object",
@@ -3163,6 +3225,84 @@
           }
         },
         "required" : [ "examples", "holds", "name", "status", "violations" ]
+      },
+      "DecidedReview" : {
+        "type" : "object",
+        "description" : "A review somebody decided, to look back at.",
+        "properties" : {
+          "approved" : {
+            "type" : "boolean",
+            "description" : "True when it was let through, false when it was turned down."
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "description" : "The name of who decided. Missing when they have none."
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "As in a waiting review.",
+            "enum" : [ "HELD_XP", "APPEAL", "QUEST_VIDEO", "RECORD_VIDEO", "REPORT" ]
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "What the reviewer wrote down with it. Missing when they wrote nothing."
+          },
+          "notes" : {
+            "type" : "array",
+            "description" : "What was known about it, each a sentence to show as it is.",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "summary" : {
+            "type" : "string",
+            "description" : "What it was, in a sentence to show as it is."
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The player it was about."
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "The name the player goes by. Missing while they have not picked one."
+          }
+        },
+        "required" : [ "approved", "decidedAt", "id", "kind", "notes", "openedAt", "subjectId", "summary", "userId" ]
+      },
+      "DecidedReviewPage" : {
+        "type" : "object",
+        "description" : "One stretch of the decided reviews, the latest decision first.",
+        "properties" : {
+          "next" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "What to pass as `before` for the stretch after this one. Missing at the end."
+          },
+          "reviews" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DecidedReview"
+            }
+          }
+        },
+        "required" : [ "reviews" ]
       },
       "DeleteAccountRequest" : {
         "type" : "object",
@@ -3674,7 +3814,7 @@
           },
           "kind" : {
             "type" : "string",
-            "description" : "FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video or an appeal. SANCTION: a sanction was imposed or lifted.",
+            "description" : "FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video, an appeal, something the player reported, or a post or a comment of theirs. SANCTION: a sanction was imposed or lifted.",
             "enum" : [ "FOLLOW_REQUEST", "NEW_FOLLOWER", "FOLLOW_ACCEPTED", "REACTION", "COMMENT", "BADGE", "REVIEW", "SANCTION" ]
           },
           "read" : {
@@ -3682,8 +3822,8 @@
           },
           "target" : {
             "type" : "string",
-            "description" : "Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; the others are a screen of their own.",
-            "enum" : [ "POST", "PLAYER", "FOLLOW_REQUESTS", "BADGES", "QUESTS", "LEADERBOARDS", "SESSION", "STANDING" ]
+            "description" : "Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; NONE leads nowhere; the others are a screen of their own.",
+            "enum" : [ "POST", "PLAYER", "FOLLOW_REQUESTS", "BADGES", "QUESTS", "LEADERBOARDS", "SESSION", "STANDING", "NONE" ]
           },
           "targetId" : {
             "type" : "string",
@@ -4124,6 +4264,11 @@
         "type" : "object",
         "description" : "Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one.",
         "properties" : {
+          "heldXp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP that is held until a reviewer has looked at the workouts it is for. It is not part of `totalXp` or of any level. 0 when nothing is held."
+          },
           "level" : {
             "type" : "integer",
             "format" : "int32",
@@ -4171,7 +4316,7 @@
             "description" : "XP earned since reaching `level`."
           }
         },
-        "required" : [ "level", "rank", "ranks", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
+        "required" : [ "heldXp", "level", "rank", "ranks", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
       },
       "PushDeviceRequest" : {
         "type" : "object",
@@ -4827,16 +4972,24 @@
             "format" : "int64",
             "description" : "How many requests to follow wait for an answer."
           },
+          "postsMilestones" : {
+            "type" : "boolean",
+            "description" : "Whether the player's milestones post themselves to the feed: a rank, a round level, a badge's tier, a quest done once, personal records, a place on a leaderboard. A session is shared by hand either way."
+          },
           "privateAccount" : {
             "type" : "boolean",
             "description" : "A private account is only read by the followers its owner let in, and a follow of it is a request."
           }
         },
-        "required" : [ "followRequests", "privateAccount" ]
+        "required" : [ "followRequests", "postsMilestones", "privateAccount" ]
       },
       "SocialSettingsRequest" : {
         "type" : "object",
         "properties" : {
+          "postsMilestones" : {
+            "type" : "boolean",
+            "description" : "Left out, it stays as it is."
+          },
           "privateAccount" : {
             "type" : "boolean"
           }

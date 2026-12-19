@@ -2,21 +2,27 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment } from 'react';
 import { View } from 'react-native';
 
-import { useExerciseLookup, usePlans } from '@/training/api';
+import { ApiError } from '@/api/errors';
+import { discardPlanChange, useExerciseLookup, usePlans } from '@/training/api';
+import type { ListedPlan } from '@/training/plans';
 import { kindOf } from '@/training/labels';
 import { beginPlanDraft } from '@/training/plan-draft';
-import { startWorkout, useTraining } from '@/training/store';
+import { retryPlan, startWorkout, useTraining } from '@/training/store';
 import { describeTarget } from '@/training/workout';
 import { iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
+import { ErrorNotice } from '@/ui/error-notice';
 import { ListRow } from '@/ui/list-row';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
-/** One planned workout: what is in it, and the buttons to start it or change it. */
+/**
+ * One planned workout: what is in it, and the buttons to start it or change it. A plan the backend
+ * does not have yet says so, and can be started all the same.
+ */
 export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const plans = usePlans();
@@ -47,6 +53,8 @@ export default function PlanScreen() {
   return (
     <Screen>
       <ScreenHeader title={plan.name} backTo="/workouts" />
+
+      {plan.waiting && <Waiting plan={plan} />}
 
       <View className="gap-2">
         <Button
@@ -94,5 +102,37 @@ export default function PlanScreen() {
         <ButtonText>Edit workout</ButtonText>
       </Button>
     </Screen>
+  );
+}
+
+/**
+ * Above a plan the backend does not have as it is here: that it is safe on the phone, or, when the
+ * backend refused it, why, with the ways out.
+ */
+function Waiting({ plan }: { plan: ListedPlan }) {
+  const { problem } = plan;
+  if (!problem) {
+    return (
+      <Card>
+        <View className="flex-row items-center gap-3">
+          <IconTile name="notSynced" />
+          <View className="flex-1 gap-0.5">
+            <Text variant="strong">Saved on this phone</Text>
+            <Text variant="muted">It is sent to GymQuest as soon as there is a connection.</Text>
+          </View>
+        </View>
+      </Card>
+    );
+  }
+  return (
+    <View className="gap-3">
+      <ErrorNotice error={new ApiError(problem.message, 400, problem.requestId)} />
+      <Button variant="secondary" onPress={() => retryPlan(plan.id)}>
+        <ButtonText>Try again</ButtonText>
+      </Button>
+      <Button variant="ghost" onPress={() => discardPlanChange(plan.id)}>
+        <ButtonText className="text-destructive">Discard this change</ButtonText>
+      </Button>
+    </View>
   );
 }

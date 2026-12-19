@@ -32,30 +32,34 @@ Things only the owner of the accounts can do, each needed by something a section
 - [ ] **Two R2 buckets:** one for videos (sections 6 to 8: `MEDIA_S3_*`, and CORS on the bucket),
       one private for backups (section 11).
 - [ ] **A login to GlitchTip,** with its email switched on (`docs/operations.md`).
-- [ ] **Source maps** uploaded by the build, so a crash report from a release build is readable
-      (`disableAutoUpload` in `app.json`, and an auth token for GlitchTip as an EAS secret).
+- [ ] **Source maps** uploaded by the build, so a crash report from a release build is readable.
+      Metro already gives a bundle its id. What is left: an auth token for GlitchTip as the EAS
+      secret `SENTRY_AUTH_TOKEN`, and `disableAutoUpload` taken out of `app.json`. Without the
+      token the upload fails the build, which is why it is still switched off.
 - [ ] **A mailbox that is read** behind `gymquest@jameseriksson.com`, or `MAIL_REPLY_TO` and
       `LEGAL_CONTACT_EMAIL` pointing at one. The policy, the terms and the stores all send
       people there.
 - [ ] **A sending subdomain for email** (step 1.2 of the roadmap), so the first real sign-up
       codes do not land in spam.
-- [ ] **The alert for reports that wait:** a rule on
-      `gymquest_reports_oldest_open_timestamp_seconds` in `k3s-config`, at 12 hours
+- [x] **The alert for reports that wait:** `GymQuestReportWaiting` in `k3s-config`, on
+      `gymquest_reports_oldest_open_timestamp_seconds`, at 12 hours
       ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
 - [ ] **The user test** (section 13), so that what it finds is fixed before strangers find it.
 
 ## Building
 
-`mobile/eas.json` has two profiles, and neither has been run:
+`mobile/eas.json` has three profiles, and none has been run:
 
+- `development`: a development build, the one that replaces Expo Go. It is what push and the
+  native half of the crash reporter are tried on. `expo-dev-client` is installed for it, so
+  `pnpm start` now expects such a build on the phone; `pnpm start --go` is Expo Go as before.
 - `preview`: an installable build for a few phones, without the stores.
 - `production`: the build that goes to TestFlight and to Google Play.
 
-Both talk to `https://gymquest-api.jameseriksson.com`. A development build (the one that
-replaces Expo Go, for trying push and the native crash reporter) needs `expo-dev-client`
-installed and a `development` profile; add both when the first one is made.
+All three talk to `https://gymquest-api.jameseriksson.com`.
 
 ```
+npx eas-cli@latest build --profile development --platform android
 npx eas-cli@latest build --profile preview --platform android
 npx eas-cli@latest build --profile production --platform all
 npx eas-cli@latest submit --profile production --platform all

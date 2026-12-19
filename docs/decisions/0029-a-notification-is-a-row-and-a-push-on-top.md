@@ -17,7 +17,9 @@ tier was reached. The project has no EAS project, no APNs or FCM key, and has no
   keeps one per name, so an event heard twice, or a reaction taken back and made again, tells
   once.
 - **Nobody is told about what they did themselves,** and a report that was decided is not told to
-  the player it was about.
+  the player it was about. Since step 12.1 it is told to whoever made it (`social.ReportAnswered`),
+  and a player whose post or comment a reviewer removed over it is told that it is gone
+  (`social.ContentRemoved`), with what it said and not who reported it.
 - **Five groups can be switched off for the phone:** followers, reactions, comments, badges,
   reviews. A group that is off is still listed in the app.
 - **Pushes go through Expo's push service,** which hands them to Apple and Google. A phone

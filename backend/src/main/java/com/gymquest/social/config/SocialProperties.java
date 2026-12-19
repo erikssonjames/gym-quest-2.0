@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record SocialProperties(
         int feedPageSize,
         int playersListed,
-        int commentsListed,
+        int commentsPageSize,
         int commentsPerHour,
         int reportsPerDay,
         int levelPostEvery,

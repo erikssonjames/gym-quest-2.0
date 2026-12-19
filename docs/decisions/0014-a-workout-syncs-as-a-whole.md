@@ -25,6 +25,9 @@ state matters: there is no order to keep, and a retry is the same request again.
 - A workout that was started and then abandoned (the app was removed mid-session) stays unfinished
   on the backend. A nightly job removes those after `gymquest.training.abandoned-workout-retention`.
   A phone that still has one sends it again.
+- A planned workout is not the phone's: with a connection it is saved by an ordinary request.
+  Since step 12.1 one that cannot be sent waits on the phone and goes out as a whole with the
+  same sync, the latest change to it only.
 - A finished workout cannot be edited. Since section 4 it can be deleted, which reverses the XP it
   paid ([decision 17](0017-a-finished-workout-can-be-deleted-not-edited.md)).
 - Two writes of the same id can arrive together when the phone retries. The backend takes a

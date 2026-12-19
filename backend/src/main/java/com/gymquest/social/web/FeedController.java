@@ -4,6 +4,7 @@ import com.gymquest.identity.CurrentUser;
 import com.gymquest.social.feed.Feed;
 import com.gymquest.social.feed.Post;
 import com.gymquest.social.feed.Posting;
+import com.gymquest.social.web.SocialDtos.CommentPageResponse;
 import com.gymquest.social.web.SocialDtos.CommentRequest;
 import com.gymquest.social.web.SocialDtos.CommentResponse;
 import com.gymquest.social.web.SocialDtos.FeedPageResponse;
@@ -15,7 +16,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -125,12 +125,17 @@ class FeedController {
     @GetMapping("/posts/{postId}/comments")
     @Operation(
             operationId = "listComments",
-            summary = "The comments under a post, the oldest first",
-            description = "The latest 200. Comments of players on the other side of a block are left out.")
-    List<CommentResponse> comments(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID postId) {
-        return feed.comments(caller.userId(), postId).stream()
-                .map(CommentResponse::of)
-                .toList();
+            summary = "The comments under a post, a stretch at a time",
+            description = "The latest 50, the oldest of them first, and with `before` the 50 before those. "
+                    + "Comments of players on the other side of a block are left out, so a stretch can hold "
+                    + "fewer. `comment_not_found` for a `before` that is not a comment of this post.")
+    CommentPageResponse comments(
+            @AuthenticationPrincipal CurrentUser caller,
+            @PathVariable UUID postId,
+            @Parameter(description = "The `earlier` of the stretch after. Left out, the latest comments.")
+                    @RequestParam(required = false)
+                    UUID before) {
+        return CommentPageResponse.of(feed.comments(caller.userId(), postId, before));
     }
 
     @PutMapping("/posts/{postId}/comments/{commentId}")

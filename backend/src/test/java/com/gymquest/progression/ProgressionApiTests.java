@@ -99,6 +99,7 @@ class ProgressionApiTests {
         JsonNode progression = reply.body();
         assertThat(progression.get("level").asInt()).isEqualTo(1);
         assertThat(progression.get("totalXp").asLong()).isZero();
+        assertThat(progression.get("heldXp").asLong()).isZero();
         assertThat(progression.get("xpIntoLevel").asLong()).isZero();
         assertThat(progression.get("xpForLevel").asLong()).isEqualTo(368);
         assertThat(progression.get("rank").get("id").asString()).isEqualTo("novice");
@@ -260,9 +261,16 @@ class ProgressionApiTests {
                 .extracting(entry -> entry.get("skill").asString() + " " + entry.get("xp").asLong())
                 .containsExactly("LEGS 400");
         assertThat(rowsOf(workoutId.toString())).containsExactly("HOLD LEGS 400");
+        // What is held over all workouts is said in one number, next to the levels it is not part of.
+        UUID second = Ids.newId();
+        ledger.payWorkout(assessed(second, END, true, 2));
+        assertThat(heldXp(player)).isEqualTo(600);
 
         ledger.releaseWorkout(playerId, workoutId);
         ledger.releaseWorkout(playerId, workoutId);
+        assertThat(heldXp(player)).isEqualTo(200);
+        ledger.rejectWorkout(playerId, second);
+        assertThat(heldXp(player)).isZero();
 
         assertThat(totalXp(player)).isEqualTo(400);
         JsonNode released = api.get(paidPath, player.accessToken()).body().get(0);
@@ -341,7 +349,9 @@ class ProgressionApiTests {
         // A held workout its player deletes is closed the same way: there is nothing to take back.
         UUID deleted = Ids.newId();
         ledger.payWorkout(assessed(deleted, END, true, 2));
+        assertThat(heldXp(player)).isEqualTo(200);
         ledger.reverseWorkout(playerId, deleted);
+        assertThat(heldXp(player)).isZero();
         ledger.releaseWorkout(playerId, deleted);
         assertThat(totalXp(player)).isZero();
     }
@@ -541,6 +551,10 @@ class ProgressionApiTests {
     private long totalXp(SignedIn user) {
 
         return api.get("/api/v1/progression", user.accessToken()).body().get("totalXp").asLong();
+    }
+
+    private long heldXp(SignedIn user) {
+        return api.get("/api/v1/progression", user.accessToken()).body().get("heldXp").asLong();
     }
 
     private static JsonNode skill(JsonNode progression, String name) {

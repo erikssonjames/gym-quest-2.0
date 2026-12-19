@@ -83,7 +83,9 @@ reviewer decides about what was written, once.
 - A level post stays when the XP behind it goes: a deleted workout takes back its XP, not the
   post that said "reached level 10". Its owner can take it off.
 - A player cannot switch the automatic posts off, only remove them one by one, or make the
-  account private. A switch per kind is one column and one check where a post is made.
+  account private. A switch per kind is one column and one check where a post is made. Since
+  step 12.1 there is one switch for all of them (`social_player.posts_milestones`), checked
+  where a post is made; what is reached while it is off is not posted afterwards.
 - A session can be shared while its XP is still held. It leaves the feed if a reviewer turns the
   XP down.
 - A sanction that is lifted before the feed has heard of it leaves the workout withheld. The two

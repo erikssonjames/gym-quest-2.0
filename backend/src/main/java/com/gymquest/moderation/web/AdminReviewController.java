@@ -2,9 +2,11 @@ package com.gymquest.moderation.web;
 
 import com.gymquest.identity.CurrentUser;
 import com.gymquest.moderation.review.Reviews;
+import com.gymquest.moderation.web.ModerationDtos.DecidedReviewPageResponse;
 import com.gymquest.moderation.web.ModerationDtos.DecisionRequest;
 import com.gymquest.moderation.web.ModerationDtos.ReviewResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,6 +44,21 @@ class AdminReviewController {
                     + "A thing joins the list a moment after it happened.")
     List<ReviewResponse> list() {
         return reviews.waiting().stream().map(ReviewResponse::of).toList();
+    }
+
+    @GetMapping("/decided")
+    @Operation(
+            operationId = "listDecidedReviews",
+            summary = "What reviewers decided, the latest first",
+            description = "30 at a time, each with who decided it and what they wrote down. A review whose "
+                    + "subject went away before anybody decided is not listed, and neither is one about an "
+                    + "account that was erased since. `review_not_found` for a `before` that is not a "
+                    + "decided review.")
+    DecidedReviewPageResponse decided(
+            @Parameter(description = "The `next` of the stretch before. Left out, the latest decisions.")
+                    @RequestParam(required = false)
+                    UUID before) {
+        return DecidedReviewPageResponse.of(reviews.decided(before));
     }
 
     @PutMapping("/{reviewId}/decision")

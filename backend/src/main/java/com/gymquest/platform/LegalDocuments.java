@@ -15,5 +15,5 @@ public final class LegalDocuments {
 
     public static final String TERMS_VERSION = "2026-12-01";
 
-    public static final String PRIVACY_VERSION = "2026-12-01";
+    public static final String PRIVACY_VERSION = "2026-12-02";
 }

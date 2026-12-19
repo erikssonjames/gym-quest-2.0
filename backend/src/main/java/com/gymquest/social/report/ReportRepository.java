@@ -1,5 +1,6 @@
 package com.gymquest.social.report;
 
+import com.gymquest.social.ReportSubject;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

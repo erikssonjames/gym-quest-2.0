@@ -1,6 +1,7 @@
 package com.gymquest.social.report;
 
 import com.gymquest.platform.AssignedIdEntity;
+import com.gymquest.social.ReportSubject;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -57,12 +58,18 @@ public class Report extends AssignedIdEntity {
         this.createdAt = now;
     }
 
-    /** Takes the report out of the open ones, whichever way it went. */
-    public void close(ReportStatus status, Instant now) {
-        if (this.status == ReportStatus.OPEN) {
-            this.status = status;
-            this.decidedAt = now;
+    /**
+     * Takes the report out of the open ones, whichever way it went.
+     *
+     * @return false when it was not open any more, and nothing changed
+     */
+    public boolean close(ReportStatus status, Instant now) {
+        if (this.status != ReportStatus.OPEN) {
+            return false;
         }
+        this.status = status;
+        this.decidedAt = now;
+        return true;
     }
 
     public UUID getReporterId() {

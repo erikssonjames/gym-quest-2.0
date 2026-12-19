@@ -191,9 +191,11 @@ to answer; none of these takes more than minutes.
 
 **A report of a post, a comment or a player** is promised an answer within 24 hours
 ([decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md)).
-The Operations screen shows a line of its own while one waits, and the metric
-`gymquest_reports_oldest_open_timestamp_seconds` is there for an alert. That rule is not in
-`k3s-config` yet: `GymQuestReviewsWaiting` only fires after three days.
+The Operations screen shows a line of its own while one waits, and `GymQuestReportWaiting`
+fires when one has waited twelve hours (on `gymquest_reports_oldest_open_timestamp_seconds`),
+which leaves the other twelve to answer it. Whoever reported it is told the answer by the app,
+so deciding the review is all there is to do. `GymQuestReviewsWaiting` is the slower alert for
+everything else in the queue, after three days.
 
 **A word that should not be postable** goes into
 `backend/src/main/resources/wording/refused.txt` and takes effect with the next deploy. It does

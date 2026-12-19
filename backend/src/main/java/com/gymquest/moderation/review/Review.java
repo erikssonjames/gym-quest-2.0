@@ -132,4 +132,18 @@ public class Review extends AssignedIdEntity {
     public Instant getOpenedAt() {
         return openedAt;
     }
+
+    /** Who decided it. Null while it is open, and for one that was withdrawn. */
+    public UUID getDecidedBy() {
+        return decidedBy;
+    }
+
+    public Instant getDecidedAt() {
+        return decidedAt;
+    }
+
+    /** What the reviewer wrote down with the decision, or null. */
+    public String getDecisionNote() {
+        return decisionNote;
+    }
 }

@@ -7,7 +7,7 @@ import com.gymquest.social.feed.PostKind;
 import com.gymquest.social.graph.Graph;
 import com.gymquest.social.graph.Players;
 import com.gymquest.social.report.ReportReason;
-import com.gymquest.social.report.ReportSubject;
+import com.gymquest.social.ReportSubject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotBlank;
@@ -109,11 +109,19 @@ final class SocialDtos {
                                     + "follow of it is a request.",
                             requiredMode = RequiredMode.REQUIRED)
                     boolean privateAccount,
+            @Schema(
+                            description = "Whether the player's milestones post themselves to the feed: a rank, a "
+                                    + "round level, a badge's tier, a quest done once, personal records, a place "
+                                    + "on a leaderboard. A session is shared by hand either way.",
+                            requiredMode = RequiredMode.REQUIRED)
+                    boolean postsMilestones,
             @Schema(description = "How many requests to follow wait for an answer.", requiredMode = RequiredMode.REQUIRED)
                     long followRequests) {}
 
     @Schema(name = "SocialSettingsRequest")
-    record SettingsRequest(@NotNull Boolean privateAccount) {}
+    record SettingsRequest(
+            @NotNull Boolean privateAccount,
+            @Schema(description = "Left out, it stays as it is.") Boolean postsMilestones) {}
 
     @Schema(name = "ReactionCount")
     record ReactionCountResponse(@NotNull ReactionKind kind, @Schema(requiredMode = RequiredMode.REQUIRED) long count) {}
@@ -211,6 +219,20 @@ final class SocialDtos {
                     written.comment().getBody(),
                     written.comment().getCreatedAt(),
                     written.removable());
+        }
+    }
+
+    @Schema(name = "CommentPage", description = "One stretch of the comments under a post, the oldest of it first.")
+    record CommentPageResponse(
+            @NotNull List<CommentResponse> comments,
+            @Schema(
+                            description = "What to pass as `before` for the stretch before this one. Missing when "
+                                    + "this one begins with the post's first comment.")
+                    UUID earlier) {
+
+        static CommentPageResponse of(Feed.CommentPage page) {
+            return new CommentPageResponse(
+                    page.comments().stream().map(CommentResponse::of).toList(), page.earlier());
         }
     }
 

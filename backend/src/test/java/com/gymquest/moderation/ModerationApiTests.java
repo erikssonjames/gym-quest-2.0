@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymquest.ApiIntegrationTest;
 import com.gymquest.identity.account.AccountPurger;
+import com.gymquest.moderation.review.Reviews;
 import com.gymquest.platform.Ids;
 import com.gymquest.support.RecordingMailer;
 import com.gymquest.support.TestApi;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,9 @@ class ModerationApiTests {
 
     @Autowired
     AccountPurger purger;
+
+    @Autowired
+    Reviews reviews;
 
     TestApi api;
     String email;
@@ -276,6 +281,81 @@ class ModerationApiTests {
         Reply late = api.put("/api/v1/sanctions/" + next + "/appeal", Map.of("text", "Why?"), player.accessToken());
         assertThat(late.status()).isEqualTo(409);
         assertThat(late.code()).isEqualTo("sanction_lifted");
+    }
+
+    @Test
+    void whatWasDecidedCanBeLookedBackAtAStretchAtATime() {
+        String playerName = "lifter_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        api.patch("/api/v1/me", Map.of("username", playerName), player.accessToken());
+        // The reviewer is shared between tests, and may have a name already.
+        JsonNode me = api.get("/api/v1/me", reviewer.accessToken()).body();
+        String reviewerName = me.has("username") ? me.get("username").asString() : null;
+        if (reviewerName == null) {
+            reviewerName = "judge_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            assertThat(api.patch("/api/v1/me", Map.of("username", reviewerName), reviewer.accessToken()).status())
+                    .isEqualTo(200);
+        }
+
+        // 32 reviews, decided one after the other, the odd ones turned down. They are reports of
+        // nothing, so that no module has anything to do about the decision.
+        UUID user = UUID.fromString(player.userId());
+        List<String> decided = new ArrayList<>();
+        for (int i = 0; i < 32; i++) {
+            UUID subject = Ids.newId();
+            reviews.open(new ReviewRequested(
+                    ReviewKind.REPORT, subject, user, Instant.now(), "Report number " + i + ".", List.of("A note."), null));
+            String reviewId = review(subject.toString()).get("id").asString();
+            Map<String, Object> decision = new HashMap<>();
+            decision.put("approved", i % 2 == 0);
+            if (i == 31) {
+                decision.put("note", "  Nobody lifts that.  ");
+            }
+            assertThat(api.put("/api/v1/admin/reviews/" + reviewId + "/decision", decision, reviewer.accessToken())
+                            .status())
+                    .isEqualTo(204);
+            decided.addFirst(reviewId);
+        }
+        // One that is withdrawn undecided is nobody's decision.
+        UUID withdrawn = Ids.newId();
+        reviews.open(new ReviewRequested(ReviewKind.REPORT, withdrawn, user, Instant.now(), "Gone.", List.of(), null));
+        String withdrawnId = review(withdrawn.toString()).get("id").asString();
+        reviews.withdraw(ReviewKind.REPORT, withdrawn, user);
+
+        // The latest decision first, thirty at a time.
+        Reply first = api.get("/api/v1/admin/reviews/decided", reviewer.accessToken());
+        assertThat(first.status()).isEqualTo(200);
+        assertThat(first.body().get("reviews")).hasSize(30);
+        JsonNode latest = first.body().get("reviews").get(0);
+        assertThat(latest.get("id").asString()).isEqualTo(decided.getFirst());
+        assertThat(latest.get("kind").asString()).isEqualTo("REPORT");
+        assertThat(latest.get("summary").asString()).isEqualTo("Report number 31.");
+        assertThat(latest.get("notes")).extracting(JsonNode::asString).containsExactly("A note.");
+        assertThat(latest.get("approved").asBoolean()).isFalse();
+        assertThat(latest.get("note").asString()).isEqualTo("Nobody lifts that.");
+        assertThat(latest.get("username").asString()).isEqualTo(playerName);
+        assertThat(latest.get("decidedBy").asString()).isEqualTo(reviewerName);
+        assertThat(latest.has("decidedAt")).isTrue();
+        assertThat(first.body().get("reviews").get(1).get("approved").asBoolean()).isTrue();
+        assertThat(first.body().get("reviews").get(1).has("note")).isFalse();
+
+        // Other tests decide reviews too, so the rest is followed until all of these were seen.
+        List<String> seen = new ArrayList<>();
+        Reply stretch = first;
+        while (true) {
+            stretch.body().get("reviews").forEach(review -> seen.add(review.get("id").asString()));
+            if (!stretch.body().has("next")) {
+                break;
+            }
+            stretch = api.get("/api/v1/admin/reviews/decided?before=" + stretch.text("next"), reviewer.accessToken());
+            assertThat(stretch.status()).isEqualTo(200);
+        }
+        assertThat(seen).doesNotHaveDuplicates().doesNotContain(withdrawnId);
+        assertThat(seen.stream().filter(decided::contains).toList()).containsExactlyElementsOf(decided);
+
+        assertThat(api.get("/api/v1/admin/reviews/decided?before=" + withdrawnId, reviewer.accessToken()).code())
+                .isEqualTo("review_not_found");
+        assertThat(api.get("/api/v1/admin/reviews/decided", player.accessToken()).status())
+                .isEqualTo(403);
     }
 
     @Test

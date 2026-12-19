@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
 import { unwrap } from '@/api/errors';
@@ -14,6 +14,7 @@ import { refreshProgressionSoon } from '@/progression/api';
  */
 
 export type Review = components['schemas']['Review'];
+export type DecidedReview = components['schemas']['DecidedReview'];
 export type Sanction = components['schemas']['Sanction'];
 export type SanctionKind = Sanction['kind'];
 export type Appeal = components['schemas']['Appeal'];
@@ -65,6 +66,21 @@ export function useReviews() {
   });
 }
 
+/** For admins: what reviewers decided, the latest decision first, a stretch at a time. */
+export function useDecidedReviews() {
+  return useInfiniteQuery({
+    queryKey: [...REVIEWS, 'decided'],
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET('/api/v1/admin/reviews/decided', {
+          params: { query: pageParam ? { before: pageParam } : {} },
+        })
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next,
+  });
+}
+
 /** For admins: decides a review. Either way it leaves the queue. */
 export function useDecideReview() {
   return useMutation({
@@ -79,6 +95,8 @@ export function useDecideReview() {
       queryClient.setQueryData<Review[]>(REVIEWS, (reviews = []) =>
         reviews.filter((review) => review.id !== decision.reviewId)
       );
+      // It is the latest decision now.
+      queryClient.invalidateQueries({ queryKey: [...REVIEWS, 'decided'] });
       // A granted appeal lifts a sanction, which shows on its player's page.
       queryClient.invalidateQueries({ queryKey: [...MODERATION, 'players'] });
       // The reviewer may be deciding about their own account, while trying things out.

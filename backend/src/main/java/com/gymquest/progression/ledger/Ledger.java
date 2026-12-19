@@ -52,13 +52,19 @@ public class Ledger {
     /** The rows that say what a source earned, as opposed to what became of it later. */
     private static final Set<XpEventKind> EARNING = Set.of(XpEventKind.AWARD, XpEventKind.HOLD);
 
+    /** The rows that end a hold: it was paid, or its source was closed. */
+    private static final Set<XpEventKind> SETTLING = Set.of(XpEventKind.RELEASE, XpEventKind.REVERSAL);
+
     /**
      * A player's overall standing, their rank, and their standing in every skill.
      *
+     * @param heldXp what is held for a reviewer over all the player's workouts. It is part of no
+     *     total and no level until it is released.
      * @param ranks every rank of the rules in force, from the lowest up
      */
     public record Progress(
             long totalXp,
+            long heldXp,
             LevelCurve.Standing overall,
             Rules.Rank rank,
             Rules.Rank nextRank,
@@ -423,6 +429,8 @@ public class Ledger {
         LevelCurve.Standing overall = current.overallCurve().standing(totalXp);
         return new Progress(
                 totalXp,
+                // Counted from the ledger every time it is asked for, like everything that is held.
+                events.heldFor(userId, XpEventKind.HOLD, SETTLING),
                 overall,
                 current.rules().rankAt(overall.level()),
                 current.rules().rankAfter(overall.level()),

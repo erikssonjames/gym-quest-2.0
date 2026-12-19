@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import {
+  formatCount,
   formatDuration,
   formatLongDate,
   formatNumber,
@@ -20,7 +21,7 @@ import { useWorkoutRecords } from '@/records/api';
 import { shareWorkout, useWorkoutShare } from '@/social/api';
 import { brokenRecordView } from '@/records/labels';
 import { useDeleteWorkout, useExerciseLookup, useWorkout } from '@/training/api';
-import { deleteFinished, retryFinished, useTraining } from '@/training/store';
+import { deleteFinished, markCelebrated, retryFinished, useTraining } from '@/training/store';
 import { describeSet, groupByExercise, volumeKg, type LocalWorkout } from '@/training/workout';
 import {
   AlertDialog,
@@ -49,8 +50,10 @@ import { Text } from '@/ui/text';
  * One finished workout: its totals, what it paid, the personal records it set, anything there is
  * to know about how it was counted, then every set under its exercise, and at the foot the way to
  * share it to the feed. Shown from the phone's own copy until the backend has
- * it, and from the backend's after that. A workout that was finished on this screen's watch gets its
- * earned moment when the backend pays it; one whose XP is held gets none.
+ * it, and from the backend's after that. A workout that was finished on this phone gets its earned
+ * moment once: when the backend pays it while this screen is open, or, for one that was paid
+ * meanwhile (finished without a connection, say), the first time the screen is opened after that.
+ * The moment names the personal records the workout set. One whose XP is held gets none.
  */
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -63,10 +66,26 @@ export default function SessionScreen() {
   const check = useWorkoutCheck(id, settled);
   const records = useWorkoutRecords(id, settled);
   const heldXp = paid?.heldXp;
-  // Only a workout that came here straight from being finished is celebrated, not one from the
+  // Only a workout whose moment this phone still owes is celebrated, not any one from the
   // history. Nor one that earned nothing, or whose XP is held.
-  const [fresh] = useState(waiting !== undefined);
-  const earning = useEarnedMoment(fresh && paid !== undefined && heldXp === undefined && paid.xp > 0);
+  const owed = training.uncelebrated.includes(id);
+  const [fresh, setFresh] = useState(owed);
+  if (owed && !fresh) {
+    // The phone's own state was read after this screen opened.
+    setFresh(true);
+  }
+  const earning = useEarnedMoment(
+    fresh && paid !== undefined && heldXp === undefined && paid.xp > 0,
+    true
+  );
+  // Paid, held or worth nothing: the backend has said what the workout earned, and that is told
+  // once. `fresh` carries the moment through to its end.
+  const told = owed && paid !== undefined;
+  useEffect(() => {
+    if (told) {
+      markCelebrated(id);
+    }
+  }, [told, id]);
   const counting = describeCounting(check.data, paid?.dailyLimitXp);
 
   const workout = waiting ?? stored.data;
@@ -113,6 +132,9 @@ export default function SessionScreen() {
         ) : earning ? (
           <RewardEarned label="Workout complete" xp={paid.xp}>
             <Text variant="muted">{describeSkillXp(paid)}</Text>
+            {records.data && records.data.length > 0 && (
+              <Text variant="strong">{formatCount(records.data.length, 'new personal record')}</Text>
+            )}
           </RewardEarned>
         ) : (
           <Card size="flush">

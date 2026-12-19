@@ -271,6 +271,7 @@ class QuestsApiTests {
         assertThat(locked.get("tiers").asInt()).isEqualTo(7);
         assertThat(locked.get("target").asLong()).isEqualTo(5);
         assertThat(locked.get("xp").asLong()).isEqualTo(100);
+        assertThat(locked.has("tierXp")).isFalse();
         assertThat(locked.get("metric").asString()).isEqualTo("WORKOUTS");
 
         // Five workouts, as integrity would report them.
@@ -285,6 +286,9 @@ class QuestsApiTests {
         assertThat(reached.get("tier").asInt()).isEqualTo(1);
         assertThat(reached.get("progress").asLong()).isEqualTo(5);
         assertThat(reached.get("target").asLong()).isEqualTo(25);
+        // The badge says what the tier it holds paid, and what the next one will.
+        assertThat(reached.get("tierXp").asLong()).isEqualTo(100);
+        assertThat(reached.get("xp").asLong()).isEqualTo(250);
         assertThat(badge("set-collector").get("progress").asLong()).isEqualTo(10);
         assertThat(badge("push-specialist").get("progress").asLong()).isEqualTo(10);
         assertThat(badge("pull-specialist").get("progress").asLong()).isZero();

@@ -11,7 +11,7 @@ import com.gymquest.social.ReactionKind;
 import com.gymquest.social.config.SocialProperties;
 import com.gymquest.social.graph.Graph;
 import com.gymquest.social.graph.Players;
-import com.gymquest.social.report.ReportSubject;
+import com.gymquest.social.ReportSubject;
 import com.gymquest.social.report.Reports;
 import java.time.Clock;
 import java.time.Duration;
@@ -73,6 +73,14 @@ public class Feed {
      * @param removable whether the reader can remove it: they wrote it, or it is under their post
      */
     public record Written(Comment comment, Players.Card author, boolean removable) {}
+
+    /**
+     * One stretch of the comments under a post, the oldest of the stretch first.
+     *
+     * @param earlier what to ask for the stretch before it with, or null when it begins with the
+     *     post's first comment
+     */
+    public record CommentPage(List<Written> comments, UUID earlier) {}
 
     private final PostRepository posts;
     private final ReactionRepository reactions;
@@ -179,20 +187,43 @@ public class Feed {
         return shown(readerId, List.of(post)).getFirst();
     }
 
-    /** The comments under a post, the oldest first, without those of players the reader is cut off from. */
+    /**
+     * A stretch of the comments under a post: the latest ones, or the ones before the comment
+     * {@code before}. Within the stretch the oldest comes first, as a conversation is read.
+     * Comments of players the reader is cut off from are left out, so a stretch can be shorter
+     * than a full one and still have more before it.
+     */
     @Transactional(readOnly = true)
-    public List<Written> comments(UUID readerId, UUID postId) {
+    public CommentPage comments(UUID readerId, UUID postId, UUID before) {
         boolean ownPost = readable(readerId, postId).getUserId().equals(readerId);
-        List<Comment> latest = new ArrayList<>(comments.findByPostIdAndRemovedAtIsNullOrderByCreatedAtDescIdDesc(
-                postId, Limit.of(properties.commentsListed())));
+        int size = properties.commentsPageSize();
+        // One more than a stretch, to know whether there is another.
+        Limit limit = Limit.of(size + 1);
+        List<Comment> found;
+        if (before == null) {
+            found = comments.findByPostIdAndRemovedAtIsNullOrderByCreatedAtDescIdDesc(postId, limit);
+        } else {
+            // Also when that comment was removed since: it still says where the reader was.
+            Comment from = comments.findById(before)
+                    .filter(comment -> comment.getPostId().equals(postId))
+                    .orElseThrow(Feed::noSuchComment);
+            found = comments.findEarlier(postId, from.getCreatedAt(), from.getId(), limit);
+        }
+        boolean more = found.size() > size;
+        List<Comment> stretch = new ArrayList<>(more ? found.subList(0, size) : found);
+        UUID earlier = more ? stretch.getLast().getId() : null;
         Set<UUID> hidden = new HashSet<>(graph.cutOffFrom(readerId));
-        hidden.addAll(users.bannedAmong(latest.stream().map(Comment::getUserId).collect(Collectors.toSet())));
-        latest.removeIf(comment -> hidden.contains(comment.getUserId()));
-        Map<UUID, Players.Card> authors = cardsOf(readerId, latest.stream().map(Comment::getUserId).toList());
-        return latest.reversed().stream()
-                .map(comment -> new Written(
-                        comment, authors.get(comment.getUserId()), ownPost || comment.getUserId().equals(readerId)))
-                .toList();
+        hidden.addAll(users.bannedAmong(stretch.stream().map(Comment::getUserId).collect(Collectors.toSet())));
+        stretch.removeIf(comment -> hidden.contains(comment.getUserId()));
+        Map<UUID, Players.Card> authors = cardsOf(readerId, stretch.stream().map(Comment::getUserId).toList());
+        return new CommentPage(
+                stretch.reversed().stream()
+                        .map(comment -> new Written(
+                                comment,
+                                authors.get(comment.getUserId()),
+                                ownPost || comment.getUserId().equals(readerId)))
+                        .toList(),
+                earlier);
     }
 
     /**

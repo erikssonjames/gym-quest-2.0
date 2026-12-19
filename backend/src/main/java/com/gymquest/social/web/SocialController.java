@@ -45,17 +45,25 @@ class SocialController {
     @GetMapping("/settings")
     @Operation(operationId = "getSocialSettings", summary = "Who may see the player, and how many ask to")
     SettingsResponse settings(@AuthenticationPrincipal CurrentUser caller) {
-        return new SettingsResponse(graph.isPrivate(caller.userId()), graph.requestCount(caller.userId()));
+        return new SettingsResponse(
+                graph.isPrivate(caller.userId()),
+                graph.postsMilestones(caller.userId()),
+                graph.requestCount(caller.userId()));
     }
 
     @PutMapping("/settings")
     @Operation(
             operationId = "updateSocialSettings",
-            summary = "Make the account private or public",
+            summary = "Make the account private or public, and switch the automatic posts",
             description = "Whoever follows the account keeps following. An account that becomes public lets "
-                    + "in everybody who was waiting.")
+                    + "in everybody who was waiting. With the automatic posts off, nothing is posted for the "
+                    + "player from then on; what is on the feed stays, and what is reached meanwhile is not "
+                    + "posted later.")
     SettingsResponse update(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody SettingsRequest request) {
         graph.setPrivate(caller.userId(), request.privateAccount());
+        if (request.postsMilestones() != null) {
+            graph.setPostsMilestones(caller.userId(), request.postsMilestones());
+        }
         return settings(caller);
     }
 
@@ -96,7 +104,8 @@ class SocialController {
             summary = "Report a post, a comment or a player",
             description = "The phone names the report (UUIDv7), so sending it again changes nothing, and "
                     + "neither does reporting the same thing twice. It waits for a reviewer; upheld, a post "
-                    + "or a comment is removed. The reporter is not told how it went. `post_not_found`, "
+                    + "or a comment is removed. The reporter is told how it went, in their "
+                    + "notifications. `post_not_found`, "
                     + "`comment_not_found` or `player_not_found` for something the reporter cannot see, "
                     + "`cannot_report_self`, and `too_many_reports` after 20 in a day.")
     void report(

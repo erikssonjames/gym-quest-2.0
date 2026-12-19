@@ -9,10 +9,12 @@ import com.gymquest.notifications.push.PushDevices;
 import com.gymquest.platform.LogKeys;
 import com.gymquest.quests.RewardEarned;
 import com.gymquest.quests.RewardKind;
+import com.gymquest.social.ContentRemoved;
 import com.gymquest.social.FollowRequested;
 import com.gymquest.social.FollowStarted;
 import com.gymquest.social.PostCommented;
 import com.gymquest.social.PostReacted;
+import com.gymquest.social.ReportAnswered;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -25,7 +27,7 @@ import org.springframework.stereotype.Component;
 /**
  * What players are told about, and in which words. Every notification follows an event of the
  * module the thing happened in: somebody followed, reacted or commented, a badge tier was reached,
- * a reviewer decided or sanctioned.
+ * a reviewer decided or sanctioned, a report was answered.
  *
  * <p>Each of these can be heard twice and tells the player once: a notification names what it is
  * about, and the inbox keeps one per name.
@@ -158,7 +160,8 @@ class NotificationEvents {
                 target = Target.STANDING;
             }
             default -> {
-                // A report is not the business of the player it is about, unless a sanction follows.
+                // A report is answered to whoever made it, and whoever loses a post or a comment
+                // over it is told of that. Social says both.
                 return;
             }
         }
@@ -172,6 +175,51 @@ class NotificationEvents {
                 target,
                 leadsTo,
                 "review:%s:%s".formatted(event.kind(), event.subjectId())));
+    }
+
+    /** Whoever reported something hears what the reviewer made of it. */
+    @ApplicationModuleListener
+    void on(ReportAnswered event) {
+        String thing = switch (event.subject()) {
+            case POST -> "a post";
+            case COMMENT -> "a comment";
+            case PLAYER -> "a player";
+        };
+        String text;
+        if (!event.upheld()) {
+            text = "A reviewer looked at your report of %s and left things as they are.".formatted(thing);
+        } else {
+            text = switch (event.subject()) {
+                case POST -> "A reviewer agreed with your report of a post. It is off the feed.";
+                case COMMENT -> "A reviewer agreed with your report of a comment. It was removed.";
+                case PLAYER -> "A reviewer agreed with your report of a player.";
+            };
+        }
+        as(event.reporterId(), () -> inbox.tell(
+                event.reporterId(),
+                NotificationKind.REVIEW,
+                null,
+                text,
+                Target.NONE,
+                null,
+                "report:" + event.reportId()));
+    }
+
+    /** Whoever a reviewer took a post or a comment from hears of it, with what it said. */
+    @ApplicationModuleListener
+    void on(ContentRemoved event) {
+        boolean comment = event.postId() != null;
+        String text = comment
+                ? "A reviewer removed your comment \"%s\" after it was reported.".formatted(quoted(event.text()))
+                : "A reviewer took your post \"%s\" off the feed after it was reported.".formatted(quoted(event.text()));
+        as(event.userId(), () -> inbox.tell(
+                event.userId(),
+                NotificationKind.REVIEW,
+                null,
+                text,
+                comment ? Target.POST : Target.NONE,
+                event.postId(),
+                "removed:" + event.subjectId()));
     }
 
     @ApplicationModuleListener

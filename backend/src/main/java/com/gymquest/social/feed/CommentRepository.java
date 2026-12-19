@@ -21,6 +21,15 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
     /** The comments under a post that are still there, the latest first. */
     List<Comment> findByPostIdAndRemovedAtIsNullOrderByCreatedAtDescIdDesc(UUID postId, Limit limit);
 
+    /** The same, from the comment before the one written at {@code at} under the id {@code id}. */
+    @Query("""
+            select c from Comment c
+            where c.postId = :postId and c.removedAt is null
+              and (c.createdAt < :at or (c.createdAt = :at and c.id < :id))
+            order by c.createdAt desc, c.id desc
+            """)
+    List<Comment> findEarlier(UUID postId, Instant at, UUID id, Limit limit);
+
     @Query("""
             select c.postId as postId, count(c) as count
             from Comment c where c.postId in :postIds and c.removedAt is null

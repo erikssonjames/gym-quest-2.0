@@ -27,7 +27,8 @@ final class NotificationDtos {
             @Schema(
                             description = "FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. "
                                     + "REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. "
-                                    + "REVIEW: a reviewer decided about held XP, a video or an appeal. SANCTION: a "
+                                    + "REVIEW: a reviewer decided about held XP, a video, an appeal, something the player "
+                                    + "reported, or a post or a comment of theirs. SANCTION: a "
                                     + "sanction was imposed or lifted.")
                     @NotNull
                     NotificationKind kind,
@@ -35,7 +36,7 @@ final class NotificationDtos {
             @Schema(description = "The player who did it. Missing when nobody did.") UUID actorId,
             @Schema(
                             description = "Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; "
-                                    + "the others are a screen of their own.")
+                                    + "NONE leads nowhere; the others are a screen of their own.")
                     @NotNull
                     Target target,
             UUID targetId,
