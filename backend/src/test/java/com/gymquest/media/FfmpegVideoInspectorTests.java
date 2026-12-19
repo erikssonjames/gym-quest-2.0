@@ -79,6 +79,7 @@ class FfmpegVideoInspectorTests {
                 null,
                 List.of(),
                 DataSize.ofMegabytes(1),
+                DataSize.ofMegabytes(1),
                 Duration.ofMinutes(3),
                 DataSize.ofMegabytes(5),
                 1,

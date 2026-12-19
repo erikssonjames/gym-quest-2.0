@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gymquest.ApiIntegrationTest;
 import com.gymquest.identity.account.AccountPurger;
+import com.gymquest.media.config.MediaProperties;
 import com.gymquest.media.video.VideoChecks;
 import com.gymquest.media.video.Videos;
 import com.gymquest.moderation.ReviewKind;
@@ -71,6 +72,9 @@ class MediaApiTests {
 
     @Autowired
     VideoChecks checks;
+
+    @Autowired
+    MediaProperties properties;
 
     @Autowired
     ApplicationEventPublisher publisher;
@@ -217,6 +221,40 @@ class MediaApiTests {
         assertThat(fifth.code()).isEqualTo("too_many_videos");
         // Continuing one of today's is not another video.
         assertThat(api.put(path, start, player.accessToken()).status()).isEqualTo(200);
+    }
+
+    @Test
+    void aVideoThereIsNoRoomForIsRefused() {
+        Map<String, Object> start = Map.of("source", "LIBRARY", "contentType", "video/mp4", "sizeBytes", 1000);
+        String running = "/api/v1/media/videos/" + Ids.newId();
+        String next = "/api/v1/media/videos/" + Ids.newId();
+        assertThat(api.put(running, start, player.accessToken()).status()).isEqualTo(200);
+
+        // Somebody else's videos take up all but 1500 bytes, the running upload included.
+        SignedIn other = api.register(newEmail());
+        String large = Ids.newId().toString();
+        assertThat(api.put("/api/v1/media/videos/" + large, start, other.accessToken()).status()).isEqualTo(200);
+        jdbc.update(
+                "update video set size_bytes = ? - 1500 - (select sum(size_bytes) from video where id <> ?::uuid) where id = ?::uuid",
+                properties.maxStored().toBytes(),
+                large,
+                large);
+        try {
+            assertThat(api.put(next, start, player.accessToken()).status()).isEqualTo(200);
+
+            Reply full = api.put("/api/v1/media/videos/" + Ids.newId(), start, player.accessToken());
+            assertThat(full.status()).isEqualTo(409);
+            assertThat(full.code()).isEqualTo("video_storage_full");
+            // What has started already has its room.
+            assertThat(api.put(running, start, player.accessToken()).status()).isEqualTo(200);
+
+            // A video that goes makes room for another.
+            assertThat(api.delete(next, player.accessToken()).status()).isEqualTo(204);
+            assertThat(api.put("/api/v1/media/videos/" + Ids.newId(), start, player.accessToken()).status())
+                    .isEqualTo(200);
+        } finally {
+            jdbc.update("update video set size_bytes = 1000 where id = ?::uuid", large);
+        }
     }
 
     @Test

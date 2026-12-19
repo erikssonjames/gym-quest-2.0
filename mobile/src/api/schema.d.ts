@@ -920,7 +920,7 @@ export interface paths {
         get: operations["getVideo"];
         /**
          * Start uploading a video, or pick the upload up again
-         * @description The app chooses the id (UUIDv7). The answer lists the parts that are still missing, so after a lost connection the same request says where to go on. `unsupported_video` and `video_too_large` refuse the file, `too_many_videos` the day's count, and `video_mismatch` an id that was started with another file.
+         * @description The app chooses the id (UUIDv7). The answer lists the parts that are still missing, so after a lost connection the same request says where to go on. `unsupported_video` and `video_too_large` refuse the file, `too_many_videos` the day's count, `video_storage_full` any new video while there is no room, and `video_mismatch` an id that was started with another file.
          */
         put: operations["startVideoUpload"];
         post?: never;

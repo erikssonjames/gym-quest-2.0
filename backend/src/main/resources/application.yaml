@@ -146,6 +146,10 @@ gymquest:
     # What a phone may upload as a video. The check looks into the file itself afterwards.
     video-content-types: video/mp4,video/quicktime,video/webm
     max-video-size: 400MB
+    # What the videos of all players together may take up. An upload that would pass it is refused.
+    # R2 has no limit of its own and is free up to 10 GB, which the backups share
+    # (docs/decisions/0042).
+    max-stored: ${MEDIA_MAX_STORED:8GB}
     max-video-duration: 3m
     # A video is uploaded in parts of this size, so a lost connection costs one part. R2 wants at
     # least 5 MiB, and every part but the last the same size.
