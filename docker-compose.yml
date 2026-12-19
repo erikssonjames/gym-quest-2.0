@@ -41,6 +41,35 @@ services:
     volumes:
       - s3mock-data:/data
 
+  # The backend of the user test, on http://localhost:8090, with the prepared players' own database
+  # and bucket. Only started by its profile, after `./gradlew preparePlayers` (docs/user-test.md):
+  #   docker compose --profile user-test up -d --build
+  # It is the image production runs, because that one has the ffmpeg that checks uploaded videos.
+  user-test-backend:
+    profiles: [user-test]
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      APP_ENV: user-test
+      DATABASE_URL: jdbc:postgresql://postgres:5432/gymquest_user_test
+      SPRING_MAIL_HOST: mailpit
+      ADMIN_EMAILS: boss@quest.test
+      # A version above the app's shows the screen that asks for an update.
+      MIN_APP_VERSION: ${USER_TEST_MIN_APP_VERSION:-0.1.0}
+      MEDIA_S3_ENDPOINT: http://s3mock:9090
+      # Where the browser reaches the videos. For a phone: this computer's address on the network.
+      MEDIA_S3_PUBLIC_ENDPOINT: http://${USER_TEST_HOST:-localhost}:9090
+      MEDIA_S3_BUCKET: gymquest-user-test
+    ports:
+      - "8090:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      s3mock:
+        condition: service_started
+
 volumes:
   postgres-data:
   s3mock-data:

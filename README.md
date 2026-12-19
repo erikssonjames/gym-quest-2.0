@@ -8,13 +8,15 @@ feel rewarding, the way progress in a game does.
 
 ## Status
 
-Eleven of the twelve sections of the roadmap are built: accounts, the exercise catalog, workout
+Twelve of the thirteen sections of the roadmap are built: accounts, the exercise catalog, workout
 logging that works offline, XP in four skills with levels and ranks, the checks that keep it
 honest and the reviewers behind them, quests and badges, personal records and leaderboards with
-a video as proof, following, a feed and notifications, the game's own art, and what it takes to
-run it: health checks on its own data, alerts, backups and crash reports. What is left before a
-release is section 12: the privacy policy, the store listings and a beta. Nothing has run on a
-real phone yet. [docs/roadmap.md](docs/roadmap.md) says where each section stands and
+a video as proof, following, a feed and notifications, the game's own art, what it takes to run
+it (health checks on its own data, alerts, backups and crash reports), and what a launch asks for:
+the privacy policy, the export of a player's data and the texts for the stores. What is left
+before a release is section 13, a walk through every flow by hand
+([docs/user-test.md](docs/user-test.md)), and the beta, which needs the store accounts
+([docs/beta.md](docs/beta.md)). Nothing has run on a real phone yet. [docs/roadmap.md](docs/roadmap.md) says where each section stands and
 [docs/architecture.md](docs/architecture.md) describes how it fits together.
 
 ## Run it locally
@@ -37,6 +39,16 @@ anywhere: read them in Mailpit at <http://localhost:8025>.
 
 Once signed in, the home screen shows the app's version and the backend's. Every request it makes is logged by the
 backend as one JSON line tagged with the request id, the app launch id, the app version and the platform.
+
+### With players in it
+
+```
+docker compose up -d
+cd backend && ./gradlew preparePlayers                        # 34 players with a past, in a database of their own
+cd .. && docker compose --profile user-test up -d --build     # a backend for them on http://localhost:8090
+```
+
+[docs/user-test.md](docs/user-test.md) says who they are and what to do with them.
 
 ## Deployment
 
