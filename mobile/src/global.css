@@ -20,9 +20,9 @@
       --color-card-foreground: #101418; /* text */
       --color-popover: #ffffff; /* surface, for dialogs and menus */
       --color-popover-foreground: #101418; /* text */
-      --color-primary: #d0450b; /* primary: the one main action, the active tab */
+      --color-primary: #0b7285; /* primary: the one main action, the active tab */
       --color-primary-foreground: #ffffff; /* primaryText */
-      --color-primary-soft: #fff1e8; /* primarySoft: tint behind a primary icon */
+      --color-primary-soft: #e3f6f9; /* primarySoft: tint behind a primary icon */
       --color-secondary: #eceef2; /* surfaceAlt: secondary button, tracks, neutral tiles */
       --color-secondary-foreground: #101418; /* text */
       --color-muted: #eceef2; /* surfaceAlt */
@@ -38,6 +38,12 @@
       --color-xp-foreground: #ffffff; /* xpText */
       --color-xp-soft: #f4f0ff; /* xpSoft: reward tint */
       --color-xp-bright: #8659f0; /* xpBright: sparkles only */
+      --color-streak: #c2410c; /* streak: the weekly streak, a reaction of fire */
+      --color-streak-soft: #fff1e8; /* streakSoft */
+      --color-record: #8a5a00; /* record: personal records and leaderboards */
+      --color-record-soft: #fdf3d7; /* recordSoft */
+      --color-unread: #d6293e; /* unread: the mark on what the player has not seen */
+      --color-unread-foreground: #ffffff; /* unreadText */
       --color-success: #27803a; /* success: a claimed quest */
       --color-success-soft: #e7f4ea; /* successSoft */
       --color-shine: #ffffff; /* the sweep across a bar when a reward is paid */
@@ -50,9 +56,9 @@
       --color-card-foreground: #f1f3f5;
       --color-popover: #161b21;
       --color-popover-foreground: #f1f3f5;
-      --color-primary: #ff7a2f;
+      --color-primary: #3bc9db;
       --color-primary-foreground: #101418;
-      --color-primary-soft: #2b1b11;
+      --color-primary-soft: #0f2a30;
       --color-secondary: #1f262e;
       --color-secondary-foreground: #f1f3f5;
       --color-muted: #1f262e;
@@ -68,6 +74,12 @@
       --color-xp-foreground: #101418;
       --color-xp-soft: #1e1836;
       --color-xp-bright: #d0bfff;
+      --color-streak: #ff922b;
+      --color-streak-soft: #2b1b11;
+      --color-record: #fcc419;
+      --color-record-soft: #2a2210;
+      --color-unread: #ff6b6b;
+      --color-unread-foreground: #101418;
       --color-success: #51cf66;
       --color-success-soft: #12261a;
       --color-shine: #ffffff;

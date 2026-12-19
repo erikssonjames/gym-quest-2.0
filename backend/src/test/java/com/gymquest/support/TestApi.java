@@ -113,6 +113,15 @@ public final class TestApi {
         return send("PUT", path, body, accessToken);
     }
 
+    /** Sends a file as it is, the way the app sends a picture. */
+    public Reply putFile(String path, byte[] file, String contentType, String accessToken) {
+        return send(
+                HttpRequest.newBuilder(URI.create(baseUrl + path))
+                        .header("Content-Type", contentType)
+                        .PUT(HttpRequest.BodyPublishers.ofByteArray(file)),
+                accessToken);
+    }
+
     public Reply patch(String path, Map<String, ?> body, String accessToken) {
         return send("PATCH", path, body, accessToken);
     }
@@ -129,11 +138,15 @@ public final class TestApi {
             request.header("Content-Type", "application/json");
             request.method(method, HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
         }
-        if (accessToken != null) {
-            request.header("Authorization", "Bearer " + accessToken);
-        }
         if (headers.length > 0) {
             request.headers(headers);
+        }
+        return send(request, accessToken);
+    }
+
+    private Reply send(HttpRequest.Builder request, String accessToken) {
+        if (accessToken != null) {
+            request.header("Authorization", "Bearer " + accessToken);
         }
         try {
             HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());

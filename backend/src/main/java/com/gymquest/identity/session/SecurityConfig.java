@@ -50,6 +50,8 @@ class SecurityConfig {
         // The privacy policy, the terms and how to have an account deleted: read by people who
         // have no account, and by the stores.
         "/legal", "/legal/**",
+        // Profile pictures, by a random id: an image on a screen is fetched without a token.
+        "/api/v1/pictures/*",
     };
 
     /**

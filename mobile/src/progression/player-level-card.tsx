@@ -25,6 +25,8 @@ export function PlayerLevelCard() {
   return (
     <LevelCard
       level={data.level}
+      rank={data.rank}
+      nextRank={data.nextRank}
       totalXp={data.totalXp}
       xpIntoLevel={data.xpIntoLevel}
       xpForLevel={data.xpForLevel}

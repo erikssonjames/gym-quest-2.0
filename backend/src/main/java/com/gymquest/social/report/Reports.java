@@ -1,5 +1,6 @@
 package com.gymquest.social.report;
 
+import com.gymquest.identity.Face;
 import com.gymquest.identity.UserDirectory;
 import com.gymquest.moderation.ReviewKind;
 import com.gymquest.moderation.ReviewRequested;
@@ -248,7 +249,9 @@ public class Reports {
                         subjectId,
                         null,
                         "A player",
-                        List.of(),
+                        users.facesOf(List.of(subjectId)).getOrDefault(subjectId, Face.NONE).pictureId() == null
+                                ? List.of()
+                                : List.of("They have a profile picture. It is on their page, and can be taken down there."),
                         "Upholding the report does nothing by itself. Sanction the player from their page.");
             }
         };

@@ -29,16 +29,31 @@ public class Post extends AssignedIdEntity {
     private static final TypeReference<List<String>> SENTENCES = new TypeReference<>() {};
 
     /** What a post can say besides its headline, depending on its kind. */
-    public record Details(List<String> lines, Integer level, String rankId, Long xp, String boardId) {
+    public record Details(
+            List<String> lines, Integer level, String rankId, Long xp, String boardId, SharedWorkout workout) {
 
         public static Details none() {
-            return new Details(List.of(), null, null, null, null);
+            return new Details(List.of(), null, null, null, null, null);
         }
 
         public static Details lines(List<String> lines) {
-            return new Details(lines, null, null, null, null);
+            return new Details(lines, null, null, null, null, null);
         }
     }
+
+    /** One exercise of a shared workout, under the name it had then. */
+    public record SharedExercise(String name, int sets) {}
+
+    /**
+     * A shared workout in numbers. The lines say the same in sentences, for whoever reads those: a
+     * reviewer, and an app from before this.
+     *
+     * @param volumeKg null when nothing was lifted
+     * @param exercises the first ones, as many as the lines name
+     * @param moreExercises how many are not among them
+     */
+    public record SharedWorkout(
+            int minutes, int sets, Long volumeKg, List<SharedExercise> exercises, int moreExercises) {}
 
     private UUID userId;
 
@@ -53,6 +68,10 @@ public class Post extends AssignedIdEntity {
     /** The lines as a JSON array of sentences. */
     @JdbcTypeCode(SqlTypes.JSON)
     private String lines;
+
+    /** A {@link SharedWorkout} as JSON, or null. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String workout;
 
     private Integer level;
     private String rankId;
@@ -89,6 +108,7 @@ public class Post extends AssignedIdEntity {
         this.occurredAt = occurredAt;
         this.headline = headline;
         this.lines = JSON.writeValueAsString(details.lines());
+        this.workout = details.workout() == null ? null : JSON.writeValueAsString(details.workout());
         this.level = details.level();
         this.rankId = details.rankId();
         this.xp = details.xp();
@@ -149,6 +169,11 @@ public class Post extends AssignedIdEntity {
 
     public List<String> getLines() {
         return JSON.readValue(lines, SENTENCES);
+    }
+
+    /** What a shared workout was, or null for another kind of post and for one from before this was kept. */
+    public SharedWorkout getWorkout() {
+        return workout == null ? null : JSON.readValue(workout, SharedWorkout.class);
     }
 
     public Integer getLevel() {

@@ -78,6 +78,19 @@ export function formatLongDate(date: Date): string {
   return `${WEEKDAYS[date.getDay()]} ${formatDate(date)}`;
 }
 
+/** A day as a leaf of a calendar shows it, and as a screen reader says it. */
+export function calendarDay(
+  value: Date | string,
+  now: Date = new Date()
+): { month: string; day: string; spoken: string } {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return {
+    month: MONTHS[date.getMonth()],
+    day: formatNumber(date.getDate()),
+    spoken: formatDay(date, now),
+  };
+}
+
 /** `Today`, `Yesterday`, then a short date. Takes a `Date` or an ISO timestamp. */
 export function formatDay(value: Date | string, now: Date = new Date()): string {
   const then = typeof value === 'string' ? new Date(value) : value;

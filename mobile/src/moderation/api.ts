@@ -195,6 +195,17 @@ export function useDeleteUserAccount() {
   });
 }
 
+/** For admins: takes down a profile picture that breaks the terms. Its player is told. */
+export function useTakeDownPicture() {
+  return useMutation({
+    mutationFn: async (userId: string) =>
+      unwrap(
+        await api.DELETE('/api/v1/admin/users/{userId}/picture', { params: { path: { userId } } })
+      ),
+    onSettled: (_, __, userId) => refreshPlayerSoon(userId),
+  });
+}
+
 /** For admins: lifts a sanction. An appeal that waits for it counts as granted. */
 export function useLiftSanction() {
   return useMutation({

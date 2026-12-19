@@ -61,7 +61,7 @@ public final class PreparePlayers {
                 "alter database " + NEXT + " rename to " + DATABASE);
 
         System.out.printf(
-                "%nPrepared in %d seconds. Everybody's password is \"%s\".%n%n",
+                "%nPrepared in %d seconds. Everybody's password, spaces included:%n%n  %s%n%n",
                 Duration.between(now, Instant.now()).toSeconds(), TestApi.PASSWORD);
         cast.players().forEach(player -> System.out.printf("  %-22s %s%n", player.email(), player.purpose));
         System.out.printf("%nThe script to walk through is docs/user-test.md.%n");

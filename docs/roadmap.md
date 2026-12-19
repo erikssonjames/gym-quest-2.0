@@ -529,6 +529,11 @@ Ready to be walked through ([decision 38](decisions/0038-prepared-players-are-pl
 - **A backend for the sittings,** the docker compose profile `user-test`.
 - **The list of findings** ([user-test-findings.md](user-test-findings.md)), with two that were seen
   while the script was written.
+- **The first walk** found nine things, all about how the app looks and what it makes visible. They
+  are fixed: teal in place of orange, pictures and avatars
+  ([decision 39](decisions/0039-a-player-is-shown-by-a-picture-or-an-avatar.md)), a feed that shows
+  a session in figures ([decision 40](decisions/0040-a-shared-session-is-kept-in-numbers-too.md)),
+  marks for what is unread, and a level card that is made of its rank.
 
 Left:
 

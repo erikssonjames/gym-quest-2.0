@@ -49,6 +49,11 @@ type ProgressBarProps = VariantProps<typeof trackStyle> &
     value: number;
     /** Sweeps one shine across the fill when it turns true: the moment a reward is paid. */
     shine?: boolean;
+    /**
+     * Colours of its own, for a bar on a surface that has its own: the card of a rank. Anywhere
+     * else the tone says it.
+     */
+    colours?: { fill: string; track: string };
     /** What the bar measures, for a screen reader. The numbers belong in text next to the bar. */
     label?: string;
     className?: string;
@@ -63,6 +68,7 @@ function ProgressBar({
   tone = 'primary',
   size = 'md',
   shine = false,
+  colours,
   label,
   className,
 }: ProgressBarProps) {
@@ -101,8 +107,9 @@ function ProgressBar({
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}
-      className={trackStyle({ size, class: className })}>
-      <Animated.View className={fillStyle({ tone })} style={fill}>
+      className={trackStyle({ size, class: className })}
+      style={colours && { backgroundColor: colours.track }}>
+      <Animated.View className={fillStyle({ tone })} style={[fill, colours && { backgroundColor: colours.fill }]}>
         {shine && <Animated.View className="h-full w-1/2 bg-shine" style={band} />}
       </Animated.View>
     </View>

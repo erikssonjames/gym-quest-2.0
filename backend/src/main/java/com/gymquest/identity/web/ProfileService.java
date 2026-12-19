@@ -2,9 +2,12 @@ package com.gymquest.identity.web;
 
 import com.gymquest.identity.AccountDeletionRequested;
 import com.gymquest.identity.CurrentUser;
+import com.gymquest.identity.Face;
+import com.gymquest.identity.PictureRemoved;
 import com.gymquest.identity.Role;
 import com.gymquest.identity.account.Consents;
 import com.gymquest.identity.account.Passwords;
+import com.gymquest.identity.account.ProfilePictures;
 import com.gymquest.identity.account.UserAccount;
 import com.gymquest.identity.account.UserAccountRepository;
 import com.gymquest.identity.config.IdentityProperties;
@@ -29,6 +32,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -59,6 +63,7 @@ class ProfileService {
     private final AuthService auth;
     private final Passwords passwords;
     private final Consents consents;
+    private final ProfilePictures pictures;
     private final SessionService sessions;
     private final IdentityProperties properties;
     private final Mailer mailer;
@@ -70,6 +75,7 @@ class ProfileService {
             AuthService auth,
             Passwords passwords,
             Consents consents,
+            ProfilePictures pictures,
             SessionService sessions,
             IdentityProperties properties,
             Mailer mailer,
@@ -79,6 +85,7 @@ class ProfileService {
         this.auth = auth;
         this.passwords = passwords;
         this.consents = consents;
+        this.pictures = pictures;
         this.sessions = sessions;
         this.properties = properties;
         this.mailer = mailer;
@@ -92,7 +99,8 @@ class ProfileService {
     }
 
     @Transactional
-    MeResponse updateProfile(CurrentUser caller, String username, String displayName, String timeZone) {
+    MeResponse updateProfile(
+            CurrentUser caller, String username, String displayName, String timeZone, String avatar) {
         UserAccount user = load(caller);
         Instant now = clock.instant();
         if (timeZone != null && !timeZone.equals(user.getTimeZone())) {
@@ -101,6 +109,11 @@ class ProfileService {
         if (displayName != null) {
             Wording.check(displayName);
             user.setDisplayName(cleanDisplayName(displayName), now);
+        }
+        if (avatar != null) {
+            user.setAvatar(avatar, now);
+            // One or the other: whoever picks an avatar wants to be shown by it.
+            pictures.remove(user.getId());
         }
         if (username != null) {
             String handle = username.toLowerCase(Locale.ROOT);
@@ -119,6 +132,35 @@ class ProfileService {
             throw usernameTaken();
         }
         return auth.me(user);
+    }
+
+    /** Shows the player by a picture of their own. {@code image} has been through {@code PictureScaler}. */
+    @Transactional
+    MeResponse setPicture(CurrentUser caller, byte[] image) {
+        UserAccount user = load(caller);
+        pictures.replace(user.getId(), image);
+        log.atInfo().addKeyValue("bytes", image.length).log("profile picture set");
+        return auth.me(user);
+    }
+
+    /** Takes the player's own picture down. They are shown by their avatar again. */
+    @Transactional
+    MeResponse removePicture(CurrentUser caller) {
+        UserAccount user = load(caller);
+        pictures.remove(user.getId()).ifPresent(id -> log.info("profile picture removed"));
+        return auth.me(user);
+    }
+
+    /** A reviewer takes somebody's picture down. The player is told; doing it again changes nothing. */
+    @Transactional
+    void takeDownPicture(UUID userId) {
+        if (!users.existsById(userId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user.");
+        }
+        pictures.remove(userId).ifPresent(pictureId -> {
+            events.publishEvent(new PictureRemoved(userId, pictureId));
+            log.atInfo().addKeyValue("targetUserId", userId).log("profile picture taken down by a reviewer");
+        });
     }
 
     /**
@@ -290,24 +332,23 @@ class ProfileService {
             // No username looks like that.
             return List.of();
         }
-        return users
-                .findByUsernameStartingWithOrderByUsername(usernamePrefix.toLowerCase(Locale.ROOT), Limit.of(MAX_PLAYERS))
-                .stream()
-                .map(ProfileService::toPlayer)
-                .toList();
+        List<UserAccount> found = users.findByUsernameStartingWithOrderByUsername(
+                usernamePrefix.toLowerCase(Locale.ROOT), Limit.of(MAX_PLAYERS));
+        Map<UUID, Face> faces = pictures.facesOf(found);
+        return found.stream().map(user -> toPlayer(user, faces.get(user.getId()))).toList();
     }
 
     /** For reviewers: one account. */
     @Transactional(readOnly = true)
     PlayerResponse player(UUID userId) {
         return users.findById(userId)
-                .map(ProfileService::toPlayer)
+                .map(user -> toPlayer(user, pictures.faceOf(user)))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user."));
     }
 
-    private static PlayerResponse toPlayer(UserAccount user) {
+    private static PlayerResponse toPlayer(UserAccount user, Face face) {
         return new PlayerResponse(
-                user.getId(), user.getUsername(), user.getDisplayName(), user.isBanned(), user.getCreatedAt());
+                user.getId(), user.getUsername(), user.getDisplayName(), face, user.isBanned(), user.getCreatedAt());
     }
 
     /** The zone under the name the JVM knows it by, so that what is stored can always be read back. */

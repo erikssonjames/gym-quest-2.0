@@ -7,8 +7,7 @@ import { AppIcon, iconFor, IconTile } from '@/ui/app-icon';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
-import { XpChip } from '@/ui/game/chips';
-import { RankEmblem } from '@/ui/game/rank-emblem';
+import { LevelPost, RecordPost, RewardPost, WorkoutPost } from '@/ui/game/post-body';
 import { Text } from '@/ui/text';
 
 import { react, type Post, type ReactionKind } from './api';
@@ -20,7 +19,10 @@ import {
   postLink,
   REACTIONS,
   reactionCount,
+  recordLine,
+  sharedWorkout,
 } from './labels';
+import { PlayerAvatar } from './player-avatar';
 
 type PostCardProps = {
   post: Post;
@@ -28,10 +30,61 @@ type PostCardProps = {
   alone?: boolean;
 };
 
+/** As many exercises of a session as the feed lists. The post's own screen has them all. */
+const EXERCISES_ON_FEED = 4;
+
+/** What the post is about, in the shape and the colour of its kind. */
+function PostBody({ post, alone }: { post: Post; alone: boolean }) {
+  const workout = sharedWorkout(post);
+  if (workout) {
+    return (
+      <WorkoutPost
+        title={post.headline}
+        {...workout}
+        limit={alone ? undefined : EXERCISES_ON_FEED}
+      />
+    );
+  }
+  switch (post.kind) {
+    case 'LEVEL':
+      return (
+        <LevelPost
+          title={post.headline}
+          lines={post.lines}
+          rank={post.rankId ?? post.author.rankId}
+          level={post.level ?? post.author.level}
+        />
+      );
+    case 'REWARD':
+      return <RewardPost title={post.headline} lines={post.lines} xp={post.xp} />;
+    case 'RECORD':
+    case 'LEADERBOARD':
+      return (
+        <RecordPost
+          icon={postIcon(post.kind).name}
+          title={post.headline}
+          records={post.lines.map(recordLine)}
+        />
+      );
+    default:
+      // A session whose sentences are not the usual ones, or a kind this build has never seen.
+      return (
+        <View className="gap-1">
+          <Text variant="heading">{post.headline}</Text>
+          {post.lines.map((line) => (
+            <Text key={line} className="text-muted-foreground">
+              {line}
+            </Text>
+          ))}
+        </View>
+      );
+  }
+}
+
 /**
- * One post of the feed: who did what, in the backend's own sentences, and under it the reactions
- * and the way to the comments. A post about a level leads with the emblem of the rank the player
- * was in then. The author's name opens their page. A reaction is the reader's own
+ * One post of the feed: who, then what they did, and under it the reactions and the way to the
+ * comments. The words are the backend's; every kind of post has a look of its own
+ * (`ui/game/post-body.tsx`). The author's name opens their page. A reaction is the reader's own
  * one choice: tapping the chosen one takes it back, tapping another changes it.
  */
 function PostCard({ post, alone = false }: PostCardProps) {
@@ -48,30 +101,19 @@ function PostCard({ post, alone = false }: PostCardProps) {
       <Link href={{ pathname: '/players/[id]', params: { id: post.author.id } }} asChild>
         <Pressable accessibilityRole="link" className="active:opacity-80">
           <View className="flex-row items-center gap-3">
-            {post.kind === 'LEVEL' && post.rankId ? (
-              <RankEmblem rank={post.rankId} />
-            ) : (
-              <IconTile name={icon.name} tone={icon.tone} />
-            )}
+            <PlayerAvatar player={post.author} size={44} rank={post.author.rankId} />
             <View className="min-w-0 flex-1 gap-0.5">
               <Text variant="strong" numberOfLines={1}>
                 {post.mine ? `${playerName(post.author)} (you)` : playerName(post.author)}
               </Text>
               <Text variant="muted">{postByline(post)}</Text>
             </View>
-            {post.xp !== undefined && <XpChip xp={post.xp} claimed />}
+            <IconTile name={icon.name} tone={icon.tone} round />
           </View>
         </Pressable>
       </Link>
 
-      <View className="gap-1">
-        <Text variant="strong">{post.headline}</Text>
-        {post.lines.map((line) => (
-          <Text key={line} className="text-muted-foreground">
-            {line}
-          </Text>
-        ))}
-      </View>
+      <PostBody post={post} alone={alone} />
 
       {link && (
         <Link href={link.href} asChild>

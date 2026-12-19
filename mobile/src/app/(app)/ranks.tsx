@@ -38,25 +38,33 @@ export default function RanksScreen() {
       />
 
       <Card size="flush">
-        {ranks.map((step, index) => (
-          <Fragment key={step.id}>
-            {index > 0 && <Divider />}
-            <ListRow
-              leading={<RankEmblem rank={step.id} size={48} />}
-              title={step.name}
-              subtitle={step.level <= 1 ? 'Where everybody starts' : `From level ${formatNumber(step.level)}`}
-              trailing={
-                step.id === rank.id ? (
-                  <Badge variant="xp">
-                    <BadgeText>Your rank</BadgeText>
-                  </Badge>
-                ) : step.level <= level ? (
-                  <Text variant="muted">Reached</Text>
-                ) : undefined
-              }
-            />
-          </Fragment>
-        ))}
+        {ranks.map((step, index) => {
+          const reached = step.level <= level;
+          return (
+            <Fragment key={step.id}>
+              {index > 0 && <Divider />}
+              <ListRow
+                leading={<RankEmblem rank={step.id} size={48} dull={!reached} />}
+                title={step.name}
+                quiet={!reached}
+                subtitle={
+                  step.level <= 1
+                    ? 'Where everybody starts'
+                    : `From level ${formatNumber(step.level)}`
+                }
+                trailing={
+                  step.id === rank.id ? (
+                    <Badge variant="xp">
+                      <BadgeText>Your rank</BadgeText>
+                    </Badge>
+                  ) : reached ? (
+                    <Text variant="muted">Reached</Text>
+                  ) : undefined
+                }
+              />
+            </Fragment>
+          );
+        })}
       </Card>
     </Screen>
   );

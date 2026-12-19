@@ -1,6 +1,7 @@
 package com.gymquest.notifications.inbox;
 
 import com.gymquest.identity.AccountPurged;
+import com.gymquest.identity.PictureRemoved;
 import com.gymquest.identity.UserDirectory;
 import com.gymquest.moderation.ReviewDecided;
 import com.gymquest.moderation.SanctionImposed;
@@ -220,6 +221,19 @@ class NotificationEvents {
                 comment ? Target.POST : Target.NONE,
                 event.postId(),
                 "removed:" + event.subjectId()));
+    }
+
+    /** Whoever a reviewer took a profile picture from hears of it. */
+    @ApplicationModuleListener
+    void on(PictureRemoved event) {
+        as(event.userId(), () -> inbox.tell(
+                event.userId(),
+                NotificationKind.REVIEW,
+                null,
+                "A reviewer took your profile picture down. You are shown by an avatar again.",
+                Target.NONE,
+                null,
+                "picture-removed:" + event.pictureId()));
     }
 
     @ApplicationModuleListener

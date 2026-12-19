@@ -56,12 +56,12 @@ function TierChip({ tier }: { tier: number }) {
  */
 function StreakChip({ weeks }: { weeks: number }) {
   const active = weeks > 0;
-  const colour = active ? 'text-primary' : 'text-muted-foreground';
+  const colour = active ? 'text-streak' : 'text-muted-foreground';
   return (
     <View
       accessible
       accessibilityLabel={`${formatNumber(weeks)} week streak`}
-      className={`h-9 flex-row items-center gap-1 rounded-full px-3 ${active ? 'bg-primary-soft' : 'bg-secondary'}`}>
+      className={`h-9 flex-row items-center gap-1 rounded-full px-3 ${active ? 'bg-streak-soft' : 'bg-secondary'}`}>
       <AppIcon name="streak" className={`h-[18px] w-[18px] ${colour}`} />
       <Text variant="strong" className={`font-extrabold tabular-nums ${colour}`}>
         {formatNumber(weeks)}

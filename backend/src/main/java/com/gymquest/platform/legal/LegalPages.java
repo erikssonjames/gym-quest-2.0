@@ -108,9 +108,9 @@ class LegalPages {
                 <meta name="color-scheme" content="light dark">
                 <title>%1$s · GymQuest</title>
                 <style>
-                :root { --bg: #f5f6f8; --card: #ffffff; --text: #101418; --muted: #5b6573; --border: #dde1e7; --primary: #d0450b; }
+                :root { --bg: #f5f6f8; --card: #ffffff; --text: #101418; --muted: #5b6573; --border: #dde1e7; --primary: #0b7285; }
                 @media (prefers-color-scheme: dark) {
-                  :root { --bg: #0d1014; --card: #161b21; --text: #f1f3f5; --muted: #8b96a3; --border: #2a323c; --primary: #ff7a2f; }
+                  :root { --bg: #0d1014; --card: #161b21; --text: #f1f3f5; --muted: #8b96a3; --border: #2a323c; --primary: #3bc9db; }
                 }
                 * { box-sizing: border-box; }
                 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;

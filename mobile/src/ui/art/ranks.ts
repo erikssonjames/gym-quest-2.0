@@ -155,3 +155,17 @@ function draw(design: Design): Shape[] {
 export function rankArt(id: string): Shape[] {
   return draw(DESIGNS[id] ?? DESIGNS.novice);
 }
+
+/** The same emblem without its colours: the rank is still to be reached. */
+export function dullRankArt(id: string): Shape[] {
+  return rankArt(id).map((shape) => ({ ...shape, fill: grey(shape.fill) }));
+}
+
+/** A colour as the grey that is as light as it is. */
+export function grey(colour: string): string {
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+  const light = Math.round(0.299 * red + 0.587 * green + 0.114 * blue)
+    .toString(16)
+    .padStart(2, '0');
+  return `#${light}${light}${light}`;
+}

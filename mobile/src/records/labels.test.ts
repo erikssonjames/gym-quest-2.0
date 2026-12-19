@@ -165,6 +165,7 @@ describe('entryView', () => {
     submissionId: 'submission-1',
     userId: 'user-1',
     username: 'iron_ida',
+    face: {},
     value: 150,
     reps: 1,
     weightKg: 150,

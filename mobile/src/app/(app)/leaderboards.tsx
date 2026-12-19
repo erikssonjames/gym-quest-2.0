@@ -1,10 +1,17 @@
 import { useMutation } from '@tanstack/react-query';
 import { Fragment } from 'react';
+import { View } from 'react-native';
 
-import { chooseDivision, useLeaderboards, type Division } from '@/records/api';
-import { boardStanding, DIVISIONS, kindIcon } from '@/records/labels';
+import {
+  chooseDivision,
+  useLeaderboards,
+  type Division,
+  type LeaderboardSummary,
+} from '@/records/api';
+import { boardStanding, DIVISIONS, formatAmount, kindIcon } from '@/records/labels';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { useExerciseLookup } from '@/training/api';
-import { IconTile } from '@/ui/app-icon';
+import { AppIcon, IconTile } from '@/ui/app-icon';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
@@ -16,9 +23,10 @@ import { ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
 /**
- * Every leaderboard, with where the player stands on each, and the one thing the player says
- * about themselves here: the division they compete in. A set gets on a board with a video that a
- * reviewer accepts; that happens on the board's own screen.
+ * Every leaderboard, with who leads it and where the player stands on it, and the one thing the
+ * player says about themselves here: the division they compete in. A set gets on a board with a
+ * video that a reviewer accepts; that happens on the board's own screen. A player who is left out
+ * reads every board like anybody else; they are only not on them.
  */
 export default function LeaderboardsScreen() {
   const overview = useLeaderboards();
@@ -45,10 +53,38 @@ export default function LeaderboardsScreen() {
       {leftOut && (
         <Card>
           <NoteList
-            notes={['You are left out of leaderboards. Account standing on Profile says why.']}
+            notes={[
+              'A reviewer left you out, so your own sets are not ranked. You can still open every board and watch the videos on it.',
+              'Account standing on Profile says why.',
+            ]}
           />
         </Card>
       )}
+
+      <Section label="Boards" icon="leaderboard" tone="record">
+        <Card size="flush">
+          {boards.map((board, index) => {
+            const known = exercise(board.exerciseId);
+            return (
+              <Fragment key={board.id}>
+                {index > 0 && <Divider />}
+                <ListRow
+                  href={{ pathname: '/leaderboards/[id]', params: { id: board.id } }}
+                  leading={
+                    <IconTile
+                      name={kindIcon(known?.kind)}
+                      tone={board.leader ? 'record' : 'neutral'}
+                    />
+                  }
+                  title={known?.name ?? 'Leaderboard'}>
+                  <Leader board={board} />
+                  <Text variant="muted">{boardStanding(board, leftOut)}</Text>
+                </ListRow>
+              </Fragment>
+            );
+          })}
+        </Card>
+      </Section>
 
       <Section label="Your division">
         <ErrorNotice error={compete.error} />
@@ -66,25 +102,26 @@ export default function LeaderboardsScreen() {
           </Text>
         </Card>
       </Section>
-
-      <Section label="Boards">
-        <Card size="flush">
-          {boards.map((board, index) => {
-            const known = exercise(board.exerciseId);
-            return (
-              <Fragment key={board.id}>
-                {index > 0 && <Divider />}
-                <ListRow
-                  href={{ pathname: '/leaderboards/[id]', params: { id: board.id } }}
-                  leading={<IconTile name={kindIcon(known?.kind)} tone={board.entry ? 'primary' : 'neutral'} />}
-                  title={known?.name ?? 'Leaderboard'}
-                  subtitle={boardStanding(board, leftOut)}
-                />
-              </Fragment>
-            );
-          })}
-        </Card>
-      </Section>
     </Screen>
+  );
+}
+
+/** Who is first on a board, and with what. */
+function Leader({ board }: { board: LeaderboardSummary }) {
+  const { leader } = board;
+  if (!leader) {
+    return null;
+  }
+  return (
+    <View className="flex-row items-center gap-1.5 py-0.5">
+      <AppIcon name="leaderboard" size="sm" className="text-record" />
+      <PlayerAvatar player={{ id: leader.userId, face: leader.face }} size={20} />
+      <Text variant="muted" className="min-w-0 shrink font-semibold text-foreground" numberOfLines={1}>
+        {leader.me ? 'You' : (leader.username ?? 'A player')}
+      </Text>
+      <Text variant="muted" className="font-bold text-record tabular-nums">
+        {formatAmount(board.measure, leader.value)}
+      </Text>
+    </View>
   );
 }

@@ -1,5 +1,6 @@
 package com.gymquest.social.web;
 
+import com.gymquest.identity.Face;
 import com.gymquest.social.ReactionKind;
 import com.gymquest.social.feed.Feed;
 import com.gymquest.social.feed.Post;
@@ -31,6 +32,7 @@ final class SocialDtos {
             @NotNull UUID id,
             @Schema(description = "The name the player goes by. Missing while they have not picked one.")
                     String username,
+            @Schema(description = "What the player is shown by next to the name.") @NotNull Face face,
             @Schema(description = "The overall level.", requiredMode = RequiredMode.REQUIRED) int level,
             @Schema(description = "The rank, by its stable name, for the app to pick the artwork by.") @NotNull
                     String rankId,
@@ -42,6 +44,7 @@ final class SocialDtos {
             return new PlayerCardResponse(
                     card.id(),
                     card.username(),
+                    card.face(),
                     card.level().level(),
                     card.level().rankId(),
                     card.level().rankName(),
@@ -55,6 +58,7 @@ final class SocialDtos {
             @NotNull UUID id,
             @Schema(description = "The name the player goes by. Missing while they have not picked one.")
                     String username,
+            @Schema(description = "What the player is shown by next to the name.") @NotNull Face face,
             @Schema(requiredMode = RequiredMode.REQUIRED) int level,
             @NotNull String rankId,
             @NotNull String rankName,
@@ -80,6 +84,7 @@ final class SocialDtos {
             return new PlayerPageResponse(
                     page.card().id(),
                     page.card().username(),
+                    page.card().face(),
                     page.card().level().level(),
                     page.card().level().rankId(),
                     page.card().level().rankName(),
@@ -126,6 +131,31 @@ final class SocialDtos {
     @Schema(name = "ReactionCount")
     record ReactionCountResponse(@NotNull ReactionKind kind, @Schema(requiredMode = RequiredMode.REQUIRED) long count) {}
 
+    @Schema(name = "SharedExercise")
+    record SharedExerciseResponse(@NotNull String name, @Schema(requiredMode = RequiredMode.REQUIRED) int sets) {}
+
+    @Schema(name = "SharedWorkout", description = "A shared session in numbers: what the post's lines say in words.")
+    record SharedWorkoutResponse(
+            @Schema(requiredMode = RequiredMode.REQUIRED) int minutes,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int sets,
+            @Schema(description = "Missing when nothing was lifted.") Long volumeKg,
+            @Schema(description = "In the order they were first done. A long session names its first ones.") @NotNull
+                    List<SharedExerciseResponse> exercises,
+            @Schema(description = "How many exercises are not named.", requiredMode = RequiredMode.REQUIRED)
+                    int moreExercises) {
+
+        static SharedWorkoutResponse of(Post.SharedWorkout workout) {
+            return new SharedWorkoutResponse(
+                    workout.minutes(),
+                    workout.sets(),
+                    workout.volumeKg(),
+                    workout.exercises().stream()
+                            .map(exercise -> new SharedExerciseResponse(exercise.name(), exercise.sets()))
+                            .toList(),
+                    workout.moreExercises());
+        }
+    }
+
     @Schema(
             name = "Post",
             description = "A post on the feed as one reader sees it. What it says is written by the backend, in "
@@ -152,6 +182,10 @@ final class SocialDtos {
                                     + "Only with LEADERBOARD.")
                     UUID submissionId,
             @Schema(description = "The shared session. Only with WORKOUT, and only for its owner.") UUID workoutId,
+            @Schema(
+                            description = "What was done, to lay out in place of the lines. Only with WORKOUT, and "
+                                    + "missing for a session that was shared before there was this.")
+                    SharedWorkoutResponse workout,
             @Schema(description = "How many reactions of each kind it has. A kind nobody chose is left out.") @NotNull
                     List<ReactionCountResponse> reactions,
             @Schema(description = "The reader's own reaction. Missing without one.") ReactionKind myReaction,
@@ -174,6 +208,7 @@ final class SocialDtos {
                     post.getBoardId(),
                     post.getKind() == PostKind.LEADERBOARD ? post.getSubjectId() : null,
                     post.getKind() == PostKind.WORKOUT && mine ? post.getWorkoutId() : null,
+                    post.getWorkout() == null ? null : SharedWorkoutResponse.of(post.getWorkout()),
                     Arrays.stream(ReactionKind.values())
                             .filter(kind -> shown.reactions().containsKey(kind))
                             .map(kind -> new ReactionCountResponse(kind, shown.reactions().get(kind)))

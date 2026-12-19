@@ -13,7 +13,7 @@ export type PartReader = {
  * On a phone: a handle on the file, moved to where each part starts. `File.slice` would do the
  * same in one line, but it reads the whole file into memory for every slice.
  */
-export function openParts(video: PickedVideo): PartReader {
+export function openParts(video: Pick<PickedVideo, 'uri' | 'file'>): PartReader {
   const handle = new File(video.uri).open();
   return {
     read: async (from, to) => {

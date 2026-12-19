@@ -1,9 +1,9 @@
 import { Fragment } from 'react';
 
-import { formatNumber } from '@/lib/format';
+import { formatCount, formatNumber } from '@/lib/format';
 import type { Quest } from '@/quests/api';
 import { useQuestBoard } from '@/quests/claim';
-import { earlierQuestView, questKey, questView } from '@/quests/labels';
+import { earlierQuestView, questKey, questView, readyCount } from '@/quests/labels';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
@@ -12,6 +12,12 @@ import { QuestCard, QuestRow } from '@/ui/game/quest-card';
 import { Loading, Screen, ScreenHeader, Section } from '@/ui/screen';
 import { ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
+
+/** How many of these wait to be claimed, or nothing when none does. */
+function toClaim(quests: Quest[]): string | undefined {
+  const ready = quests.filter((quest) => quest.state === 'CLAIMABLE').length;
+  return ready > 0 ? `${formatNumber(ready)} to claim` : undefined;
+}
 
 /**
  * Every quest the player has: today's, this week's, the journey and the skill quests, each as its
@@ -43,12 +49,17 @@ export default function QuestsScreen() {
     />
   );
   const { journey } = board;
+  const ready = readyCount(board);
 
   return (
     <Screen>
       <ScreenHeader
         title="Quests"
-        subtitle="Finish a quest, then claim its reward."
+        subtitle={
+          ready > 0
+            ? `${formatCount(ready, 'reward')} to claim.`
+            : 'Finish a quest, then claim its reward.'
+        }
         backTo="/"
         accessory={<StreakChip weeks={board.streakWeeks} />}
       />
@@ -56,14 +67,28 @@ export default function QuestsScreen() {
       <ErrorNotice error={claim.error} />
 
       {board.earlier.length > 0 && (
-        <Section label="Still to claim">{board.earlier.map((quest) => card(quest, true))}</Section>
+        <Section label="Still to claim" icon="reward" tone="xp">
+          {board.earlier.map((quest) => card(quest, true))}
+        </Section>
       )}
 
-      <Section label="Today's quests">{board.today.quests.map((quest) => card(quest))}</Section>
+      <Section
+        label="Today's quests"
+        icon="quests"
+        tone="xp"
+        note={toClaim(board.today.quests)}>
+        {board.today.quests.map((quest) => card(quest))}
+      </Section>
 
-      <Section label="Weekly quests">{board.week.quests.map((quest) => card(quest))}</Section>
+      <Section
+        label="Weekly quests"
+        icon="countDays"
+        tone="xp"
+        note={toClaim(board.week.quests)}>
+        {board.week.quests.map((quest) => card(quest))}
+      </Section>
 
-      <Section label="Journey">
+      <Section label="Journey" icon="rank" tone="xp" note={toClaim(journey.quests)}>
         {journey.quests.map((quest) => card(quest))}
         <Text variant="muted" className="px-1">
           {journey.done === journey.total
@@ -73,7 +98,7 @@ export default function QuestsScreen() {
       </Section>
 
       {board.skill.length > 0 && (
-        <Section label="Skill quests">
+        <Section label="Skill quests" icon="video" tone="xp" note={toClaim(board.skill)}>
           <Card size="flush">
             {board.skill.map((quest, index) => (
               <Fragment key={questKey(quest)}>

@@ -1,5 +1,6 @@
 package com.gymquest.social.graph;
 
+import com.gymquest.identity.Face;
 import com.gymquest.identity.UserDirectory;
 import com.gymquest.progression.PlayerLevels;
 import com.gymquest.social.config.SocialProperties;
@@ -15,9 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Players as other players see them: the name they go by, their level and rank, and how the
- * reader stands to them. The name is identity's and the level progression's; both are asked for
- * when a player is shown, so neither is ever out of date.
+ * Players as other players see them: the name they go by and the face next to it, their level and
+ * rank, and how the reader stands to them. The name and the face are identity's and the level
+ * progression's; they are asked for when a player is shown, so none is ever out of date.
  */
 @Service
 public class Players {
@@ -26,9 +27,16 @@ public class Players {
      * A player in a list.
      *
      * @param username the name they go by, or null if they have not picked one
+     * @param face their picture or avatar
      * @param relation whether the reader follows them
      */
-    public record Card(UUID id, String username, PlayerLevels.Level level, Graph.Relation relation, boolean reader) {}
+    public record Card(
+            UUID id,
+            String username,
+            Face face,
+            PlayerLevels.Level level,
+            Graph.Relation relation,
+            boolean reader) {}
 
     /**
      * A player's page.
@@ -108,12 +116,14 @@ public class Players {
     @Transactional(readOnly = true)
     public List<Card> cards(UUID readerId, List<UUID> userIds) {
         Map<UUID, String> usernames = users.usernamesOf(userIds);
+        Map<UUID, Face> faces = users.facesOf(userIds);
         Map<UUID, PlayerLevels.Level> levelOf = levels.of(userIds);
         Map<UUID, Graph.Relation> relations = graph.relationsTo(readerId, userIds);
         return userIds.stream()
                 .map(id -> new Card(
                         id,
                         usernames.get(id),
+                        faces.getOrDefault(id, Face.NONE),
                         levelOf.get(id),
                         relations.getOrDefault(id, Graph.Relation.NONE),
                         id.equals(readerId)))

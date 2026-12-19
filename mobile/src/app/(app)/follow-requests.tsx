@@ -10,7 +10,7 @@ import {
   type FollowRequest,
 } from '@/social/api';
 import { playerName, playerStanding } from '@/social/labels';
-import { IconTile } from '@/ui/app-icon';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
@@ -67,7 +67,7 @@ function RequestCard({ request }: { request: FollowRequest }) {
       <Link href={{ pathname: '/players/[id]', params: { id: player.id } }} asChild>
         <Pressable accessibilityRole="link" className="active:opacity-80">
           <View className="flex-row items-center gap-3">
-            <IconTile name="follow" />
+            <PlayerAvatar player={player} size={44} rank={player.rankId} />
             <View className="min-w-0 flex-1 gap-0.5">
               <Text variant="strong" numberOfLines={1}>
                 {playerName(player)}

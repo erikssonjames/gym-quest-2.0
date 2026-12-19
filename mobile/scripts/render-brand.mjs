@@ -11,10 +11,10 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Design system colours: primary and primaryText in the light theme, then in the dark theme.
-const ORANGE = '#d0450b';
-const ON_ORANGE = '#ffffff';
-const ORANGE_DARK = '#ff7a2f';
-const ON_ORANGE_DARK = '#101418';
+const TEAL = '#0b7285';
+const ON_TEAL = '#ffffff';
+const TEAL_DARK = '#3bc9db';
+const ON_TEAL_DARK = '#101418';
 
 /** How much larger the mark is drawn on a full-bleed icon than on its tile. */
 const ICON_SCALE = 1.1;
@@ -80,18 +80,18 @@ function png(path, content, width) {
 
 // The icon everywhere a platform has no format of its own. Square and full-bleed: the platform
 // rounds the corners.
-png('assets/images/icon.png', `<rect width="${SIZE}" height="${SIZE}" fill="${ORANGE}"/>${scaled(mark(ON_ORANGE), ICON_SCALE)}`, 1024);
+png('assets/images/icon.png', `<rect width="${SIZE}" height="${SIZE}" fill="${TEAL}"/>${scaled(mark(ON_TEAL), ICON_SCALE)}`, 1024);
 
 // Android adaptive icon. The launcher shows the middle two thirds of the foreground at most, so the
 // mark is drawn smaller there. The background is a flat colour, set in app.json.
-png('assets/images/android-icon-foreground.png', scaled(mark(ON_ORANGE), 0.66), 1024);
+png('assets/images/android-icon-foreground.png', scaled(mark(ON_TEAL), 0.66), 1024);
 png('assets/images/android-icon-monochrome.png', scaled(mark('#ffffff'), 0.66), 1024);
 
 // iOS reads the icon from an Icon Composer document: this layer on the fill set in icon.json.
-write('assets/expo.icon/Assets/mark.svg', svg(scaled(mark(ON_ORANGE), ICON_SCALE)));
+write('assets/expo.icon/Assets/mark.svg', svg(scaled(mark(ON_TEAL), ICON_SCALE)));
 
 // Splash. Android 12 and later cut the image to a circle, so the tile keeps clear of the corners.
-png('assets/images/splash-icon.png', tile(ORANGE, ON_ORANGE, 600), 1024);
-png('assets/images/splash-icon-dark.png', tile(ORANGE_DARK, ON_ORANGE_DARK, 600), 1024);
+png('assets/images/splash-icon.png', tile(TEAL, ON_TEAL, 600), 1024);
+png('assets/images/splash-icon-dark.png', tile(TEAL_DARK, ON_TEAL_DARK, 600), 1024);
 
-png('assets/images/favicon.png', tile(ORANGE, ON_ORANGE, 1024), 96);
+png('assets/images/favicon.png', tile(TEAL, ON_TEAL, 1024), 96);

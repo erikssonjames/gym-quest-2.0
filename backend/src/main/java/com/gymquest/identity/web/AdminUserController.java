@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,6 +55,17 @@ class AdminUserController {
     @Operation(operationId = "getPlayer", summary = "One account, as a reviewer sees it")
     PlayerResponse get(@PathVariable UUID userId) {
         return profile.player(userId);
+    }
+
+    @DeleteMapping("/{userId}/picture")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "takeDownPicture",
+            summary = "Take somebody's profile picture down",
+            description = "For a picture that breaks the terms. The player is told, and is shown by an avatar again. "
+                    + "Fine when there was no picture.")
+    void takeDownPicture(@PathVariable UUID userId) {
+        profile.takeDownPicture(userId);
     }
 
     @PostMapping("/{userId}/deletion")

@@ -1,17 +1,21 @@
 import { router } from 'expo-router';
 
+import { useMe } from '@/auth/api';
 import { useSanctions } from '@/moderation/api';
 import { SanctionCard } from '@/moderation/sanction-card';
 import { Card } from '@/ui/card';
 import { Loading, Screen, ScreenHeader } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
+import { standingMark } from '@/unread/news';
+import { useSeeing } from '@/unread/seen';
 
 /**
  * Where the player's account stands: what a reviewer did about it, why, and the appeal against
- * each. Profile only shows the way here to a player who has something to read.
+ * each. Opening it counts what it says as read. Profile only shows the way here to a player who has something to read.
  */
 export default function StandingScreen() {
   const sanctions = useSanctions();
+  useSeeing('standing', useMe().data?.id, sanctions.data && standingMark(sanctions.data));
 
   if (!sanctions.data) {
     return sanctions.isError ? (

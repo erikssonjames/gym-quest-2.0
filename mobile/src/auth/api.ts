@@ -7,8 +7,11 @@ import { api } from '@/api/client';
 import { ApiError, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
+import type { PickedPicture } from '@/media/pick';
 import { stopPushOnThisPhone } from '@/notifications/push';
 import { QUESTS } from '@/quests/keys';
+import { LEADERBOARDS } from '@/records/keys';
+import { SOCIAL } from '@/social/keys';
 
 import { endSession, getSession, startSession, useSession } from './session';
 
@@ -163,9 +166,45 @@ export function useMe() {
 
 export function useUpdateProfile() {
   return useMutation({
-    mutationFn: async (input: { username?: string; displayName?: string; timeZone?: string }) =>
+    mutationFn: async (input: {
+      username?: string;
+      displayName?: string;
+      timeZone?: string;
+      avatar?: string;
+    }) =>
       unwrap(await api.PATCH('/api/v1/me', { body: input })),
-    onSuccess: (me) => queryClient.setQueryData(ME, me),
+    onSuccess: faceChanged,
+  });
+}
+
+/** Takes in the account as it is now, and has every screen that shows the player ask again. */
+function faceChanged(me: Me): void {
+  queryClient.setQueryData(ME, me);
+  queryClient.invalidateQueries({ queryKey: SOCIAL });
+  queryClient.invalidateQueries({ queryKey: LEADERBOARDS });
+}
+
+/** Shows the player by a photo of their own, in place of the avatar or the picture before it. */
+export function useSetPicture() {
+  return useMutation({
+    mutationFn: async (picture: PickedPicture) =>
+      unwrap(
+        await api.PUT('/api/v1/me/picture', {
+          headers: { 'Content-Type': picture.contentType },
+          // The types know a file as a string. It goes out as the bytes it is.
+          body: picture.body as unknown as string,
+          bodySerializer: (body) => body as unknown as BodyInit,
+        })
+      ),
+    onSuccess: faceChanged,
+  });
+}
+
+/** Takes the player's picture down. They are shown by their avatar again. */
+export function useRemovePicture() {
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/v1/me/picture')),
+    onSuccess: faceChanged,
   });
 }
 

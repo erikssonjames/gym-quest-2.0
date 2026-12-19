@@ -152,7 +152,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A moment plays once. What the phone has shown is the phone's to remember, per user: the level
   (`progression/level-up.tsx`), the tier of every badge (`quests/tier-moment.ts`), and the
   workouts whose earned moment is still owed (`uncelebrated` in the training store).
-- The game's art (rank emblems, badge emblems, GymQuest's own icons) is data in
+- What is unread is a mark on the phone too (`mobile/src/unread`): a screen calls `useSeeing` with
+  what is on it, and the tab bar compares that with what is there now.
+- A player is shown by `PlayerAvatar`, never by a letter or an icon. A picture is drawn again by the
+  backend before it is kept, and can be read by anybody who has its id (`docs/decisions/0039`).
+- The game's art (rank emblems, rank cards, badge emblems, avatars, GymQuest's own icons) is data in
   `mobile/src/ui/art`, drawn by the app and never an image file. It imports neither React nor
   React Native, so `pnpm art` can run it. A rank or a badge is found by the `id` the backend
   sends, and one the app has no drawing for still gets one (`docs/decisions/0030`).
