@@ -1,7 +1,9 @@
 package com.heroweight.training.catalog;
 
 import com.heroweight.platform.ApiException;
+import com.heroweight.training.Equipment;
 import com.heroweight.training.ExerciseKind;
+import com.heroweight.training.MuscleGroup;
 import com.heroweight.training.Skill;
 import java.math.BigDecimal;
 import java.util.Collection;

@@ -1,4 +1,4 @@
-package com.heroweight.training.catalog;
+package com.heroweight.training;
 
 public enum Equipment {
     BARBELL,
