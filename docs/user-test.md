@@ -79,6 +79,8 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `unasked` | From before the age and the terms were asked about | A10 |
 | `outdated` | Agreed to terms that have changed since | A11 |
 | `leaving` | Asked for the account to be deleted three days ago | A9 |
+| `member` | Has HeroWeight Plus for another month | K2 |
+| `lapsed` | Had HeroWeight Plus until two days ago | K3, K4 |
 
 `newcomer@quest.test` has no account: it is for signing up.
 
@@ -399,6 +401,23 @@ order, after everything above.* Anything else is a finding, and the most serious
 **J2. The backend is gone.** `docker compose stop user-test-backend`, then use the app. *Every screen
 says it cannot reach HeroWeight. Nothing that was logged is lost.* Start it again with
 `docker compose --profile user-test up -d`.
+
+## K. HeroWeight Plus
+
+It is shown to everybody here, and in production to nobody yet but those who were given it.
+
+**K1. What it is.** As `veteran`, Profile, `HeroWeight Plus`. *You do not have it, and it cannot be bought
+yet. What is in it is listed as coming, and what it never sells is said.*
+
+**K2. With Plus.** As `member`, Profile. *The row says until when. The screen says `You have Plus` and
+the same day.*
+
+**K3. Plus that ended.** As `lapsed`, Profile. *The row and the screen say when it ended.*
+
+**K4. Giving it.** As `boss`, `Find a player`, `lapsed`, `HeroWeight Plus`.
+1. `Give 30 days`. *`Has Plus`, until thirty days from now.* Again. *Sixty.*
+2. Sign in as `lapsed`. *The row on Profile says the same day.*
+3. As `boss`, `End it now`. *`Does not have Plus`, ended today.*
 
 ## What no flow reaches
 

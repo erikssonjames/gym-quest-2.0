@@ -7,6 +7,7 @@ import {
   BicepsFlexed,
   CalendarDays,
   Camera,
+  ChartLine,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -29,6 +30,7 @@ import {
   Flag,
   Flame,
   Gavel,
+  Gem,
   Gift,
   Hourglass,
   Image as ImageIcon,
@@ -107,6 +109,8 @@ const ICONS = {
   document: FileText,
   help: LifeBuoy,
   bodyweight: Weight,
+  /** HeroWeight Plus. */
+  membership: Gem,
   email: Mail,
   password: KeyRound,
   showPassword: Eye,
@@ -177,6 +181,8 @@ const ICONS = {
   // Records.
   /** A personal record: the player's best set of an exercise. */
   personalRecord: Award,
+  /** How something developed, as a line over time. */
+  chart: ChartLine,
   /** A leaderboard: players ranked by a set a reviewer has seen. */
   leaderboard: Crown,
 

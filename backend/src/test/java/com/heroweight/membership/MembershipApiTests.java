@@ -1,0 +1,234 @@
+package com.heroweight.membership;
+
+import static com.heroweight.support.TestApi.newEmail;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+
+import com.heroweight.ApiIntegrationTest;
+import com.heroweight.identity.AccountPurged;
+import com.heroweight.platform.ApiException;
+import com.heroweight.platform.Ids;
+import com.heroweight.support.RecordingMailer;
+import com.heroweight.support.TestApi;
+import com.heroweight.support.TestApi.Reply;
+import com.heroweight.support.TestApi.SignedIn;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+/** HeroWeight Plus as an admin gives it: who has it, until when, and what becomes of it. */
+@ApiIntegrationTest
+class MembershipApiTests {
+
+    // Named in the test profile's heroweight.identity.admin-emails. Not the boss: RolesApiTests needs
+    // to be the first to sign that one up.
+    private static final String ADMIN_EMAIL = "reviewer@example.com";
+
+    private static final String MINE = "/api/v1/me/membership";
+
+    @Value("${local.server.port}")
+    int port;
+
+    @Autowired
+    RecordingMailer mailer;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    Memberships memberships;
+
+    @Autowired
+    ApplicationEventPublisher events;
+
+    @Autowired
+    TransactionTemplate transaction;
+
+    TestApi api;
+    SignedIn player;
+    SignedIn admin;
+
+    @BeforeEach
+    void setUp() {
+        api = new TestApi(port, mailer);
+        player = api.register(newEmail());
+        admin = admin();
+    }
+
+    @Test
+    void aPlayerStartsWithoutPlus() {
+        Reply mine = api.get(MINE, player.accessToken());
+
+        assertThat(mine.status()).isEqualTo(200);
+        // Switched on in the test profile.
+        assertThat(mine.body().get("shown").asBoolean()).isTrue();
+        assertThat(mine.body().get("active").asBoolean()).isFalse();
+        assertThat(mine.body().has("until")).isFalse();
+        assertThat(api.get(MINE, null).status()).isEqualTo(401);
+
+        assertThat(memberships.isMember(id(player))).isFalse();
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> memberships.require(id(player)))
+                .satisfies(refused -> {
+                    assertThat(refused.getStatusCode().value()).isEqualTo(402);
+                    assertThat(refused.code()).isEqualTo("membership_required");
+                });
+    }
+
+    @Test
+    void anAdminGivesPlusUntilADateAndCanMoveIt() {
+        Instant inAMonth = inDays(30);
+        Reply given = give(player, inAMonth);
+
+        assertThat(given.status()).isEqualTo(200);
+        assertThat(given.body().get("active").asBoolean()).isTrue();
+        JsonNode mine = api.get(MINE, player.accessToken()).body();
+        assertThat(mine.get("active").asBoolean()).isTrue();
+        assertThat(Instant.parse(mine.get("until").asString())).isEqualTo(inAMonth);
+        assertThat(memberships.isMember(id(player))).isTrue();
+        assertThatCode(() -> memberships.require(id(player))).doesNotThrowAnyException();
+
+        // The later word counts, also when it is shorter.
+        Instant inAWeek = inDays(7);
+        give(player, inAWeek);
+        assertThat(Instant.parse(api.get(onAdmin(player.userId()), admin.accessToken()).text("until")))
+                .isEqualTo(inAWeek);
+    }
+
+    @Test
+    void plusEndsWhenItsDayHasPassed() {
+        give(player, inDays(30));
+        jdbc.update(
+                "update membership set granted_until = now() - interval '1 second' where id = ?::uuid",
+                player.userId());
+
+        JsonNode mine = api.get(MINE, player.accessToken()).body();
+        assertThat(mine.get("active").asBoolean()).isFalse();
+        assertThat(mine.has("until")).isTrue();
+        assertThat(memberships.isMember(id(player))).isFalse();
+    }
+
+    @Test
+    void anAdminEndsPlusAtOnce() {
+        give(player, inDays(30));
+
+        Reply ended = api.delete(onAdmin(player.userId()), admin.accessToken());
+        assertThat(ended.status()).isEqualTo(200);
+        assertThat(ended.body().get("active").asBoolean()).isFalse();
+        assertThat(memberships.isMember(id(player))).isFalse();
+
+        // Again, and for somebody who never had it: nothing changes, and no end is made up.
+        String until = ended.text("until");
+        assertThat(api.delete(onAdmin(player.userId()), admin.accessToken()).text("until")).isEqualTo(until);
+        SignedIn other = api.register(newEmail());
+        assertThat(api.delete(onAdmin(other.userId()), admin.accessToken()).body().has("until"))
+                .isFalse();
+    }
+
+    @Test
+    void aGrantNeedsAnAccountAndAnEndThatMakesSense() {
+        assertThat(give(player, inDays(-1)).code()).isEqualTo("invalid_end");
+        assertThat(give(player, inDays(4000)).code()).isEqualTo("invalid_end");
+        assertThat(api.put(onAdmin(player.userId()), Map.of(), admin.accessToken()).status())
+                .isEqualTo(400);
+        String nobody = Ids.newId().toString();
+        assertThat(api.put(onAdmin(nobody), until(inDays(5)), admin.accessToken()).code())
+                .isEqualTo("user_not_found");
+        assertThat(api.get(onAdmin(nobody), admin.accessToken()).code()).isEqualTo("user_not_found");
+        assertThat(api.delete(onAdmin(nobody), admin.accessToken()).code()).isEqualTo("user_not_found");
+    }
+
+    @Test
+    void nobodyGivesThemselvesPlus() {
+        String path = onAdmin(player.userId());
+        assertThat(api.get(path, player.accessToken()).status()).isEqualTo(403);
+        assertThat(api.put(path, until(inDays(5)), player.accessToken()).status()).isEqualTo(403);
+        assertThat(api.delete(path, player.accessToken()).status()).isEqualTo(403);
+        assertThat(api.put(path, until(inDays(5)), null).status()).isEqualTo(401);
+        assertThat(memberships.isMember(id(player))).isFalse();
+    }
+
+    @Test
+    void theExportSaysUntilWhenAndNotWhichAdmin() {
+        give(player, inDays(30));
+
+        JsonNode kept = api.get("/api/v1/me/export", player.accessToken())
+                .body()
+                .get("data")
+                .get("membership");
+
+        assertThat(kept).hasSize(1);
+        assertThat(kept.get(0).has("granted_until")).isTrue();
+        assertThat(kept.toString()).doesNotContain(admin.userId());
+    }
+
+    @Test
+    void thePurgeOfAnAccountErasesItsMembershipOnly() {
+        SignedIn other = api.register(newEmail());
+        give(player, inDays(30));
+        give(other, inDays(30));
+
+        AccountPurged purged = new AccountPurged(id(player));
+        transaction.executeWithoutResult(status -> events.publishEvent(purged));
+        await(player.userId());
+        // The event can arrive twice.
+        transaction.executeWithoutResult(status -> events.publishEvent(purged));
+
+        assertThat(memberships.isMember(id(other))).isTrue();
+    }
+
+    private void await(String userId) {
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(8));
+        while (jdbc.queryForObject("select count(*) from membership where id = ?::uuid", Long.class, userId) > 0) {
+            if (Instant.now().isAfter(deadline)) {
+                throw new AssertionError("the membership is still there after 8 seconds");
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(e);
+            }
+        }
+    }
+
+    private Reply give(SignedIn to, Instant end) {
+        return api.put(onAdmin(to.userId()), until(end), admin.accessToken());
+    }
+
+    private static Map<String, String> until(Instant end) {
+        return Map.of("until", end.toString());
+    }
+
+    /** A midnight, which the database keeps exactly. */
+    private static Instant inDays(int days) {
+        return Instant.now().truncatedTo(ChronoUnit.DAYS).plus(Duration.ofDays(days));
+    }
+
+    private static String onAdmin(String userId) {
+        return "/api/v1/admin/memberships/" + userId;
+    }
+
+    private static UUID id(SignedIn who) {
+        return UUID.fromString(who.userId());
+    }
+
+    private SignedIn admin() {
+        try {
+            return api.login(ADMIN_EMAIL, TestApi.PASSWORD);
+        } catch (AssertionError notSignedUpYet) {
+            return api.register(ADMIN_EMAIL);
+        }
+    }
+}

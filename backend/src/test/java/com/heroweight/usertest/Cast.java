@@ -64,6 +64,7 @@ final class Cast {
         videos();
         social();
         accounts();
+        membership();
     }
 
     List<Player> players() {
@@ -712,5 +713,23 @@ final class Cast {
                         "select deletion_requested_at is not null and purge_after > now() from app_user where id = ?::uuid",
                         Boolean.class,
                         leaving.id()));
+    }
+
+    private void membership() {
+        Player member = player("member", "Has HeroWeight Plus for another month.");
+        Player lapsed = player("lapsed", "Had HeroWeight Plus until the day before yesterday.");
+        for (Player player : List.of(member, lapsed)) {
+            stage.at(stage.daysAgo(45, 9, 0), player::signUp);
+            regular(player, 0.9, 40, 4, 4);
+        }
+        stage.at(stage.daysAgo(32, 10, 0), () -> {
+            boss.givePlus(member, stage.daysAgo(-30, 12, 0));
+            boss.givePlus(lapsed, stage.daysAgo(2, 12, 0));
+        });
+        promise("member has Plus", () -> member.get("/api/v1/me/membership").get("active").asBoolean());
+        promise("lapsed had Plus and no longer has it", () -> {
+            JsonNode plus = lapsed.get("/api/v1/me/membership");
+            return !plus.get("active").asBoolean() && plus.has("until");
+        });
     }
 }

@@ -40,6 +40,107 @@
         "tags" : [ "admin" ]
       }
     },
+    "/api/v1/admin/memberships/{userId}" : {
+      "delete" : {
+        "description" : "It ends now. Fine for an account that has none.",
+        "operationId" : "endMembership",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Membership"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "End the HeroWeight Plus an admin gave",
+        "tags" : [ "admin" ]
+      },
+      "get" : {
+        "operationId" : "getPlayerMembership",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Membership"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Whether an account has HeroWeight Plus",
+        "tags" : [ "admin" ]
+      },
+      "put" : {
+        "description" : "Nobody pays for it. It takes the place of what was given before, longer or shorter. `invalid_end` for a date that has passed or is more than ten years ahead.",
+        "operationId" : "grantMembership",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GrantMembershipRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Membership"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Give an account HeroWeight Plus until a date",
+        "tags" : [ "admin" ]
+      }
+    },
     "/api/v1/admin/operations" : {
       "get" : {
         "description" : "What the data health checks found when they last ran, how every scheduled job last fared, the events between modules that are still unhandled, and the size of the review queue and of the database. Nothing here is repaired by the service: a finding is for a person to look at.",
@@ -1478,6 +1579,29 @@
         } ],
         "summary" : "Everything HeroWeight keeps about the account, as one document",
         "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/membership" : {
+      "get" : {
+        "description" : "What only members get answers `membership_required` (402) to anybody else.",
+        "operationId" : "getMembership",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Membership"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Whether the player has HeroWeight Plus, and until when",
+        "tags" : [ "membership" ]
       }
     },
     "/api/v1/me/password" : {
@@ -3606,6 +3730,17 @@
         },
         "required" : [ "player", "requestedAt" ]
       },
+      "GrantMembershipRequest" : {
+        "type" : "object",
+        "properties" : {
+          "until" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it ends, at most ten years ahead."
+          }
+        },
+        "required" : [ "until" ]
+      },
       "ImposeSanctionRequest" : {
         "type" : "object",
         "properties" : {
@@ -3960,6 +4095,25 @@
           }
         },
         "required" : [ "ageConfirmed", "banned", "createdAt", "face", "hasPassword", "id", "providers", "roles", "termsAccepted" ]
+      },
+      "Membership" : {
+        "type" : "object",
+        "properties" : {
+          "active" : {
+            "type" : "boolean",
+            "description" : "Whether the player has Plus right now."
+          },
+          "shown" : {
+            "type" : "boolean",
+            "description" : "Whether the app shows Plus to this player at all. It stays out of sight until Plus is on offer, except for somebody who has it."
+          },
+          "until" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it ends, or ended. Left out for a player who never had it."
+          }
+        },
+        "required" : [ "active", "shown" ]
       },
       "MetaResponse" : {
         "type" : "object",

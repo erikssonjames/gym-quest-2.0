@@ -7,6 +7,7 @@ import com.heroweight.support.TestApi.Reply;
 import com.heroweight.support.TestApi.SignedIn;
 import com.heroweight.usertest.Stage.SetOf;
 import com.heroweight.usertest.Training.Session;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -191,6 +192,11 @@ final class Player {
             sanction.put("workoutId", workoutId);
         }
         put("/api/v1/admin/sanctions/" + Stage.newId(), sanction);
+    }
+
+    /** As an admin: gives a player HeroWeight Plus until then. */
+    void givePlus(Player other, Instant until) {
+        put("/api/v1/admin/memberships/" + other.id(), Map.of("until", until.toString()));
     }
 
     long totalXp() {

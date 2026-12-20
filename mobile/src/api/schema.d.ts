@@ -24,6 +24,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/memberships/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether an account has HeroWeight Plus */
+        get: operations["getPlayerMembership"];
+        /**
+         * Give an account HeroWeight Plus until a date
+         * @description Nobody pays for it. It takes the place of what was given before, longer or shorter. `invalid_end` for a date that has passed or is more than ten years ahead.
+         */
+        put: operations["grantMembership"];
+        post?: never;
+        /**
+         * End the HeroWeight Plus an admin gave
+         * @description It ends now. Fine for an account that has none.
+         */
+        delete: operations["endMembership"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/operations": {
         parameters: {
             query?: never;
@@ -820,6 +845,26 @@ export interface paths {
          * @description `data` has one list of rows per kind of thing: the account, the devices, the workouts with their sets, the XP, the quests, the records, the posts and so on. `videoFiles` lists an address for each of the player's videos that works for a few minutes. Passwords and the hashes of tokens are left out, and so is what other players reported about the player. Meant to be saved as a file.
          */
         get: operations["exportMyData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the player has HeroWeight Plus, and until when
+         * @description What only members get answers `membership_required` (402) to anybody else.
+         */
+        get: operations["getMembership"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1959,6 +2004,13 @@ export interface components {
             /** Format: date-time */
             requestedAt: string;
         };
+        GrantMembershipRequest: {
+            /**
+             * Format: date-time
+             * @description When it ends, at most ten years ahead.
+             */
+            until: string;
+        };
         ImposeSanctionRequest: {
             /** @enum {string} */
             kind: "XP_REVERSAL" | "LEADERBOARD_EXCLUSION" | "BAN";
@@ -2148,6 +2200,17 @@ export interface components {
             timeZone?: string;
             /** @description Missing until the user has picked one. */
             username?: string;
+        };
+        Membership: {
+            /** @description Whether the player has Plus right now. */
+            active: boolean;
+            /** @description Whether the app shows Plus to this player at all. It stays out of sight until Plus is on offer, except for somebody who has it. */
+            shown: boolean;
+            /**
+             * Format: date-time
+             * @description When it ends, or ended. Left out for a player who never had it.
+             */
+            until?: string;
         };
         MetaResponse: {
             commit: string;
@@ -3236,6 +3299,76 @@ export interface operations {
             };
         };
     };
+    getPlayerMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    grantMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantMembershipRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
+    endMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+        };
+    };
     getOperations: {
         parameters: {
             query?: never;
@@ -4296,6 +4429,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    getMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
                 };
             };
         };
