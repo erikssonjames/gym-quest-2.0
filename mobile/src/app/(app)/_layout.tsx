@@ -109,6 +109,7 @@ export default function AppLayout() {
           <Stack.Screen name="exercises" />
           <Stack.Screen name="plan/[id]" />
           <Stack.Screen name="plan/edit" />
+          <Stack.Screen name="plan/build" />
           <Stack.Screen name="quests" />
           <Stack.Screen name="quests/[id]" />
           <Stack.Screen name="records" />

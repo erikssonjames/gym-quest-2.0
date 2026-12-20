@@ -53,6 +53,7 @@ in a test that modules only touch each other's public API.
 | `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
 | `membership` | HeroWeight Plus: who has it and until when. Knows nothing about what is in it |
+| `coach` | Workouts built with AI: who may ask and how often, that they agreed to it, what the AI is told, and the check of what it answers |
 | `operations` | How the service itself is doing: the data health checks, how the jobs last fared, the numbers the alerts are made of. Reads every module's tables and writes to none of them. For the same reason, the export of a player's data |
 
 Modules communicate through domain events stored in the Modulith event publication registry, which
@@ -133,6 +134,17 @@ copied to a follower.
 `membership` sits low, on `identity` alone, so that any module can ask it. One with something only
 members get calls `Memberships.require` when the thing is asked for, and the app shows Plus when it
 is refused ([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)).
+
+`coach` sits on top of `training` and `membership`, and nothing depends on it. It asks training for the
+catalog and for what was trained lately, asks Claude, and keeps a proposal. Saving it as a plan is an
+ordinary request from the app to training
+([decision 48](decisions/0048-the-ai-proposes-a-workout-and-is-told-little.md)):
+
+```
+app puts a draft with an id of its own → WORKING, answered at once
+    → after the transaction: Claude is asked → the answer is checked → READY, or FAILED and no try used
+app asks for the draft every two seconds → shows the proposal → the plan editor → saved as any plan
+```
 
 A ban is the one effect between modules that is a call and not an event: `moderation` calls
 `identity.AccountAccess`, because identity is what every module builds on and cannot listen to any
@@ -328,6 +340,11 @@ it in is one component for skill quests and leaderboards (`src/media/video-proof
 `/records/[id]` is the history of one exercise, for members of HeroWeight Plus: a line chart for each
 measure (`src/ui/line-chart.tsx`) and the sessions behind them. The backend works it out when it is asked,
 from the same workouts as the records, and `training` adds how much each of them had of the exercise.
+
+`/plan/build` has a workout built by AI (`src/coach`). The backend says whether it is offered, whether the
+player agreed to it and how many tries are left. The screen asks for a draft under an id of its own, asks
+again every two seconds until it is done, and opens the proposal in the plan editor through `plan-draft.ts`
+without saving it. `Your data` takes the agreement back.
 
 Other players are the backend's (`src/social`). The Feed tab shows the posts it is sent, each in
 the backend's own sentences, with the reader's reaction and the way to the comments. A player's

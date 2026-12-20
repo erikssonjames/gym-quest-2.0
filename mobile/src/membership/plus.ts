@@ -21,10 +21,11 @@ type Feature = {
  */
 export const PLUS_FEATURES: Feature[] = [
   {
-    icon: 'workouts',
+    icon: 'ai',
     title: 'Build workouts with AI',
     line: 'Say what you want to train and how long you have, and get a workout to edit and save.',
-    ready: false,
+    ready: true,
+    href: '/plan/build',
   },
   {
     icon: 'chart',

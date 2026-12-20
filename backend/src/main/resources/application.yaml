@@ -209,6 +209,37 @@ heroweight:
     # bought and the terms, the privacy policy, the store listing and the landing page say so
     # (docs/roadmap.md, section 14). Somebody an admin gave Plus to has it and sees it either way.
     enabled: ${MEMBERSHIP_ENABLED:false}
+  coach:
+    # Workouts built with AI (docs/decisions/0048). Without a key the app does not offer it, and
+    # neither does it to somebody who is not shown HeroWeight Plus.
+    claude:
+      api-key: ${ANTHROPIC_API_KEY:}
+      base-url: ${COACH_BASE_URL:https://api.anthropic.com}
+      model: ${COACH_MODEL:claude-opus-5-5}
+      # How much the model thinks before it answers: low, medium, high. It is paid for as output.
+      effort: ${COACH_EFFORT:low}
+      # The longest answer, the thinking included. An answer that does not fit is of no use.
+      max-tokens: 8000
+      # For one attempt. One more is made when Claude is busy.
+      timeout: 90s
+    # Answers with a made-up workout when there is no key. Only for developer machines.
+    stand-in: false
+    # What an account without Plus can have built, ever. A draft that failed is not counted.
+    free-drafts: 3
+    # What a member can have built within the window.
+    member-drafts: 30
+    member-window: 30d
+    # What one account can ask for in a day, the failed ones included, because those cost as well.
+    starts-per-day: 15
+    # What everybody together can ask for in a day. A draft costs about five cents, so this is what
+    # a bad day can cost at most. Reaching it is logged as an error.
+    daily-ceiling: ${COACH_DAILY_CEILING:200}
+    # How far back the AI is told which exercises were trained.
+    recent-training: 28d
+    # How long what was asked and proposed is kept. The privacy policy says the same number.
+    text-retention: 30d
+    # A draft still being built after this long was lost when the service stopped.
+    give-up-after: 5m
   operations:
     # How long the modules get to follow an event before a gap between them counts as one: a
     # workout that integrity has not assessed after this long was not merely slow. A failed

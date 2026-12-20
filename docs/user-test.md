@@ -79,8 +79,8 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `unasked` | From before the age and the terms were asked about | A10 |
 | `outdated` | Agreed to terms that have changed since | A11 |
 | `leaving` | Asked for the account to be deleted three days ago | A9 |
-| `member` | Has HeroWeight Plus for another month, and four months of training | K2, K5 |
-| `lapsed` | Had HeroWeight Plus until two days ago | K3, K4, K5 |
+| `member` | Has HeroWeight Plus for another month, and four months of training | K2, K5, K6 |
+| `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K6 |
 
 `newcomer@quest.test` has no account: it is for signing up.
 
@@ -428,6 +428,21 @@ the same day, and `Exercise history` there opens the personal records.*
 4. `History` under `Plank`, and under `Pull-Up`. *One chart of the hold, one of the reps.*
 5. As `lapsed`, the same way. *`Part of HeroWeight Plus` on the row, and the screen leads to HeroWeight Plus.
    No chart.*
+
+**K6. A workout built with AI.** Here a stand-in answers instead of the AI, and says so. Start the backend
+with `ANTHROPIC_API_KEY` set to try the real one.
+1. As `veteran`, Workouts, `Build with AI`. *It says what is sent, to whom, and what never is, and asks before
+   anything else.* `Build workout` is not there until the box is ticked and `Agree` pressed.
+2. Choose a goal, a time and only `Dumbbell`, and `Build workout`. *`3 free tries` became two. It says that it
+   is working, then shows the workout with why, marked as made by AI.* Every exercise uses dumbbells or nothing.
+3. `Ask for a change`, write `shorter`, build. *Another version.*
+4. `Edit and save`, change something, `Save workout`. *It is among your workouts, like any other.*
+5. Build one and leave the screen while it works. Come back. *It is there.*
+6. Write `no answer` as the wish, and then `decline`. *The first says to try again, the second to say it in
+   another way. Neither costs a try.*
+7. Profile, `Your data`, `Workouts built with AI`, `Take it back`. *`Build with AI` asks again, and the last
+   workout is gone.*
+8. As `lapsed`, `Build with AI`. *No tries left, and the way to HeroWeight Plus.* As `member`. *Thirty.*
 
 ## What no flow reaches
 

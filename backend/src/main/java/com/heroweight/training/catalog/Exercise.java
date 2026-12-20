@@ -1,7 +1,9 @@
 package com.heroweight.training.catalog;
 
 import com.heroweight.platform.AssignedIdEntity;
+import com.heroweight.training.Equipment;
 import com.heroweight.training.ExerciseKind;
+import com.heroweight.training.MuscleGroup;
 import com.heroweight.training.Skill;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

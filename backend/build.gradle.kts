@@ -24,6 +24,7 @@ val springdocVersion = "3.2.1"
 val awsSdkVersion = "2.59.11"
 val s3MockVersion = "5.2.3"
 val sentryVersion = "8.66.0"
+val anthropicVersion = "3.25.0"
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -54,6 +55,8 @@ dependencies {
     implementation(platform("io.sentry:sentry-bom:$sentryVersion"))
     implementation("io.sentry:sentry-spring-boot-4")
     implementation("io.sentry:sentry-logback")
+    // Claude, which builds workouts (the coach module). Nothing is sent while ANTHROPIC_API_KEY is empty.
+    implementation("com.anthropic:anthropic-java:$anthropicVersion")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

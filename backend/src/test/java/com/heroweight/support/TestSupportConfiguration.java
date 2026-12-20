@@ -7,7 +7,7 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 
 /**
  * Test doubles for the outside world: the mail server, Google and Apple as issuers of ID tokens,
- * the programs that look into video files, and the push service.
+ * the programs that look into video files, the push service, and the AI that builds workouts.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestSupportConfiguration {
@@ -30,6 +30,13 @@ public class TestSupportConfiguration {
     @Primary
     RecordingPushSender recordingPushSender() {
         return new RecordingPushSender();
+    }
+
+    /** Builds workouts in place of Claude. */
+    @Bean
+    @Primary
+    ScriptedCoach scriptedCoach() {
+        return new ScriptedCoach();
     }
 
     @Bean(destroyMethod = "stop")

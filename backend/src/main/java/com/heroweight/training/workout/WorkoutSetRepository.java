@@ -1,6 +1,7 @@
 package com.heroweight.training.workout;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -48,6 +49,24 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
             group by s.workout_id
             """)
     List<Sum> sumUpByWorkout(UUID userId, UUID exerciseId);
+
+    /** How many sets of one exercise were done. */
+    interface Count {
+        UUID getExerciseId();
+
+        int getSets();
+    }
+
+    /** The sets of every exercise in the workouts the user finished since then, the most first. */
+    @Query(nativeQuery = true, value = """
+            select s.exercise_id as "exerciseId", count(*) as "sets"
+            from workout_set s
+            join workout w on w.id = s.workout_id
+            where w.user_id = :userId and w.finished_at >= :since
+            group by s.exercise_id
+            order by count(*) desc, s.exercise_id
+            """)
+    List<Count> countByExerciseSince(UUID userId, Instant since);
 
     @Modifying
     @Query("delete from WorkoutSet s where s.workoutId in :workoutIds")

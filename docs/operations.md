@@ -59,6 +59,7 @@ Every job writes down how its last run went (`job_run`). The Operations screen l
 | `video-check` | 15 seconds | Checks uploaded videos whose check did not run |
 | `video-cleanup` | 1 hour | Removes videos whose time is up |
 | `push-receipts` | 5 minutes | Asks Expo what became of the pushes it took |
+| `coach-clean-up` | 5 minutes | Gives up AI workouts that were lost when the service stopped, and removes the text of those older than 30 days |
 | `session-cleanup` | daily, 03:10 UTC | Removes ended sign-in sessions |
 | `account-cleanup` | daily, 03:20 UTC | Erases accounts whose grace period is over, and expired email codes |
 | `abandoned-workout-cleanup` | daily, 03:40 UTC | Removes workouts that were started and never finished |
@@ -90,6 +91,24 @@ group of alerts is mailed a minute after it starts, once a day while it lasts, a
 
 Alertmanager, Prometheus and Grafana run on the node they watch. When the node or its
 connection is down, nothing is sent.
+
+## The AI that builds workouts
+
+The backend asks Claude with the key in `ANTHROPIC_API_KEY`
+([decision 48](decisions/0048-the-ai-proposes-a-workout-and-is-told-little.md)). To switch it on: make a
+key in the Claude Console in a workspace of its own, set a spend limit on that workspace, and add the key
+to `apps/heroweight/secrets.sops.yaml`. To switch it off, empty it: the app stops offering it, and
+nothing else notices.
+
+What it costs is in the metrics `heroweight_coach_drafts_total` (by `outcome`: `ready`, `declined`,
+`no_answer`) and `heroweight_coach_tokens_total` (by `direction`), and per draft in the table
+`coach_draft`. These lines are logged at ERROR, so each one is a mail:
+
+| Line | Means |
+|---|---|
+| `workout not built`, with a status of 400 to 499 | Claude refuses us, not this player: the key, the spend limit or the request. Nobody gets a workout until it is fixed |
+| `workout not built`, the answer did not fit | `heroweight.coach.claude.max-tokens` is too low for the model and the effort |
+| `the daily ceiling for workouts built with AI is reached` | Everybody is told to come back tomorrow. Look in `coach_draft` at who asked: growth, or somebody playing. `COACH_DAILY_CEILING` raises it |
 
 ## Backup and restore
 

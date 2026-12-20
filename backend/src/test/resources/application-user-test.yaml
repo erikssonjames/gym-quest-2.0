@@ -19,6 +19,12 @@ heroweight:
   notifications:
     jobs:
       push-receipts-delay: 1d
+  membership:
+    # As in docker compose: the user test shows HeroWeight Plus to everybody.
+    enabled: true
+  coach:
+    jobs:
+      clean-up-delay: 1d
   operations:
     jobs:
       data-health-cron: "-"

@@ -1,4 +1,4 @@
-package com.heroweight.training.catalog;
+package com.heroweight.training;
 
 /** The part of the body an exercise mainly trains. The catalog is browsed by it. */
 public enum MuscleGroup {

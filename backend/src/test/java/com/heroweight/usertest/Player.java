@@ -199,6 +199,25 @@ final class Player {
         put("/api/v1/admin/memberships/" + other.id(), Map.of("until", until.toString()));
     }
 
+    /** Agrees to asking the AI and has a workout built. */
+    void buildWithAi() {
+        put("/api/v1/coach/consent", Map.of());
+        String draft = "/api/v1/coach/drafts/" + Stage.newId();
+        put(draft, Map.of("goal", "GENERAL", "minutes", 45));
+        Instant deadline = Instant.now().plusSeconds(10);
+        while (get(draft).get("status").asString().equals("WORKING")) {
+            if (Instant.now().isAfter(deadline)) {
+                throw new AssertionError(name + " still waits for a workout from AI");
+            }
+            try {
+                Thread.sleep(25);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(e);
+            }
+        }
+    }
+
     long totalXp() {
         return get("/api/v1/progression").get("totalXp").asLong();
     }

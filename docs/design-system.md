@@ -201,6 +201,13 @@ Added with the exercise history:
   point, the latest until another is touched, and the screen writes that point out above the chart:
   numbers are text in text colours, never on the line. Everything it shows is also in a list below it.
 
+Added with the AI workout builder:
+
+- **More than three short choices, or any number of them, are `ChoiceChips`** (`choice-chips.tsx`). Two or three
+  that take effect at once are still `Segmented`. A chosen chip has a tick besides its colour.
+- **What an AI made says so,** with the badge `Made by AI` next to its name, and the icon `ai` (sparkles) is
+  used for nothing else.
+
 To look at the art outside the app, run `pnpm art` and open `mobile/art-preview/`: every emblem
 and icon on the light and the dark card, at the sizes the app uses, and each as an SVG file.
 

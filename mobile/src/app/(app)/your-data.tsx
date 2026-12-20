@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { fieldError, formError } from '@/api/errors';
 import { useMeta } from '@/api/meta';
 import { useMe, type Me } from '@/auth/api';
+import { useCoach, useWithdrawFromAi } from '@/coach/api';
 import { useDownloadMyData, useRemoveBodyweight, useSetBodyweight } from '@/legal/api';
 import { openLegal, writeTo } from '@/legal/links';
 import { iconFor, IconTile } from '@/ui/app-icon';
@@ -21,7 +22,7 @@ import { TextField } from '@/ui/text-field';
 
 /**
  * What a player can do about the data HeroWeight keeps on them: take a copy, tell or take back
- * their body weight, read the privacy policy and the terms, and find who to write to. Deleting
+ * their body weight, stop using the AI, read the privacy policy and the terms, and find who to write to. Deleting
  * the account is on the Account screen, where the rest of the account is.
  */
 export default function YourDataScreen() {
@@ -41,6 +42,7 @@ export default function YourDataScreen() {
 
       <CopySection />
       <BodyweightSection key={me.data.bodyweightKg ?? 'none'} user={me.data} />
+      <AiSection />
 
       <Section label="To read">
         <Card size="flush">
@@ -96,6 +98,33 @@ function CopySection() {
         <ErrorNotice error={download.error} />
         <SubmitButton variant="secondary" submitting={download.isPending} onPress={() => download.mutate()}>
           {download.isSuccess ? 'Download it again' : 'Download your data'}
+        </SubmitButton>
+      </Card>
+    </Section>
+  );
+}
+
+/** Takes back the agreement that workouts are built with AI. Only there for a player who gave it. */
+function AiSection() {
+  const coach = useCoach();
+  const withdraw = useWithdrawFromAi();
+  if (!coach.data?.consented) {
+    return null;
+  }
+  return (
+    <Section label="Workouts built with AI">
+      <Card className="gap-3">
+        <Text className="text-muted-foreground">
+          You agreed to your requests, and which exercises you did lately, being sent to Anthropic. Take it
+          back, and nothing more is sent. What you asked for and what was built is removed here at once.
+          Workouts you saved stay.
+        </Text>
+        <ErrorNotice error={withdraw.error} />
+        <SubmitButton
+          variant="secondary"
+          submitting={withdraw.isPending}
+          onPress={() => withdraw.mutate()}>
+          Take it back
         </SubmitButton>
       </Card>
     </Section>

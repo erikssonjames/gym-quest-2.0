@@ -491,6 +491,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the player can have a workout built with AI */
+        get: operations["getCoach"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Agree to sending a request, and what was trained lately, to the AI */
+        put: operations["agreeToAi"];
+        post?: never;
+        /**
+         * Take that back
+         * @description What was asked and proposed is removed as well.
+         */
+        delete: operations["withdrawFromAi"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/drafts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A workout the AI is building or has built */
+        get: operations["getWorkoutDraft"];
+        /**
+         * Ask the AI for a workout
+         * @description Answers at once with a draft that is `WORKING`; ask for it until it is not. The id is made by the caller, and sending the same one again starts nothing new. Refused with `ai_consent_required` (403), `membership_required` (402) when the free tries are used, `no_tries_left` or `slow_down` (429), and `coach_busy` or `coach_unavailable` (503).
+         */
+        put: operations["buildWorkout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises": {
         parameters: {
             query?: never;
@@ -1730,6 +1789,13 @@ export interface components {
             /** @description What the player has to say. There is one appeal per sanction. */
             text: string;
         };
+        AskedWorkout: {
+            equipment: ("BARBELL" | "DUMBBELL" | "KETTLEBELL" | "MACHINE" | "CABLE" | "NONE" | "OTHER")[];
+            /** @enum {string} */
+            goal: "STRENGTH" | "MUSCLE" | "ENDURANCE" | "GENERAL";
+            /** Format: int32 */
+            minutes: number;
+        };
         /** @description One workout of a player, as a reviewer reads it. */
         AssessedWorkout: {
             /** @enum {string} */
@@ -1810,10 +1876,46 @@ export interface components {
             consent?: boolean;
             kg: number;
         };
+        BuildWorkoutRequest: {
+            /**
+             * Format: uuid
+             * @description The draft to change, for another version of it.
+             */
+            changes?: string;
+            /** @description What there is to train with. Nothing or an empty list is everything. What needs no equipment can always be picked. */
+            equipment?: ("BARBELL" | "DUMBBELL" | "KETTLEBELL" | "MACHINE" | "CABLE" | "NONE" | "OTHER")[];
+            /** @enum {string} */
+            goal: "STRENGTH" | "MUSCLE" | "ENDURANCE" | "GENERAL";
+            /** Format: int32 */
+            minutes: number;
+            /** @description The player's own words. */
+            wish?: string;
+        };
         ChangePasswordRequest: {
             /** @description Required when the account already has a password. */
             currentPassword?: string;
             newPassword: string;
+        };
+        CoachState: {
+            /** @description Whether the app offers this player to build workouts with AI. */
+            available: boolean;
+            /** @description Whether they agreed to their request being sent to the AI. */
+            consented: boolean;
+            /** @description The last draft there is something to see of. */
+            latest?: components["schemas"]["WorkoutDraft"];
+            member: boolean;
+            /**
+             * Format: date-time
+             * @description For a member with none left: when there is one again.
+             */
+            nextTryAt?: string;
+            /**
+             * Format: int32
+             * @description How many workouts they can have built: ever, or as a member within 30 days.
+             */
+            tries: number;
+            /** Format: int32 */
+            triesLeft: number;
         };
         /** @description A comment under a post. */
         Comment: {
@@ -2606,6 +2708,28 @@ export interface components {
              */
             xpIntoLevel: number;
         };
+        ProposedExercise: {
+            /** Format: uuid */
+            exerciseId: string;
+            /**
+             * Format: int32
+             * @description Reps per set. Not for holds.
+             */
+            targetReps?: number;
+            /**
+             * Format: int32
+             * @description Seconds per set. Only for holds.
+             */
+            targetSeconds?: number;
+            /** Format: int32 */
+            targetSets: number;
+        };
+        ProposedWorkout: {
+            exercises: components["schemas"]["ProposedExercise"][];
+            name: string;
+            /** @description Why it looks the way it does, in the AI's words. */
+            why: string;
+        };
         PushDeviceRequest: {
             /** @enum {string} */
             platform: "IOS" | "ANDROID";
@@ -3211,6 +3335,23 @@ export interface components {
             status: "CLEAR" | "FLAGGED" | "HELD" | "APPROVED" | "REJECTED" | "REVOKED" | "UNSEEN";
             /** Format: uuid */
             workoutId: string;
+        };
+        WorkoutDraft: {
+            /** @description What was asked for, to ask for another version of it. */
+            asked?: components["schemas"]["AskedWorkout"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Why there is no workout, when it failed.
+             * @enum {string}
+             */
+            problem?: "NO_ANSWER" | "DECLINED";
+            /** @enum {string} */
+            status: "WORKING" | "READY" | "FAILED";
+            /** @description The workout, when it is ready. */
+            workout?: components["schemas"]["ProposedWorkout"];
         };
         /** @description One thing the plausibility rules noted about a workout. */
         WorkoutNote: {
@@ -3950,6 +4091,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Badge"][];
+                };
+            };
+        };
+    };
+    getCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachState"];
+                };
+            };
+        };
+    };
+    agreeToAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachState"];
+                };
+            };
+        };
+    };
+    withdrawFromAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachState"];
+                };
+            };
+        };
+    };
+    getWorkoutDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutDraft"];
+                };
+            };
+        };
+    };
+    buildWorkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildWorkoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutDraft"];
                 };
             };
         };

@@ -717,7 +717,7 @@ final class Cast {
 
     private void membership() {
         Player member = player("member", "Has HeroWeight Plus for another month, and four months of training to draw.");
-        Player lapsed = player("lapsed", "Had HeroWeight Plus until the day before yesterday.");
+        Player lapsed = player("lapsed", "Had HeroWeight Plus until the day before yesterday, and has used the free tries of the AI.");
         stage.at(stage.daysAgo(125, 9, 0), member::signUp);
         regular(member, 0.9, 120, 3, 3);
         stage.at(stage.daysAgo(45, 9, 0), lapsed::signUp);
@@ -725,6 +725,11 @@ final class Cast {
         stage.at(stage.daysAgo(32, 10, 0), () -> {
             boss.givePlus(member, stage.daysAgo(-30, 12, 0));
             boss.givePlus(lapsed, stage.daysAgo(2, 12, 0));
+        });
+        stage.at(stage.daysAgo(1, 10, 0), () -> {
+            for (int i = 0; i < 3; i++) {
+                lapsed.buildWithAi();
+            }
         });
         promise("member has Plus", () -> member.get("/api/v1/me/membership").get("active").asBoolean());
         promise("member has a long history in an exercise that got heavier", () -> {
@@ -737,6 +742,10 @@ final class Cast {
         promise("lapsed had Plus and no longer has it", () -> {
             JsonNode plus = lapsed.get("/api/v1/me/membership");
             return !plus.get("active").asBoolean() && plus.has("until");
+        });
+        promise("lapsed has no free try of the AI left", () -> {
+            JsonNode coach = lapsed.get("/api/v1/coach");
+            return coach.get("available").asBoolean() && coach.get("triesLeft").asInt() == 0;
         });
     }
 

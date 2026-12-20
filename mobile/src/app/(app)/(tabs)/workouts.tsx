@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { View } from 'react-native';
 
+import { useCoach } from '@/coach/api';
 import { formatCount } from '@/lib/format';
 import { Badge, BadgeIcon, BadgeText } from '@/ui/badge';
 import { usePlans } from '@/training/api';
@@ -17,11 +18,12 @@ import { EmptyState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
 /**
- * Workouts: the plans the player has saved, and the way to make another. A plan that was saved
+ * Workouts: the plans the player has saved, and the ways to make another. A plan that was saved
  * without a connection is listed at once, marked as not synced until the backend has it.
  */
 export default function WorkoutsScreen() {
   const plans = usePlans();
+  const coach = useCoach();
 
   return (
     <Screen>
@@ -35,6 +37,12 @@ export default function WorkoutsScreen() {
         <ButtonIcon as={iconFor('add')} />
         <ButtonText>New workout</ButtonText>
       </Button>
+      {coach.data?.available && (
+        <Button variant="secondary" onPress={() => router.push('/plan/build')}>
+          <ButtonIcon as={iconFor('ai')} />
+          <ButtonText>Build with AI</ButtonText>
+        </Button>
+      )}
 
       {/* A failed refresh is only worth mentioning when there is no older list to show. */}
       <ErrorNotice error={plans.data ? undefined : plans.error} />
