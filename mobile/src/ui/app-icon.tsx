@@ -6,6 +6,7 @@ import {
   Bell,
   BicepsFlexed,
   CalendarDays,
+  CalendarRange,
   Camera,
   ChartColumn,
   ChartLine,
@@ -189,6 +190,8 @@ const ICONS = {
   chart: ChartLine,
   /** What all of the training comes to, one period next to another. */
   analysis: ChartColumn,
+  /** The report of a week: what it came to, written on the Monday after. */
+  weeklyReport: CalendarRange,
   /** A leaderboard: players ranked by a set a reviewer has seen. */
   leaderboard: Crown,
 

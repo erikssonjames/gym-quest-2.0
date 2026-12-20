@@ -46,4 +46,12 @@ public class QuestClaim extends AssignedIdEntity {
     public LocalDate getPeriodStart() {
         return periodStart;
     }
+
+    public int getXp() {
+        return xp;
+    }
+
+    public Instant getClaimedAt() {
+        return claimedAt;
+    }
 }

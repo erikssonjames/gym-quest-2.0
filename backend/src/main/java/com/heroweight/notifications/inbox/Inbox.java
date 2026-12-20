@@ -141,6 +141,9 @@ public class Inbox {
                 pushed.get(NotificationKind.Group.COMMENTS),
                 pushed.get(NotificationKind.Group.REWARDS),
                 pushed.get(NotificationKind.Group.REVIEWS),
+                // An app from before there were reports does not say.
+                pushed.getOrDefault(
+                        NotificationKind.Group.REPORTS, wanted.pushes(NotificationKind.Group.REPORTS)),
                 now);
     }
 

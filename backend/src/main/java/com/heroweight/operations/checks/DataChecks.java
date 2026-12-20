@@ -75,7 +75,8 @@ public final class DataChecks {
             "push_device.user_id",
             "membership.id",
             "coach_consent.id",
-            "coach_draft.user_id");
+            "coach_draft.user_id",
+            "weekly_report.user_id");
 
     private static final List<DataCheck> ALL = List.of(
             new DataCheck(
@@ -318,6 +319,15 @@ public final class DataChecks {
                                || to_char(t.sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC' AS ref
                     FROM push_ticket t
                     WHERE t.sent_at < :dayAgo
+                    """),
+            new DataCheck(
+                    "weekly-reports-written",
+                    "No weekly report has waited long to be written.",
+                    """
+                    SELECT 'the report of player ' || r.user_id || ' of the week of ' || r.week || ' has been due since '
+                               || to_char(r.due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC' AS ref
+                    FROM weekly_report r
+                    WHERE r.due_at < :settled
                     """));
 
     public static List<DataCheck> all() {

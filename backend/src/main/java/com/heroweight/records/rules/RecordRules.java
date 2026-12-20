@@ -8,7 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
  * nothing in the code repeats them. A change is a new version, added by a migration. What a
  * leaderboard asks of a video is in the board itself.
  */
-public record RecordRules(Estimate estimate, Board board, Analysis analysis) {
+public record RecordRules(Estimate estimate, Board board, Analysis analysis, Week week) {
 
     /** Strict on purpose: a misspelt name in the rules must fail, not quietly count as left out. */
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -78,6 +78,23 @@ public record RecordRules(Estimate estimate, Board board, Analysis analysis) {
             }
             if (levelPercent < 0 || plateauSessions < 1 || plateauDays < 0) {
                 throw new IllegalArgumentException("The numbers of a trend cannot be negative.");
+            }
+        }
+    }
+
+    /**
+     * What a week is compared with in the weekly report ({@code docs/decisions/0053}).
+     *
+     * @param averageWeeks an average is of this many weeks before it, and an exercise has improved when its best
+     *     of this many weeks is above its best of as many before them
+     * @param consistencyWeeks for how many weeks, this one included, the days trained are told
+     * @param listed how many improvements, and how many plateaus, are named at most
+     */
+    public record Week(int averageWeeks, int consistencyWeeks, int listed) {
+
+        public Week {
+            if (averageWeeks < 1 || consistencyWeeks < 1 || listed < 1) {
+                throw new IllegalArgumentException("A week is compared with at least one other.");
             }
         }
     }

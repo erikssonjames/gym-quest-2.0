@@ -77,7 +77,7 @@ shows it already, as planned and not on sale ([decision 51](decisions/0051-only-
 | | Free | Plus |
 |---|---|---|
 | Price | €0 | €4.99 a month, €39.99 a year |
-| In it | All training and the whole game, charts of the last 90 days, 3 workouts built with AI to try it | Charts of all time, training analysis (periods compared, muscles trained, where an exercise is going), 15 workouts built with AI every 30 days, supporter avatars, level card styles |
+| In it | All training and the whole game, charts of the last 90 days, a report of every week trained, 3 workouts built with AI to try it | Charts of all time, training analysis (periods compared, muscles trained, where an exercise is going), each weekly report next to the weeks before, 15 workouts built with AI every 30 days, supporter avatars, level card styles |
 
 Never for sale: XP, levels, ranks, badges, a saved streak, a place on a leaderboard.
 

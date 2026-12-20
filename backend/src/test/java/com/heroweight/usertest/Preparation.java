@@ -2,6 +2,7 @@ package com.heroweight.usertest;
 
 import com.heroweight.platform.jobs.FailedEventsJob;
 import com.heroweight.progression.rules.Rules;
+import com.heroweight.recap.weekly.WeeklyReportJob;
 import com.heroweight.support.RecordingMailer;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -40,6 +41,7 @@ final class Preparation {
                 service.getBean(MovableClock.class),
                 jdbc,
                 service.getBean(FailedEventsJob.class),
+                service.getBean(WeeklyReportJob.class)::run,
                 now,
                 zone);
         Rules rules = Rules.fromJson(new String(

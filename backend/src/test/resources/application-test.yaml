@@ -20,6 +20,11 @@ heroweight:
       video-check-delay: 1d
   membership:
     enabled: true
+  recap:
+    # A test writes the report right after causing it, and does it itself.
+    settle: 0s
+    jobs:
+      weekly-reports-delay: 1d
   coach:
     # Low enough for a test to reach.
     plus-drafts: 2

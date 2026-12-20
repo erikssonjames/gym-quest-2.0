@@ -39,6 +39,7 @@ first five findings as sentences. **Nothing is repaired automatically.**
 | `erased-accounts-forgotten` | A module still has rows of an account that no longer exists: `AccountPurged` did not arrive there. **This is personal data that should be gone** | As above, for `AccountPurged` and the table named. Treat it as urgent |
 | `videos-move-on` | A video has waited more than an hour for its check, or is kept hours past its time | Look at the jobs `video-check` and `video-cleanup` on the Operations screen, and at whether the object store answers |
 | `push-receipts-asked` | Expo was not asked what became of a push within a day | Look at the job `push-receipts` |
+| `weekly-reports-written` | A weekly report has been due for over an hour: it was not written on its Monday, or not again after a session of its week changed | Look at the job `weekly-reports` on the Operations screen, and in GlitchTip for `weekly report could not be written` with the report's player. A report that fails is tried again an hour later |
 
 A check with the status `ERROR` could not run: it took longer than thirty seconds, or a
 migration changed a column it reads. Until it runs again nothing watches what it watched.
@@ -59,6 +60,7 @@ Every job writes down how its last run went (`job_run`). The Operations screen l
 | `video-check` | 15 seconds | Checks uploaded videos whose check did not run |
 | `video-cleanup` | 1 hour | Removes videos whose time is up |
 | `push-receipts` | 5 minutes | Asks Expo what became of the pushes it took |
+| `weekly-reports` | 1 minute | Writes the weekly reports that are due: on Monday morning, the player's time, for the week before, and again when a session of a week changes. 500 a run at most |
 | `coach-clean-up` | 5 minutes | Gives up AI workouts that were lost when the service stopped, and removes the text of those older than 30 days |
 | `session-cleanup` | daily, 03:10 UTC | Removes ended sign-in sessions |
 | `account-cleanup` | daily, 03:20 UTC | Erases accounts whose grace period is over, and expired email codes |

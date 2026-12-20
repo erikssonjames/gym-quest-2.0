@@ -242,6 +242,16 @@ heroweight:
     text-retention: 30d
     # A draft still being built after this long was lost when the service stopped.
     give-up-after: 5m
+  recap:
+    # The report of a week is written on the Monday after it, at this time where the player is.
+    ready-at: "08:00"
+    # A report that has to be written again waits this long, for the other modules to hear of the
+    # same deleted session or the same decision.
+    settle: 30s
+    # How many reports one run of the job writes. It runs every minute.
+    per-run: 500
+    # A report that could not be written is tried again after this long.
+    retry-after: 1h
   operations:
     # How long the modules get to follow an event before a gap between them counts as one: a
     # workout that integrity has not assessed after this long was not merely slow. A failed

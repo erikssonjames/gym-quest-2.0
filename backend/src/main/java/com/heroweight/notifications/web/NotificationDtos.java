@@ -29,13 +29,14 @@ final class NotificationDtos {
                                     + "REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. "
                                     + "REVIEW: a reviewer decided about held XP, a video, an appeal, something the player "
                                     + "reported, or a post or a comment of theirs. SANCTION: a "
-                                    + "sanction was imposed or lifted.")
+                                    + "sanction was imposed or lifted. WEEKLY_REPORT: the report of the week that "
+                                    + "ended can be read.")
                     @NotNull
                     NotificationKind kind,
             @Schema(description = "What it says, a sentence to show as it is.") @NotNull String text,
             @Schema(description = "The player who did it. Missing when nobody did.") UUID actorId,
             @Schema(
-                            description = "Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; "
+                            description = "Where a tap leads. POST, PLAYER, SESSION and WEEKLY_REPORT name which one in `targetId`; "
                                     + "NONE leads nowhere; the others are a screen of their own.")
                     @NotNull
                     Target target,
@@ -90,7 +91,11 @@ final class NotificationDtos {
             @Schema(description = "Somebody commented on a post of the player's.") @NotNull Boolean comments,
             @Schema(description = "A badge tier was reached.") @NotNull Boolean rewards,
             @Schema(description = "A reviewer decided about something of the player's, or sanctioned them.") @NotNull
-                    Boolean reviews) {
+                    Boolean reviews,
+            @Schema(
+                            description = "The report of a week can be read. Always there in an answer. Left out of a "
+                                    + "request it stays as it is.")
+                    Boolean reports) {
 
         static SettingsBody of(Map<NotificationKind.Group, Boolean> pushed) {
             return new SettingsBody(
@@ -98,7 +103,8 @@ final class NotificationDtos {
                     pushed.get(NotificationKind.Group.REACTIONS),
                     pushed.get(NotificationKind.Group.COMMENTS),
                     pushed.get(NotificationKind.Group.REWARDS),
-                    pushed.get(NotificationKind.Group.REVIEWS));
+                    pushed.get(NotificationKind.Group.REVIEWS),
+                    pushed.get(NotificationKind.Group.REPORTS));
         }
 
         Map<NotificationKind.Group, Boolean> pushed() {
@@ -108,6 +114,9 @@ final class NotificationDtos {
             pushed.put(NotificationKind.Group.COMMENTS, comments);
             pushed.put(NotificationKind.Group.REWARDS, rewards);
             pushed.put(NotificationKind.Group.REVIEWS, reviews);
+            if (reports != null) {
+                pushed.put(NotificationKind.Group.REPORTS, reports);
+            }
             return pushed;
         }
     }

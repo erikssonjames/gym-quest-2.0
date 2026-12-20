@@ -52,6 +52,7 @@ in a test that modules only touch each other's public API.
 | `records` | The best set of every exercise of every workout, personal records and the training analysis worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
 | `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
+| `recap` | The weekly report: one stored per player and week, written on the Monday after and again when a session of the week changes |
 | `membership` | HeroWeight Plus: who has which tier, and until when. Knows nothing about what is in it |
 | `cosmetics` | Which avatars and card styles there are, and who may wear them: free, earned by level, or with Plus |
 | `coach` | Workouts built with AI: who may ask and how often, that they agreed to it, what the AI is told, and the check of what it answers |
@@ -137,6 +138,17 @@ members get calls `Memberships.require` when the thing is asked for, or `tierOf`
 the app shows Plus when it is refused ([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)).
 `identity` lies below it, so for avatars and card styles it declares what it asks (`AppearancePolicy`) and
 `cosmetics` answers. [membership.md](membership.md) lists what there is to ask.
+
+`recap` sits on top of `records`, `progression` and `quests`, and only `notifications` depends on it, through
+its event. It keeps one row of `weekly_report` per player and week, with the numbers of the week as JSON. Each of
+the three modules counts its own part for a week when asked (`records.TrainingWeeks`, `progression.XpWeeks`,
+`quests.RewardWeeks`) ([decision 53](decisions/0053-a-weekly-report-is-written-once-and-kept-true.md)):
+
+```
+WorkoutAssessed → recap: the session's week will have a report, due the Monday after at 08:00 the player's time
+WorkoutReviewed, WorkoutRevoked, WorkoutReinstated, WorkoutDeleted → recap: that week and the later ones are due again
+the job weekly-reports writes what is due → WeeklyReportReady (once, for the week that just ended) → notifications
+```
 
 `coach` sits on top of `training` and `membership`, and nothing depends on it. It asks training for the
 catalog and for what was trained lately, asks Claude, and keeps a proposal. Saving it as a plan is an
@@ -350,6 +362,10 @@ The training analysis is for members of HeroWeight Plus ([decision 52](decisions
 sets and what each exercise trains from `training` when it is asked and keeps nothing. The days somebody picked
 travel between the three screens in their addresses (`src/records/period.ts`), and the answers are not kept on
 the phone. The body is drawn from `src/ui/art/body.ts`.
+
+`/reports` is the archive of weekly reports and `/reports/[id]` one report (`src/reports`): what the week came
+to, and for members what it is compared with. Every number is the backend's; `words.ts` names them, and
+`share.tsx` makes a picture of the ones the player ticks, on the phone.
 
 `/plan/build` has a workout built by AI (`src/coach`). The backend says whether it is offered, whether the
 player agreed to it and how many tries are left. The screen asks for a draft under an id of its own, asks

@@ -119,15 +119,18 @@ in an accessible table. Avoid inferring injury risk or recovery from volume alon
 
 ## 4. Give subscribers a useful report every week
 
-- [ ] Summarize workouts, time, XP, levels, records and quests for everyone.
-- [ ] Add Plus comparisons, strongest improvements, muscle distribution, consistency, plateau
+- [x] Summarize workouts, time, XP, levels, records and quests for everyone.
+- [x] Add Plus comparisons, strongest improvements, muscle distribution, consistency, plateau
   indicators and upcoming milestones. Link every observation to its underlying sessions.
-- [ ] Calculate numbers deterministically. Optional AI wording must preserve the facts. Generate
+- [x] Calculate numbers deterministically. Optional AI wording must preserve the facts. Generate
   a useful report with AI disabled and avoid generic praise or guilt about missed workouts.
-- [ ] Use local week boundaries, store one snapshot per player and period, and handle retries,
+- [x] Use local week boundaries, store one snapshot per player and period, and handle retries,
   daylight-saving changes, corrections and deletions. Make notifications optional.
-- [ ] Add an archive and let players select individual statistics to share. For a first week,
+- [x] Add an archive and let players select individual statistics to share. For a first week,
   show the baseline and explain when comparisons become available.
+
+**Built** ([decision 53](decisions/0053-a-weekly-report-is-written-once-and-kept-true.md)). No AI wording: every
+sentence is written by code, so nothing is there to keep the facts. A week without training has no report.
 
 Example for a player with sufficient history:
 
@@ -168,7 +171,7 @@ offer Plus players historical comparisons, more detail and exclusive layouts.
   AI tries. Going back returns to the preview or form. Keep workouts and rewards uninterrupted.
 - [x] Keep purchasing unavailable and label restoration as unavailable until billing is connected.
 
-**Integration follow-ups.** Link from report detail when phase 4 ships. Configure the two store
+**Integration follow-ups.** The report detail offers Plus in place of the comparisons (phase 4). Configure the two store
 products and check renewal, purchase restoration and management in phase 7. See [membership](membership.md).
 
 ## 7. Test billing and expiry end to end

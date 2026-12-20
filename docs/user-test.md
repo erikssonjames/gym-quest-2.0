@@ -79,8 +79,9 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `unasked` | From before the age and the terms were asked about | A10 |
 | `outdated` | Agreed to terms that have changed since | A11 |
 | `leaving` | Asked for the account to be deleted three days ago | A9 |
-| `member` | Has Plus, the middle tier, for another month, and four months of training | K2, K5 to K7 |
-| `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K7 |
+| `member` | Has Plus, the middle tier, for another month, and four months of training, with a report of every week | K2, K5 to K8 |
+| `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K8 |
+| `starter` | Trained for the first time last week, and once this week | K8 |
 
 `newcomer@quest.test` has no account: it is for signing up.
 
@@ -347,7 +348,7 @@ are gone for both.* Unblock under `Privacy and notifications`. *They see each ot
 nobody follows anybody by itself.*
 
 **H9. Notifications.** As `notified`, the bell on Feed. *Ten, one of every kind, and the number
-goes away.* Press each one. *It opens what it is about.*
+goes away.* Press each one. *It opens what it is about.* `Your week of …` opens the report of last week.
 
 **H10. Privacy and notifications.** As `notified`.
 1. Make the account public. *Follows no longer ask.* What waits: answer it.
@@ -468,6 +469,23 @@ with `ANTHROPIC_API_KEY` set to try the real one.
    from the muscles.* Progress. *No level changed for looking; the deleted session's XP went with it.*
 8. `How it is counted`. *It explains every number on the screen, and what it does not say.*
 9. As `lapsed`, the same way. *`Part of HeroWeight Plus`, and the way to it.*
+
+**K8. Weekly reports.** Reports are written on Monday morning for the week before; a week without a
+session has none.
+1. As `starter`, Progress, `Weekly reports`. *One report, of last week, and when the next one comes.* Open it.
+   *Three sessions, the time, the sets, the XP and the level. It says this is the first week and from which Monday
+   on it is compared with the weeks before. Nothing praises and nothing scolds.* Each session opens.
+2. As `member`, the same way. *A report of every week trained, the latest first.* Open the newest.
+   *Next to last week and to the average of four weeks, the strongest improvements, the muscles in direct and
+   indirect sets, the days trained in each of eight weeks, an exercise without a new best, and what is closest:
+   a level, a skill, a badge tier.* Every improvement and plateau opens its session, and a muscle its sets.
+3. `Share`. Tick two of the numbers off. *The picture has only what is ticked, and no name of a muscle or an
+   exercise you did not choose.* Share it (on a computer it downloads).
+4. Delete a session of last week, go back and wait a minute. *The report has one session fewer; a report of a week
+   whose only session was deleted is gone from the list.*
+5. As `lapsed`, open the newest report. *What the week came to, and in place of the comparisons, that they are a
+   part of HeroWeight Plus and the way to it.*
+6. As `notified`, `Privacy and notifications`. *`Weekly reports` can be switched off like the rest.*
 
 ## What no flow reaches
 

@@ -1,5 +1,6 @@
 package com.heroweight.progression.ledger;
 
+import com.heroweight.training.Skill;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -48,6 +49,24 @@ public interface XpEventRepository extends JpaRepository<XpEvent, UUID> {
                   where r.sourceType = e.sourceType and r.sourceId = e.sourceId and r.kind in :settled)
             """)
     long heldFor(UUID userId, XpEventKind hold, Collection<XpEventKind> settled);
+
+    /** What one kind of source paid in one skill, before a moment and between it and a later one. */
+    record Earned(XpSource source, Skill skill, long before, long during) {}
+
+    /**
+     * What a player has been paid up to a moment, by when the thing that paid happened. A reversal has
+     * the moment of what it reverses, so what was taken back is as if it had never been paid.
+     */
+    @Query("""
+            select new com.heroweight.progression.ledger.XpEventRepository$Earned(
+                e.sourceType, e.skill,
+                sum(case when e.occurredAt < :from then e.amount else 0L end),
+                sum(case when e.occurredAt < :from then 0L else e.amount end))
+            from XpEvent e
+            where e.userId = :userId and e.kind <> :hold and e.occurredAt < :to
+            group by e.sourceType, e.skill
+            """)
+    List<Earned> earnedUntil(UUID userId, Instant from, Instant to, XpEventKind hold);
 
     @Modifying
     @Query("delete from XpEvent e where e.userId = :userId")

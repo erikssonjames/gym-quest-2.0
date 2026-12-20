@@ -52,6 +52,7 @@ final class Stage {
 
     private final MovableClock clock;
     private final FailedEventsJob failedEvents;
+    private final Runnable weeklyReports;
     private final HttpClient http = HttpClient.newHttpClient();
     private final PriorityQueue<Step> steps =
             new PriorityQueue<>(Comparator.comparing(Step::at).thenComparingLong(Step::order));
@@ -68,12 +69,14 @@ final class Stage {
             MovableClock clock,
             JdbcTemplate jdbc,
             FailedEventsJob failedEvents,
+            Runnable weeklyReports,
             Instant now,
             ZoneId zone) {
         this.api = new TestApi(port, mailer);
         this.clock = clock;
         this.jdbc = jdbc;
         this.failedEvents = failedEvents;
+        this.weeklyReports = weeklyReports;
         this.now = now;
         this.zone = zone;
         this.today = LocalDate.ofInstant(now, zone);
@@ -110,6 +113,11 @@ final class Stage {
             settle();
         }
         clock.moveTo(now);
+    }
+
+    /** Writes the weekly reports that are due by now, as the job of the service does every minute. */
+    void writeReports() {
+        weeklyReports.run();
     }
 
     /** Waits until no event between the modules is on its way any more. */
