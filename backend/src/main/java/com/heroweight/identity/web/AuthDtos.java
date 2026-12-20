@@ -197,7 +197,8 @@ final class AuthDtos {
                             description = "One of the avatars the app draws, by its name. Choosing one takes the "
                                     + "player's picture down.")
                     @Pattern(regexp = "[a-z0-9-]{1,30}", message = "must be the name of an avatar")
-                    String avatar) {}
+                    String avatar,
+            @Pattern(regexp = "[a-z0-9-]{1,30}") String cardStyle) {}
 
     @Schema(name = "ChangePasswordRequest")
     record ChangePasswordRequest(

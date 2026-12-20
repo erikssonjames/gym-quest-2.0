@@ -16,8 +16,9 @@ public record Face(
         @Schema(
                         description = "Their picture, to be read from `/api/v1/pictures/{pictureId}`. A new picture "
                                 + "has a new id. Missing without one.")
-                UUID pictureId) {
+                UUID pictureId,
+        String cardStyle) {
 
     /** Somebody who has said nothing about how they want to be shown. */
-    public static final Face NONE = new Face(null, null);
+    public static final Face NONE = new Face(null, null, null);
 }

@@ -32,6 +32,9 @@ public class UserAccount extends AssignedIdEntity {
     private String username;
     private String displayName;
     private String avatar;
+    private String freeAvatar;
+    private String cardStyle;
+    private String freeCardStyle;
     private String timeZone;
     private int failedLogins;
     private Instant lockedUntil;
@@ -118,8 +121,31 @@ public class UserAccount extends AssignedIdEntity {
         return avatar;
     }
 
-    public void setAvatar(String avatar, Instant now) {
-        this.avatar = avatar;
+    public String getCardStyle() {
+        return cardStyle;
+    }
+
+    public String getFreeAvatar() {
+        return freeAvatar;
+    }
+
+    public String getFreeCardStyle() {
+        return freeCardStyle;
+    }
+
+    public void setLooks(String avatar, String card, boolean basicAvatar, boolean basicCard, Instant now) {
+        if (avatar != null) {
+            this.avatar = avatar;
+            if (basicAvatar) {
+                this.freeAvatar = avatar;
+            }
+        }
+        if (card != null) {
+            this.cardStyle = card;
+            if (basicCard) {
+                this.freeCardStyle = card;
+            }
+        }
         this.updatedAt = now;
     }
 

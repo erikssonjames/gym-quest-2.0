@@ -1,3 +1,4 @@
+import { styleFor } from '@/cosmetics/styles';
 import { useEffect, useId } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -48,6 +49,7 @@ type LevelCardProps = {
   xpForLevel: number;
   /** Sweeps a shine across the bar: a payout just moved it. */
   shine?: boolean;
+  cardStyle?: string;
 };
 
 /**
@@ -67,8 +69,9 @@ function LevelCard({
   xpIntoLevel,
   xpForLevel,
   shine = false,
+  cardStyle,
 }: LevelCardProps) {
-  const look = rankCard(rank.id, level);
+  const look = styleFor(cardStyle).look ?? rankCard(rank.id, level);
   const remaining = Math.max(0, xpForLevel - xpIntoLevel);
   const main = look && { color: look.text };
   const quiet = look && { color: look.quiet };

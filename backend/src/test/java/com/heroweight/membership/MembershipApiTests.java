@@ -67,6 +67,34 @@ class MembershipApiTests {
     }
 
     @Test
+    void looksFollowTheWearersRightsAndRestoreWithoutAnotherWrite() {
+        String me = "/api/v1/me";
+        String token = player.accessToken();
+        String page = "/api/v1/players/" + player.userId();
+        Map<String, String> looks = Map.of("avatar", "inferno", "cardStyle", "frozen");
+        assertThat(api.patch(me, Map.of("avatar", "fox", "cardStyle", "tide"), token).status()).isEqualTo(200);
+        assertThat(api.patch(me, looks, token).status()).isEqualTo(402);
+        assertThat(api.patch(me, Map.of("cardStyle", "made-up"), token).status()).isEqualTo(400);
+
+        give(player, Tier.LITE, inDays(2));
+        assertThat(api.patch(me, looks, token).status()).isEqualTo(402);
+        assertThat(api.patch(me, Map.of("avatar", "inferno"), token).status()).isEqualTo(200);
+        give(player, Tier.PLUS, inDays(2));
+        assertThat(api.patch(me, Map.of("avatar", "summit"), token).status()).isEqualTo(403);
+        assertThat(api.patch(me, looks, token).status()).isEqualTo(200);
+        JsonNode visible = api.get(page, admin.accessToken()).body().get("face");
+        assertThat(visible.get("cardStyle").asString()).isEqualTo("frozen");
+        assertThat(visible.get("avatar").asString()).isEqualTo("inferno");
+
+        api.delete(onAdmin(player.userId()), admin.accessToken());
+        JsonNode basic = api.get(page, admin.accessToken()).body().get("face");
+        assertThat(basic.get("avatar").asString()).isEqualTo("fox");
+        assertThat(basic.get("cardStyle").asString()).isEqualTo("tide");
+        give(player, Tier.MAX, inDays(2));
+        assertThat(api.get(me, token).body().get("face")).isEqualTo(visible);
+    }
+
+    @Test
     void aPlayerStartsWithoutPlus() {
         Reply mine = api.get(MINE, player.accessToken());
 

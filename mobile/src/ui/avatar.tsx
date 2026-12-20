@@ -13,6 +13,7 @@ type AvatarProps = {
   drawing: Drawing;
   /** The address of the player's own picture. */
   picture?: string;
+  portrait?: number;
   /** How wide and tall it is drawn. 40 leads a row, as an icon tile does. */
   size?: number;
   /** The player's rank, as a small emblem on the corner. */
@@ -23,7 +24,7 @@ type AvatarProps = {
  * Who a player is, at a glance: their picture or their drawn avatar in a disc. It is decoration:
  * the player's name always stands next to it as text, so a screen reader passes it by.
  */
-function Avatar({ drawing, picture, size = 40, rank }: AvatarProps) {
+function Avatar({ drawing, picture, portrait, size = 40, rank }: AvatarProps) {
   const [failed, setFailed] = useState<string>();
   const emblem = Math.round(size * 0.5);
   return (
@@ -41,6 +42,8 @@ function Avatar({ drawing, picture, size = 40, rank }: AvatarProps) {
             transition={120}
             onError={() => setFailed(picture)}
           />
+        ) : portrait ? (
+          <Image source={portrait} style={{ width: size, height: size }} contentFit="cover" />
         ) : (
           <Svg
             width={size}

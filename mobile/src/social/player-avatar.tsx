@@ -1,4 +1,5 @@
 import { apiBaseUrl } from '@/api/context';
+import { portraitFor } from '@/cosmetics/catalog';
 import type { components } from '@/api/schema';
 import { avatarOf } from '@/ui/art/avatars';
 import { Avatar } from '@/ui/avatar';
@@ -24,6 +25,7 @@ export function PlayerAvatar({ player, size, rank }: PlayerAvatarProps) {
   return (
     <Avatar
       drawing={avatarOf(face?.avatar, player.id)}
+      portrait={portraitFor(face?.avatar)?.source}
       picture={face?.pictureId ? pictureAddress(face.pictureId) : undefined}
       size={size}
       rank={rank}

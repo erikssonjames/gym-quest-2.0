@@ -1,13 +1,18 @@
 package com.heroweight.identity.account;
 
+import com.heroweight.identity.AppearancePolicy.Choice;
+import com.heroweight.identity.AppearancePolicy;
 import com.heroweight.identity.Face;
 import com.heroweight.platform.IdLocks;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +28,11 @@ public class ProfilePictures {
     private final IdLocks locks;
     private final Clock clock;
 
-    ProfilePictures(ProfilePictureRepository pictures, IdLocks locks, Clock clock) {
+    private final AppearancePolicy policy;
+
+    // Membership also uses UserDirectory. Resolve the policy only when reading or changing looks.
+    ProfilePictures(ProfilePictureRepository pictures, IdLocks locks, Clock clock, @Lazy AppearancePolicy policy) {
+        this.policy = policy;
         this.pictures = pictures;
         this.locks = locks;
         this.clock = clock;
@@ -59,6 +68,11 @@ public class ProfilePictures {
         return pictures.findById(pictureId).map(ProfilePicture::getImage);
     }
 
+    public void choose(UserAccount account, String avatar, String card, Instant now) {
+        Choice free = policy.validate(account.getId(), new Choice(avatar, card));
+        account.setLooks(avatar, card, free.avatar() != null, free.cardStyle() != null, now);
+    }
+
     /** What these accounts are shown by. */
     @Transactional(readOnly = true)
     public Map<UUID, Face> facesOf(Collection<UserAccount> accounts) {
@@ -68,14 +82,23 @@ public class ProfilePictures {
                     .forEach(owned -> pictureOf.put(owned.getUserId(), owned.getId()));
         }
         Map<UUID, Face> faces = new HashMap<>();
-        accounts.forEach(account ->
-                faces.put(account.getId(), new Face(account.getAvatar(), pictureOf.get(account.getId()))));
+        Map<UUID, Choice> choices = new HashMap<>();
+        accounts.forEach(a -> choices.put(a.getId(), new Choice(a.getAvatar(), a.getCardStyle())));
+        Map<UUID, Choice> visible = policy.visible(choices);
+        for (UserAccount account : accounts) {
+            UUID id = account.getId();
+            Choice choice = visible.get(id);
+            faces.put(id, new Face(
+                    choice.avatar() == null ? account.getFreeAvatar() : choice.avatar(),
+                    pictureOf.get(id),
+                    choice.cardStyle() == null ? account.getFreeCardStyle() : choice.cardStyle()));
+        }
         return faces;
     }
 
     /** What one account is shown by. */
     @Transactional(readOnly = true)
     public Face faceOf(UserAccount account) {
-        return new Face(account.getAvatar(), pictures.findIdOf(account.getId()).orElse(null));
+        return facesOf(List.of(account)).get(account.getId());
     }
 }

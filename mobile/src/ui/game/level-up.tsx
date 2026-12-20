@@ -21,6 +21,7 @@ const SPARKS: Spark[] = [
 ];
 
 type LevelUpProps = {
+  portrait?: React.ReactNode;
   /** The level reached. If one payout crossed several, the last of them. */
   level: number;
   totalXp: number;
@@ -35,7 +36,7 @@ type LevelUpProps = {
  * instead of it. A level that reaches a new rank is told as the rank: its emblem, its name, and
  * the level in the line under it.
  */
-function LevelUp({ level, totalXp, rank, onDismiss }: LevelUpProps) {
+function LevelUp({ portrait, level, totalXp, rank, onDismiss }: LevelUpProps) {
   useEffect(() => {
     successHaptic();
   }, []);
@@ -56,6 +57,7 @@ function LevelUp({ level, totalXp, rank, onDismiss }: LevelUpProps) {
         )}
         <Sparkles sparks={SPARKS} stay />
       </View>
+      {portrait}
       <Text variant="heading" role="heading" aria-level={1}>
         {rank ? `${rank.name} reached` : `Level ${formatNumber(level)} reached`}
       </Text>

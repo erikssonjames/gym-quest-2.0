@@ -171,6 +171,7 @@ export function useUpdateProfile() {
       displayName?: string;
       timeZone?: string;
       avatar?: string;
+      cardStyle?: string;
     }) =>
       unwrap(await api.PATCH('/api/v1/me', { body: input })),
     onSuccess: faceChanged,
