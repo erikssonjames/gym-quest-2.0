@@ -124,6 +124,7 @@ export default function AppLayout() {
           <Stack.Screen name="notifications" />
           <Stack.Screen name="social-settings" />
           <Stack.Screen name="your-data" />
+          <Stack.Screen name="plus" />
           <Stack.Screen name="record-video" />
           <Stack.Screen name="admin/reviews" />
           <Stack.Screen name="admin/decided" />

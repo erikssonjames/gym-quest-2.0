@@ -56,6 +56,8 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/heroweight_user_test
       SPRING_MAIL_HOST: mailpit
       ADMIN_EMAILS: boss@quest.test
+      # HeroWeight Plus is shown to everybody here, the way it will be once it is on offer.
+      MEMBERSHIP_ENABLED: "true"
       # A version above the app's shows the screen that asks for an update.
       MIN_APP_VERSION: ${USER_TEST_MIN_APP_VERSION:-0.1.0}
       MEDIA_S3_ENDPOINT: http://s3mock:9090

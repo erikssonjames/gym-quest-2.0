@@ -204,6 +204,11 @@ heroweight:
       receipts-kept: 24h
       # The phones of one player that are pushed to: the ones heard from last.
       devices-per-player: 10
+  membership:
+    # Whether players are shown that there is such a thing as HeroWeight Plus. Off until it can be
+    # bought and the terms, the privacy policy, the store listing and the landing page say so
+    # (docs/roadmap.md, section 14). Somebody an admin gave Plus to has it and sees it either way.
+    enabled: ${MEMBERSHIP_ENABLED:false}
   operations:
     # How long the modules get to follow an event before a gap between them counts as one: a
     # workout that integrity has not assessed after this long was not merely slow. A failed

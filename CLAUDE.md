@@ -129,6 +129,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   such thing, read through `identity.UserDirectory.bodyweightOf` (`docs/decisions/0035`).
 - Text one player writes for others to read goes through `platform.Wording.check` before it is
   stored (`docs/decisions/0036`). A post is not such text: the backend writes it.
+- HeroWeight Plus sells new tools and looks, never anything the game is decided by, and nothing that was
+  free before (`docs/decisions/0046`). What only members get asks `membership.Memberships` when it
+  is asked for; being a member is worked out from dates and never stored or copied. The app
+  unlocks nothing by itself. `MEMBERSHIP_ENABLED` keeps Plus out of sight until it is on offer.
 - A line is logged at ERROR only when a person should look at it: each one is a report in
   GlitchTip and an alert (`docs/decisions/0033`). A request that was refused is not an error.
 - The app talks to the crash reporter in one place, `mobile/src/lib/reporting.ts`. Only errors

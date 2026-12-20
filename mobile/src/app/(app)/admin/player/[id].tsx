@@ -11,6 +11,7 @@ import {
   joinMeta,
 } from '@/lib/format';
 import { newId } from '@/lib/ids';
+import { GivePlusSection } from '@/membership/give-plus';
 import {
   useDeleteUserAccount,
   useImposeSanction,
@@ -242,6 +243,8 @@ export default function PlayerScreen() {
           )}
         </Card>
       </Section>
+
+      <GivePlusSection userId={id} />
 
       <DeleteAccountSection userId={id} />
 

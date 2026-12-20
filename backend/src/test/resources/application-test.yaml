@@ -18,6 +18,8 @@ heroweight:
     jobs:
       # Tests run the check themselves, when they are ready for it.
       video-check-delay: 1d
+  membership:
+    enabled: true
   notifications:
     push:
       # A test asks for the receipt of a push right after it was "sent".

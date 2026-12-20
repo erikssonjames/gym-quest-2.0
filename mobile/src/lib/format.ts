@@ -84,6 +84,15 @@ export function formatDate(date: Date): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
+/**
+ * A day with its year, for one that can be a year away: `20 Jan 2027`. Takes a `Date` or an ISO
+ * timestamp.
+ */
+export function formatFullDate(value: Date | string): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return `${formatDate(date)} ${date.getFullYear()}`;
+}
+
 /** The date under a screen title: `Saturday 28 Nov`. */
 export function formatLongDate(date: Date): string {
   return `${WEEKDAYS[date.getDay()]} ${formatDate(date)}`;

@@ -34,7 +34,7 @@ public final class DataChecks {
     private static final String RECORDS = "16";
 
     /**
-     * Every table that keeps rows about an account, and the column that says whose they are. Three
+     * Every table that keeps rows about an account, and the column that says whose they are. Some
      * tables are keyed by the account's own id. A test finds every column called {@code user_id},
      * or named after one of the two players of a follow, a block or a report, and fails when one is
      * missing here. Section 12's export of a player's data reads the same list.
@@ -72,7 +72,8 @@ public final class DataChecks {
             "notification.user_id",
             "notification.actor_id",
             "notification_settings.id",
-            "push_device.user_id");
+            "push_device.user_id",
+            "membership.id");
 
     private static final List<DataCheck> ALL = List.of(
             new DataCheck(

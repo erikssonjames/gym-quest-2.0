@@ -114,7 +114,8 @@ final class ExportPlan {
             rows("reportsMade", "social_report", "reporter_id", "t.created_at, t.id"),
             rows("notifications", "notification", "user_id", "t.created_at, t.id"),
             rows("notificationSettings", "notification_settings", "id", "t.id"),
-            rows("pushDevices", "push_device", "user_id", "t.created_at, t.id"));
+            rows("pushDevices", "push_device", "user_id", "t.created_at, t.id"),
+            rows("membership", "membership", "id", "t.id", "granted_by"));
 
     /**
      * The columns that name an account and are in no part, each with why: the row is about what

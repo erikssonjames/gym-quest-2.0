@@ -7,6 +7,8 @@ import { useMeta } from '@/api/meta';
 import { useMe } from '@/auth/api';
 import { formatCount } from '@/lib/format';
 import { reportingEnabled } from '@/lib/reporting';
+import { useMembership } from '@/membership/api';
+import { membershipLine } from '@/membership/plus';
 import { useSanctions } from '@/moderation/api';
 import { useProgression } from '@/progression/api';
 import { PlayerAvatar } from '@/social/player-avatar';
@@ -31,6 +33,7 @@ export default function ProfileScreen() {
   const meta = useMeta();
   const sanctions = useSanctions();
   const progression = useProgression();
+  const membership = useMembership();
   const inPlace = (sanctions.data ?? []).filter((sanction) => !sanction.liftedAt).length;
   const unread = useStandingNews();
   const user = me.data;
@@ -113,6 +116,23 @@ export default function ProfileScreen() {
             title="Your data"
             subtitle="A copy of it, your body weight, the privacy policy and the terms"
           />
+          {/* Out of sight until Plus is on offer, except for somebody who has it. */}
+          {membership.data?.shown && (
+            <>
+              <Divider />
+              <ListRow
+                href="/plus"
+                leading={
+                  <IconTile
+                    name="membership"
+                    tone={membership.data.active ? 'primary' : 'neutral'}
+                  />
+                }
+                title="HeroWeight Plus"
+                subtitle={membershipLine(membership.data) ?? 'What is in it'}
+              />
+            </>
+          )}
           {/* Nearly nobody has anything here, and then there is nothing to show the way to. */}
           {sanctions.data && sanctions.data.length > 0 && (
             <>

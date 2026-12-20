@@ -25,6 +25,7 @@ Status values: `not started`, `in progress`, `done`.
 | 12.1 | Closing what was left open | The gaps sections 1 to 12 listed that need neither an account nor a phone: a plan saved without a connection and put in order, the earned moment for a workout paid later, a moment for a badge's tier, held XP in one number, a report answered to whoever made it, comments a stretch at a time, a switch for the posts that make themselves, the decided reviews, a development build profile, the alert for a report that waits | 12 | done, except what needs the accounts (see below) |
 | 12.2 | Landing page | `heroweight.jameseriksson.com` as an ad for the app, in place of the old browser app, and images to advertise with ([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md), [site/README.md](../site/README.md)) | 10 | done, except pictures from a real phone and the App Store button |
 | 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | in progress: everything is prepared, James walks through it (see below) |
+| 14 | HeroWeight Plus | A subscription for new tools and looks: workouts built with AI, exercise history, supporter looks, paid through the App Store | 3, 8, 12 | in progress: step 14.1 is built (see below) |
 
 ## Section 1: where it stands
 
@@ -527,7 +528,7 @@ Ready to be walked through ([decision 38](decisions/0038-prepared-players-are-pl
 
 - **The script** ([user-test.md](user-test.md)): the flows by area, each with its player, the steps
   and what must be seen. Every screen of a real build is in a flow.
-- **34 prepared players,** and `./gradlew preparePlayers`, which puts them there again in about a
+- **36 prepared players,** and `./gradlew preparePlayers`, which puts them there again in about a
   minute, in a database of their own. A test prepares them on every build.
 - **A backend for the sittings,** the docker compose profile `user-test`.
 - **The list of findings** ([user-test-findings.md](user-test-findings.md)), with two that were seen
@@ -650,6 +651,24 @@ them:
 - **Everything "left: a run on a real phone"**, unless the test is run on one. Those lists, one
   per section above, say what has never been seen outside the browser; a sitting on a phone
   should take them into the script.
+
+## Section 14: where it stands
+
+HeroWeight Plus sells new tools and looks, and never the game itself
+([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)). It is built in steps, and
+stays out of sight in production until the last one:
+
+| Step | Delivers | Status |
+|---|---|---|
+| 14.1 | Membership without money: who has Plus, an admin who can give it, the Plus screen | done |
+| 14.2 | Exercise history: charts of each exercise | not started |
+| 14.3 | Workouts built with AI, after the player agrees to it. Three tries for everybody | not started |
+| 14.4 | Supporter looks: avatars, level card styles, a mark that is off by default | not started |
+| 14.5 | Buying it: RevenueCat on top of Apple's in-app purchase, and restoring a purchase | not started |
+| 14.6 | Going live: the terms, the privacy policy, the store listing and the landing page, then `MEMBERSHIP_ENABLED=true` | not started |
+
+Steps 14.1 to 14.4 need no account with anybody but Anthropic. Step 14.5 needs the Apple Developer
+account with the Paid Apps Agreement, and a RevenueCat project.
 
 ## Section 11: where it stands
 
