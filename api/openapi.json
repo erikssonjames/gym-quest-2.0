@@ -5935,7 +5935,7 @@
         "properties" : {
           "avatar" : {
             "type" : "string",
-            "description" : "One of the avatars the app draws, by its name. Choosing one takes the player's picture down.",
+            "description" : "One of the avatars the app draws, by its name. Choosing one takes the player's picture down. One whose name starts with `supporter-` comes with HeroWeight Plus, and is `membership_required` (402) without it.",
             "pattern" : "[a-z0-9-]{1,30}"
           },
           "displayName" : {

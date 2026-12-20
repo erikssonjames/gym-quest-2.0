@@ -226,8 +226,9 @@ heroweight:
     stand-in: false
     # What anybody can have built, ever, with Plus Lite too. A draft that failed is not counted.
     free-drafts: 3
-    # What Plus and Plus Max can have built within the window. The app and the landing page say the same.
-    plus-drafts: 10
+    # What Plus and Plus Max can have built within the window, counted apart from the free ones. The app
+    # says both, and the landing page the first: only Plus is sold (docs/decisions/0051).
+    plus-drafts: 15
     max-drafts: 30
     member-window: 30d
     # What one account can ask for in a day, the failed ones included, because those cost as well.

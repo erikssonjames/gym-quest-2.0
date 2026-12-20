@@ -17,8 +17,33 @@ type Feature = {
   href?: Href;
 };
 
-/** How many workouts built with AI come with a tier, every 30 days. The backend counts them. */
-export const AI_WORKOUTS = { PLUS: 10, MAX: 30 } as const;
+/**
+ * How many workouts built with AI somebody can have: without Plus ever, with a tier every 30 days and
+ * counted apart from the free ones. The backend counts them.
+ */
+export const AI_WORKOUTS = { FREE: 3, PLUS: 15, MAX: 30 } as const;
+
+/** What everybody has. It is here to be compared with Plus, and nothing on it ever moves there. */
+export const FREE: Pick<Feature, 'icon' | 'title' | 'line'>[] = [
+  {
+    icon: 'train',
+    title: 'All of your training',
+    line: 'Workouts, plans and personal records, as many as you like.',
+  },
+  {
+    icon: 'quests',
+    title: 'The whole game',
+    line: 'XP, ranks, quests, badges, leaderboards and the feed.',
+  },
+  {
+    icon: 'ai',
+    title: `${AI_WORKOUTS.FREE} workouts built with AI`,
+    line: 'In total, to see if it is for you.',
+  },
+];
+
+/** The one tier that is on offer. The others are only given, and go on working (`docs/decisions/0051`). */
+export const OFFERED: Tier = 'PLUS';
 
 /**
  * What HeroWeight Plus contains, from the smallest tier to the largest. Each has everything of the one
@@ -49,7 +74,7 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
   {
     tier: 'PLUS',
     name: 'Plus',
-    line: 'Everything in Plus Lite, and help with what to train next.',
+    line: 'See how far you have come, and get help with what to train next.',
     features: [
       {
         icon: 'ai',
@@ -82,6 +107,29 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
   },
 ];
 
+/**
+ * Everything that comes with a tier, what it has from the smaller ones too, with the tier it starts
+ * at. Of two that lead to the same place, as the workouts built with AI do, the larger tier's counts.
+ */
+export function featuresOf(tier: Tier): (Feature & { from: Tier })[] {
+  const features = new Map<string, Feature & { from: Tier }>();
+  for (const one of TIERS.slice(0, TIERS.findIndex((other) => other.tier === tier) + 1)) {
+    for (const feature of one.features) {
+      features.set(String(feature.href ?? feature.title), { ...feature, from: one.tier });
+    }
+  }
+  return [...features.values()];
+}
+
+/** The tiers a player is shown: the one they have, and the one on offer unless theirs is larger. */
+export function tiersShownTo(membership: Membership): (typeof TIERS)[number][] {
+  return TIERS.filter(({ tier }) =>
+    membership.active && tier === membership.tier
+      ? true
+      : tier === OFFERED && !includes(membership, OFFERED)
+  );
+}
+
 /** What a tier is called. An answer the phone kept from before there were tiers has none. */
 export function tierName(tier: Tier | undefined): string {
   return TIERS.find((one) => one.tier === tier)?.name ?? 'Plus';
@@ -91,6 +139,18 @@ export function tierName(tier: Tier | undefined): string {
 export function includes(membership: Membership, tier: Tier): boolean {
   const place = (one: Tier | undefined) => TIERS.findIndex((other) => other.tier === one);
   return membership.active && place(membership.tier) >= place(tier);
+}
+
+/** The smallest tier that has each kind of look. The backend holds everybody to the same. */
+export const LOOKS = { supporterAvatars: 'LITE', cardStyles: 'PLUS' } as const;
+
+/**
+ * Whether a screen offers a kind of look to be chosen, or shows it locked with the way to Plus. Only
+ * for drawing the screen: the backend is asked when one is chosen, and refuses with
+ * `membership_required`. Locked for as long as the answer is not there.
+ */
+export function mayChoose(membership: Membership | undefined, look: keyof typeof LOOKS): boolean {
+  return membership !== undefined && includes(membership, LOOKS[look]);
 }
 
 /** How a player stands with Plus, as one line under its name. Nothing for one who never had it. */

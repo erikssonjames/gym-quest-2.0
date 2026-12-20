@@ -22,8 +22,8 @@ and how it is kept from costing more than it should.
   from the rows.
 - **The answer is asked for, not waited for.** The request answers at once, the backend asks Claude after
   its transaction, and the app asks for the draft until it is done. The id comes from the phone.
-- **Three tries in total for everybody, and more with Plus** (ten or thirty in thirty days, by
-  [tier](0049-plus-comes-in-three-tiers.md)). A draft that failed costs no try.
+- **Three tries in total for everybody, and more with Plus** (fifteen in thirty days,
+  [decision 51](0051-only-plus-is-offered.md)). A draft that failed costs no try.
   One account can ask fifteen times a day, failures included, and everybody together 200 times.
 - **No advice on injuries, illness or diet.** The AI is told to answer such a request with no workout,
   and the app then says to ask in another way.

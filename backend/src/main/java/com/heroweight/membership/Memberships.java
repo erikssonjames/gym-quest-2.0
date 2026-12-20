@@ -31,6 +31,11 @@ public class Memberships {
         return book.standingOf(userId).active();
     }
 
+    /** Whether a player has this tier right now, or a larger one. */
+    public boolean has(UUID userId, Tier least) {
+        return tierOf(userId).filter(tier -> tier.compareTo(least) >= 0).isPresent();
+    }
+
     /** Whether a player is shown that there is such a thing as Plus, and so what it has to offer. */
     public boolean isShownTo(UUID userId) {
         return book.standingOf(userId).shown();
@@ -38,7 +43,12 @@ public class Memberships {
 
     /** Lets a member of any tier through and refuses anybody else, in a way the app answers by showing Plus. */
     public void require(UUID userId) {
-        if (!isMember(userId)) {
+        require(userId, Tier.LITE);
+    }
+
+    /** Lets a member of this tier or a larger one through, and refuses anybody else in the same way. */
+    public void require(UUID userId, Tier least) {
+        if (!has(userId, least)) {
             throw new ApiException(
                     HttpStatus.PAYMENT_REQUIRED, "membership_required", "This is a part of HeroWeight Plus.");
         }

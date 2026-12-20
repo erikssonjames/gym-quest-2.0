@@ -130,10 +130,12 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - Text one player writes for others to read goes through `platform.Wording.check` before it is
   stored (`docs/decisions/0036`). A post is not such text: the backend writes it.
 - HeroWeight Plus sells new tools and looks, never anything the game is decided by, and nothing that was
-  free before (`docs/decisions/0046`). It comes in three tiers (`docs/decisions/0049`): `membership` knows which
+  free before (`docs/decisions/0046`). Only Plus is offered, next to Free (`docs/decisions/0051`); the backend keeps
+  three tiers (`docs/decisions/0049`): `membership` knows which
   one somebody has, and the module that has the thing decides what each tier gets. What only members get asks `membership.Memberships` when it
   is asked for; being a member is worked out from dates and never stored or copied. The app
-  unlocks nothing by itself. `MEMBERSHIP_ENABLED` keeps Plus out of sight until it is on offer.
+  unlocks nothing by itself. `MEMBERSHIP_ENABLED` keeps Plus out of sight until it is on offer. `docs/membership.md` says what to ask
+  for each thing, the looks included.
 - The AI proposes and never saves, and what it answers is checked before anybody sees it
   (`docs/decisions/0048`). What it is told is `coach.ai.Brief` and nothing else: no name, no id, no weights.
   Anything new that is sent to it goes into the consent in the app, the privacy policy and the store listing.

@@ -72,12 +72,12 @@ what this page says: change both. Once the app is listed, put the listing's addr
 **Price:** Free. No in-app purchases, no ads. This is what to submit for as long as Plus cannot be bought.
 
 **HeroWeight Plus**, from the day it is on sale (step 14.7 of the [roadmap](roadmap.md)). The landing page
-shows it already, as planned and not on sale ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)):
+shows it already, as planned and not on sale ([decision 51](decisions/0051-only-plus-is-offered.md)):
 
-| | Plus Lite | Plus | Plus Max |
-|---|---|---|---|
-| Price | €1.99 a month, €15.99 a year | €4.99 a month, €39.99 a year | €7.99 a month, €63.99 a year |
-| In it | The history of every exercise, supporter avatars | Lite, 10 workouts built with AI every 30 days, level card styles | Plus, with 30 workouts built with AI |
+| | Free | Plus |
+|---|---|---|
+| Price | €0 | €4.99 a month, €39.99 a year |
+| In it | All training and the whole game, 3 workouts built with AI to try it | The history of every exercise as charts, 15 workouts built with AI every 30 days, supporter avatars, level card styles |
 
 Never for sale: XP, levels, ranks, badges, a saved streak, a place on a leaderboard.
 

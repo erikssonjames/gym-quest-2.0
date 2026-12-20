@@ -3234,7 +3234,7 @@ export interface components {
         };
         /** @description Fields left out stay as they are. */
         UpdateProfileRequest: {
-            /** @description One of the avatars the app draws, by its name. Choosing one takes the player's picture down. */
+            /** @description One of the avatars the app draws, by its name. Choosing one takes the player's picture down. One whose name starts with `supporter-` comes with HeroWeight Plus, and is `membership_required` (402) without it. */
             avatar?: string;
             displayName?: string;
             /** @description The time zone of the phone, as an IANA name such as `Europe/Stockholm`. The app sends it when it differs from the one on the account. */

@@ -195,7 +195,8 @@ final class AuthDtos {
                     String timeZone,
             @Schema(
                             description = "One of the avatars the app draws, by its name. Choosing one takes the "
-                                    + "player's picture down.")
+                                    + "player's picture down. One whose name starts with `supporter-` comes "
+                                    + "with HeroWeight Plus, and is `membership_required` (402) without it.")
                     @Pattern(regexp = "[a-z0-9-]{1,30}", message = "must be the name of an avatar")
                     String avatar) {}
 

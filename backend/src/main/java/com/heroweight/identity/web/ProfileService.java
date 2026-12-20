@@ -5,6 +5,7 @@ import com.heroweight.identity.CurrentUser;
 import com.heroweight.identity.Face;
 import com.heroweight.identity.PictureRemoved;
 import com.heroweight.identity.Role;
+import com.heroweight.identity.SupporterAvatars;
 import com.heroweight.identity.account.Consents;
 import com.heroweight.identity.account.Passwords;
 import com.heroweight.identity.account.ProfilePictures;
@@ -64,6 +65,7 @@ class ProfileService {
     private final Passwords passwords;
     private final Consents consents;
     private final ProfilePictures pictures;
+    private final SupporterAvatars supporterAvatars;
     private final SessionService sessions;
     private final IdentityProperties properties;
     private final Mailer mailer;
@@ -76,6 +78,7 @@ class ProfileService {
             Passwords passwords,
             Consents consents,
             ProfilePictures pictures,
+            SupporterAvatars supporterAvatars,
             SessionService sessions,
             IdentityProperties properties,
             Mailer mailer,
@@ -86,6 +89,7 @@ class ProfileService {
         this.passwords = passwords;
         this.consents = consents;
         this.pictures = pictures;
+        this.supporterAvatars = supporterAvatars;
         this.sessions = sessions;
         this.properties = properties;
         this.mailer = mailer;
@@ -111,6 +115,10 @@ class ProfileService {
             user.setDisplayName(cleanDisplayName(displayName), now);
         }
         if (avatar != null) {
+            // Asked when it is put on, and not again: one that is worn stays on when Plus ends.
+            if (avatar.startsWith(SupporterAvatars.PREFIX) && !avatar.equals(user.getAvatar())) {
+                supporterAvatars.require(user.getId());
+            }
             user.setAvatar(avatar, now);
             // One or the other: whoever picks an avatar wants to be shown by it.
             pictures.remove(user.getId());

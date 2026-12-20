@@ -126,6 +126,11 @@ class MembershipApiTests {
         assertThat(api.put(onAdmin(player.userId()), noTier, admin.accessToken()).status())
                 .isEqualTo(400);
         assertThat(memberships.tierOf(id(player))).contains(Tier.MAX);
+
+        give(player, Tier.PLUS, inDays(30));
+        assertThat(memberships.has(id(player), Tier.LITE)).isTrue();
+        assertThat(memberships.has(id(player), Tier.PLUS)).isTrue();
+        assertThat(memberships.has(id(player), Tier.MAX)).isFalse();
     }
 
     @Test

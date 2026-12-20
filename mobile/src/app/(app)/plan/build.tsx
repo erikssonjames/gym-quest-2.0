@@ -25,7 +25,6 @@ import {
   type Equipment,
 } from '@/coach/labels';
 import { openLegal } from '@/legal/links';
-import { useMembership } from '@/membership/api';
 import { AI_WORKOUTS } from '@/membership/plus';
 import { useExerciseLookup } from '@/training/api';
 import { equipmentLabel, kindOf } from '@/training/labels';
@@ -273,9 +272,6 @@ function Request({ state, wish, onWish, onOpen }: RequestProps) {
 }
 
 function NoTriesLeft({ renews }: { renews: boolean }) {
-  const membership = useMembership();
-  // Those with the largest tier have nothing larger to be shown.
-  const more = !renews || membership.data?.tier === 'PLUS';
   return (
     <>
       <Card size="flush">
@@ -283,15 +279,13 @@ function NoTriesLeft({ renews }: { renews: boolean }) {
           icon={renews ? 'ai' : 'membership'}
           title={renews ? 'You have used your workouts for now' : 'Your free tries are used'}
           line={
-            !renews
-              ? `Plus has ${AI_WORKOUTS.PLUS} workouts built with AI every 30 days, and Plus Max ${AI_WORKOUTS.MAX}.`
-              : more
-                ? `Plus Max has ${AI_WORKOUTS.MAX} workouts every 30 days. What you saved stays.`
-                : 'What you saved stays, and you can always make one yourself.'
+            renews
+              ? 'What you saved stays, and you can always make one yourself.'
+              : `Plus has ${AI_WORKOUTS.PLUS} workouts built with AI every 30 days.`
           }
         />
       </Card>
-      {more && (
+      {!renews && (
         <Button variant="secondary" onPress={() => router.push('/plus')}>
           <ButtonText>See HeroWeight Plus</ButtonText>
         </Button>

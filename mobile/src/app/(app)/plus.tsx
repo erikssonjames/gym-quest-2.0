@@ -3,7 +3,14 @@ import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { useMembership } from '@/membership/api';
-import { includes, membershipLine, tierName, TIERS } from '@/membership/plus';
+import {
+  featuresOf,
+  FREE,
+  includes,
+  membershipLine,
+  tierName,
+  tiersShownTo,
+} from '@/membership/plus';
 import { IconTile } from '@/ui/app-icon';
 import { Badge, BadgeText } from '@/ui/badge';
 import { Card } from '@/ui/card';
@@ -14,8 +21,8 @@ import { ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
 /**
- * HeroWeight Plus: which tier the player has, what is in each, and what will never be. It cannot be
- * bought yet, and says so. Nobody is sent here unasked: the way to it is the row on Profile, and
+ * HeroWeight Plus: what the player has, what is free and what Plus adds, and what will never be sold.
+ * It cannot be bought yet, and says so. A tier that is not on offer is shown to whoever has it. Nobody is sent here unasked: the way to it is the row on Profile, and
  * later the things that need it.
  */
 export default function PlusScreen() {
@@ -54,7 +61,23 @@ export default function PlusScreen() {
         />
       </Card>
 
-      {TIERS.map(({ tier: each, name, line, features }) => (
+      <Section label="Free">
+        <Card size="flush">
+          {FREE.map((feature, index) => (
+            <Fragment key={feature.title}>
+              {index > 0 && <Divider />}
+              <ListRow
+                leading={<IconTile name={feature.icon} tone="neutral" />}
+                title={feature.title}
+                titleLines={2}
+                subtitle={feature.line}
+              />
+            </Fragment>
+          ))}
+        </Card>
+      </Section>
+
+      {tiersShownTo(membership.data).map(({ tier: each, name, line }) => (
         <Section key={each} label={name}>
           <Card size="flush">
             <View className="flex-row items-center gap-3 px-4 py-3">
@@ -65,13 +88,13 @@ export default function PlusScreen() {
                 </Badge>
               )}
             </View>
-            {features.map((feature) => (
+            {featuresOf(each).map((feature) => (
               <Fragment key={feature.title}>
                 <Divider />
                 <ListRow
                   leading={<IconTile name={feature.icon} tone="primary" />}
                   title={feature.title}
-                  href={includes(membership.data, each) ? feature.href : undefined}
+                  href={includes(membership.data, feature.from) ? feature.href : undefined}
                   titleLines={2}
                   subtitle={feature.line}
                   trailing={

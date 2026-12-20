@@ -134,6 +134,8 @@ copied to a follower.
 `membership` sits low, on `identity` alone, so that any module can ask it. One with something only
 members get calls `Memberships.require` when the thing is asked for, or `tierOf` where the tiers differ, and
 the app shows Plus when it is refused ([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)).
+`identity` lies below it, so for supporter avatars it declares what it asks (`SupporterAvatars`) and `membership`
+answers. [membership.md](membership.md) lists what there is to ask.
 
 `coach` sits on top of `training` and `membership`, and nothing depends on it. It asks training for the
 catalog and for what was trained lately, asks Claude, and keeps a proposal. Saving it as a plan is an
