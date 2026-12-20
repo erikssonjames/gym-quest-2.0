@@ -134,7 +134,7 @@ export default function SessionScreen() {
           </Card>
         ) : earning ? (
           <RewardEarned label="Workout complete" xp={paid.xp}>
-            {me.data && <PlayerAvatar player={me.data} size={48} />}
+            {me.data && <PlayerAvatar animated player={me.data} size={48} />}
             <Text variant="muted">{describeSkillXp(paid)}</Text>
             {records.data && records.data.length > 0 && (
               <Text variant="strong">{formatCount(records.data.length, 'new personal record')}</Text>

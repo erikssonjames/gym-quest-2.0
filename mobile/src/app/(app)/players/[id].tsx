@@ -64,7 +64,7 @@ export default function PlayerScreen() {
         title={playerName(player)}
         subtitle={playerStanding(player)}
         backTo="/feed"
-        accessory={<PlayerAvatar player={player} size={72} rank={player.rankId} />}
+        accessory={<PlayerAvatar animated player={player} size={72} rank={player.rankId} />}
       />
 
       {player.visible && <ProfileStyle player={player} />}

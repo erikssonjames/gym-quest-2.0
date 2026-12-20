@@ -14,7 +14,6 @@ import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
 import { LevelCard, RankSurface } from '@/ui/game/level-card';
-import { Sparkles } from '@/ui/game/reward';
 import { Screen, Section } from '@/ui/screen';
 import { SubmitButton } from '@/ui/submit-button';
 import { Text } from '@/ui/text';
@@ -120,6 +119,11 @@ function Preview({ user, choice, close }: { user: Me; choice: Selection; close: 
       const { width, height } = size.current;
       if (!snapshot.current || !width || !height) return;
       const web = Platform.OS === 'web';
+      // Allow the static portrait to render before taking the snapshot.
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+      if (!snapshot.current) return;
       const uri = await captureRef(snapshot.current, {
         format: 'png',
         width: 1200,
@@ -162,18 +166,11 @@ function Preview({ user, choice, close }: { user: Me; choice: Selection; close: 
             size.current = event.nativeEvent.layout;
           }}>
           <View className="items-center gap-2">
-            <View>
-              <PlayerAvatar player={{ id: user.id, face }} size={isAvatar ? 192 : 84} />
-              {portrait && premium && !equipped && (
-                <Sparkles
-                  stay
-                  sparks={[
-                    { left: 10, top: 16 },
-                    { left: 174, top: 126, delay: 400 },
-                  ]}
-                />
-              )}
-            </View>
+            <PlayerAvatar
+              animated={!share.isPending}
+              player={{ id: user.id, face }}
+              size={isAvatar ? 192 : 84}
+            />
             <Text variant="heading" numberOfLines={1}>
               @{user.username}
             </Text>
