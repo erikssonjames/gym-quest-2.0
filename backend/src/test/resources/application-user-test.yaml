@@ -22,6 +22,11 @@ heroweight:
   membership:
     # As in docker compose: the user test shows HeroWeight Plus to everybody.
     enabled: true
+  recap:
+    # The preparation writes the reports itself, as the weeks go by.
+    settle: 0s
+    jobs:
+      weekly-reports-delay: 1d
   coach:
     jobs:
       clean-up-delay: 1d

@@ -60,11 +60,13 @@ describe('featuresOf', () => {
     expect(plus.map((feature) => feature.title)).toEqual([
       'Charts of all time',
       'Training analysis',
+      'Weeks compared',
       'Supporter avatars',
       '15 workouts built with AI',
       'Level card styles',
     ]);
     expect(plus.map((feature) => feature.from)).toEqual([
+      'LITE',
       'LITE',
       'LITE',
       'LITE',
@@ -77,6 +79,7 @@ describe('featuresOf', () => {
     expect(featuresOf('MAX').map((feature) => feature.title)).toEqual([
       'Charts of all time',
       'Training analysis',
+      'Weeks compared',
       'Supporter avatars',
       '30 workouts built with AI',
       'Level card styles',

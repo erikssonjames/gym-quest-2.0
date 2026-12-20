@@ -13,6 +13,7 @@ const ICON: Record<Notification['kind'], IconName> = {
   BADGE: 'xp',
   REVIEW: 'review',
   SANCTION: 'standing',
+  WEEKLY_REPORT: 'weeklyReport',
 };
 
 export function notificationIcon(kind: Notification['kind']): IconName {
@@ -41,6 +42,8 @@ export function notificationHref(target: string, targetId: string | undefined): 
       return '/leaderboards';
     case 'STANDING':
       return '/standing';
+    case 'WEEKLY_REPORT':
+      return targetId ? { pathname: '/reports/[id]', params: { id: targetId } } : '/reports';
     default:
       return undefined;
   }
@@ -53,4 +56,5 @@ export const PUSH_GROUPS: { key: keyof NotificationSettings; title: string; deta
   { key: 'comments', title: 'Comments', detail: 'Somebody comments on a post of yours' },
   { key: 'rewards', title: 'Badges', detail: 'You reach a tier of a badge' },
   { key: 'reviews', title: 'Reviews', detail: 'A reviewer decides about something of yours' },
+  { key: 'reports', title: 'Weekly reports', detail: 'The report of a week you trained is ready' },
 ];

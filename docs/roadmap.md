@@ -669,6 +669,7 @@ stays out of sight in production until the last one:
 | 14.4 | Three tiers instead of one: which one somebody has, and what each gives ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)) | done |
 | 14.4.1 | A simpler offer: Free and Plus. 15 workouts built with AI every 30 days ([decision 51](decisions/0051-only-plus-is-offered.md), [membership.md](membership.md)) | done, except measuring the cost of a workout and asking testers |
 | 14.4.2 | Training analysis: charts of the last 90 days for everybody, and for Plus charts of all time, periods compared, muscles, where an exercise is going ([decision 52](decisions/0052-training-analysis-counts-and-does-not-judge.md)) | built and checked in the browser; a look on a real phone is left |
+| 14.4.3 | Weekly reports: what each week came to for everybody, and for Plus next to the weeks before, kept true when sessions change ([decision 53](decisions/0053-a-weekly-report-is-written-once-and-kept-true.md)) | built; a look on a real phone is left |
 | 14.5 | Supporter looks: avatars and level card styles ([player-looks.md](player-looks.md)). A mark that is off by default is not built | built; the checks on real devices are left |
 | 14.6 | Buying it: RevenueCat on top of Apple's in-app purchase, and restoring a purchase | not started |
 | 14.7 | Going live: the terms, the privacy policy, the store listing and the landing page, then `MEMBERSHIP_ENABLED=true` | not started |

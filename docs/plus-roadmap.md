@@ -120,15 +120,18 @@ in an accessible table. Avoid inferring injury risk or recovery from volume alon
 
 ## 4. Give subscribers a useful report every week
 
-- [ ] Summarize workouts, time, XP, levels, records and quests for everyone.
-- [ ] Add Plus comparisons, strongest improvements, muscle distribution, consistency, plateau
+- [x] Summarize workouts, time, XP, levels, records and quests for everyone.
+- [x] Add Plus comparisons, strongest improvements, muscle distribution, consistency, plateau
   indicators and upcoming milestones. Link every observation to its underlying sessions.
-- [ ] Calculate numbers deterministically. Optional AI wording must preserve the facts. Generate
+- [x] Calculate numbers deterministically. Optional AI wording must preserve the facts. Generate
   a useful report with AI disabled and avoid generic praise or guilt about missed workouts.
-- [ ] Use local week boundaries, store one snapshot per player and period, and handle retries,
+- [x] Use local week boundaries, store one snapshot per player and period, and handle retries,
   daylight-saving changes, corrections and deletions. Make notifications optional.
-- [ ] Add an archive and let players select individual statistics to share. For a first week,
+- [x] Add an archive and let players select individual statistics to share. For a first week,
   show the baseline and explain when comparisons become available.
+
+**Built** ([decision 53](decisions/0053-a-weekly-report-is-written-once-and-kept-true.md)). No AI wording: every
+sentence is written by code, so nothing is there to keep the facts. A week without training has no report.
 
 Example for a player with sufficient history:
 

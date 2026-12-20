@@ -20,7 +20,9 @@ public enum NotificationKind {
      */
     REVIEW(Group.REVIEWS, "A reviewer decided"),
     /** A reviewer sanctioned the player, or lifted a sanction. */
-    SANCTION(Group.REVIEWS, "Account standing");
+    SANCTION(Group.REVIEWS, "Account standing"),
+    /** The report of the week that ended can be read. */
+    WEEKLY_REPORT(Group.REPORTS, "Your week");
 
     /** What a player switches the push of on and off. */
     public enum Group {
@@ -28,7 +30,8 @@ public enum NotificationKind {
         REACTIONS,
         COMMENTS,
         REWARDS,
-        REVIEWS
+        REVIEWS,
+        REPORTS
     }
 
     private final Group group;

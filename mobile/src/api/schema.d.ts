@@ -1723,6 +1723,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/weekly-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's weekly reports, the latest first
+         * @description 20 at a time. A week is the player's own, from Monday, and its report is written on the Monday after. A week without a session that counts has none. A report is written again when a session in it is deleted or a reviewer decides about one.
+         */
+        get: operations["listWeeklyReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weekly-reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One weekly report
+         * @description What the week came to is for everybody. `insights` are a part of HeroWeight Plus, and missing without it. `report_not_found` for a report that is not the player's, and for one of a week in which nothing counts any more.
+         */
+        get: operations["getWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workout-plans": {
         parameters: {
             query?: never;
@@ -2701,16 +2741,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video, an appeal, something the player reported, or a post or a comment of theirs. SANCTION: a sanction was imposed or lifted.
+             * @description FOLLOW_REQUEST, NEW_FOLLOWER, FOLLOW_ACCEPTED: about who follows whom. REACTION, COMMENT: about a post of the player's. BADGE: a badge tier reached. REVIEW: a reviewer decided about held XP, a video, an appeal, something the player reported, or a post or a comment of theirs. SANCTION: a sanction was imposed or lifted. WEEKLY_REPORT: the report of the week that ended can be read.
              * @enum {string}
              */
-            kind: "FOLLOW_REQUEST" | "NEW_FOLLOWER" | "FOLLOW_ACCEPTED" | "REACTION" | "COMMENT" | "BADGE" | "REVIEW" | "SANCTION";
+            kind: "FOLLOW_REQUEST" | "NEW_FOLLOWER" | "FOLLOW_ACCEPTED" | "REACTION" | "COMMENT" | "BADGE" | "REVIEW" | "SANCTION" | "WEEKLY_REPORT";
             read: boolean;
             /**
-             * @description Where a tap leads. POST, PLAYER and SESSION name which one in `targetId`; NONE leads nowhere; the others are a screen of their own.
+             * @description Where a tap leads. POST, PLAYER, SESSION and WEEKLY_REPORT name which one in `targetId`; NONE leads nowhere; the others are a screen of their own.
              * @enum {string}
              */
-            target: "POST" | "PLAYER" | "FOLLOW_REQUESTS" | "BADGES" | "QUESTS" | "LEADERBOARDS" | "SESSION" | "STANDING" | "NONE";
+            target: "POST" | "PLAYER" | "FOLLOW_REQUESTS" | "BADGES" | "QUESTS" | "LEADERBOARDS" | "SESSION" | "STANDING" | "WEEKLY_REPORT" | "NONE";
             /** Format: uuid */
             targetId?: string;
             /** @description What it says, a sentence to show as it is. */
@@ -2738,6 +2778,8 @@ export interface components {
             follows: boolean;
             /** @description Somebody reacted to a post of the player's. */
             reactions: boolean;
+            /** @description The report of a week can be read. Always there in an answer. Left out of a request it stays as it is. */
+            reports?: boolean;
             /** @description A reviewer decided about something of the player's, or sanctioned them. */
             reviews: boolean;
             /** @description A badge tier was reached. */
@@ -3648,6 +3690,305 @@ export interface components {
             /** @description The parts the store does not have yet. Empty when all are there. */
             parts: components["schemas"]["VideoPart"][];
             video: components["schemas"]["Video"];
+        };
+        /** @description What a week came to. */
+        WeeklyReport: {
+            /** @description The badge tiers reached in the week, the earliest first. */
+            badges: components["schemas"]["WeeklyReportBadge"][];
+            /** @description The counts of the week, in the order to show them in. */
+            counts: components["schemas"]["WeeklyReportCount"][];
+            /** @description Whether it is the first week the player trained in, with nothing before it to be compared with. */
+            first: boolean;
+            /**
+             * Format: date
+             * @description The Monday.
+             */
+            from: string;
+            /** Format: uuid */
+            id: string;
+            /** @description A part of HeroWeight Plus: missing without it. */
+            insights?: components["schemas"]["WeeklyReportInsights"];
+            /** @description The quests claimed in the week, the earliest first. */
+            quests: components["schemas"]["WeeklyReportQuest"][];
+            /** @description The records the week set. One that was beaten twice is told once. */
+            records: components["schemas"]["WeeklyReportRecord"][];
+            /** @description What the numbers are made of, the earliest first. */
+            sessions: components["schemas"]["WeeklyReportSession"][];
+            /**
+             * Format: date
+             * @description The Sunday.
+             */
+            to: string;
+            xp: components["schemas"]["WeeklyReportXp"];
+        };
+        WeeklyReportBadge: {
+            badgeId: string;
+            name: string;
+            /** Format: int32 */
+            tier: number;
+            /** Format: int32 */
+            xp: number;
+        };
+        /** @description A week that has a session in it and no report yet. */
+        WeeklyReportComing: {
+            /**
+             * Format: date
+             * @description The Monday.
+             */
+            from: string;
+            /** Format: date-time */
+            readyAt: string;
+            /**
+             * Format: date
+             * @description The Sunday.
+             */
+            to: string;
+        };
+        /** @description One count of the week next to the weeks before it. */
+        WeeklyReportComparison: {
+            /** @description The average of the four weeks before. Missing until there are four. */
+            average?: number;
+            /** @enum {string} */
+            count: "SESSIONS" | "TRAINING_DAYS" | "SETS" | "VOLUME" | "MINUTES";
+            /** @description 0 when nothing was done then. Missing in the player's first week. */
+            lastWeek?: number;
+            value: number;
+        };
+        WeeklyReportCount: {
+            /**
+             * @description SESSIONS, TRAINING_DAYS, SETS: how many. VOLUME: the weight of every set times its reps, in kilograms. MINUTES: the length of all sessions together.
+             * @enum {string}
+             */
+            count: "SESSIONS" | "TRAINING_DAYS" | "SETS" | "VOLUME" | "MINUTES";
+            value: number;
+        };
+        WeeklyReportImprovement: {
+            /** @description The best of the four weeks before the last four. */
+            before: components["schemas"]["WeeklyReportReached"];
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /**
+             * @description What is compared: ONE_REP_MAX (an estimate) in kilograms, REPS, or SECONDS.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /** @description The best of the last four weeks. */
+            now: components["schemas"]["WeeklyReportReached"];
+            /** @description How far apart they are, in percent of the one before. */
+            percent: number;
+            /**
+             * Format: int32
+             * @description How many sessions with the exercise there were in the eight weeks.
+             */
+            sessions: number;
+        };
+        /** @description The week next to the ones before it. It says what was done and what changed, and never whether it was enough. */
+        WeeklyReportInsights: {
+            /**
+             * Format: date
+             * @description The Monday of the first week that has averages to be compared with. After this week while there are none.
+             */
+            averagesFrom: string;
+            /** @description In the order of `counts`. */
+            comparisons: components["schemas"]["WeeklyReportComparison"][];
+            /** @description Exercises of the week whose best of the last four weeks is above their best of the four before, the strongest first. */
+            improvements: components["schemas"]["WeeklyReportImprovement"][];
+            milestones: components["schemas"]["WeeklyReportMilestones"];
+            /** @description The muscles the week trained, and the ones the weeks before it did. */
+            muscles: components["schemas"]["WeeklyReportMuscle"][];
+            /** @description Exercises of the week without a new best for a while, the longest first. */
+            plateaus: components["schemas"]["WeeklyReportPlateau"][];
+            /** @description The last weeks up to this one, the earliest first. None from before the first session. */
+            weeks: components["schemas"]["WeeklyReportWeek"][];
+        };
+        /** @description What was closest when the week ended. */
+        WeeklyReportMilestones: {
+            /** @description The badge tiers the player was the furthest along to. */
+            badges: components["schemas"]["WeeklyReportNextTier"][];
+            /** Format: int32 */
+            nextLevel: number;
+            /** @description The skill that was closest to its next level. Missing when none has earned anything. */
+            skill?: components["schemas"]["WeeklyReportNextSkillLevel"];
+            /** Format: int64 */
+            xpToNextLevel: number;
+        };
+        WeeklyReportMuscle: {
+            /** @description Direct sets a week over the four weeks before. Missing until there are four. */
+            averageDirectSets?: number;
+            /**
+             * Format: int32
+             * @description Sets of exercises that are done for it.
+             */
+            directSets: number;
+            /**
+             * Format: int32
+             * @description Sets of exercises it works along in.
+             */
+            indirectSets: number;
+            /** @enum {string} */
+            muscle: "CHEST" | "FRONT_DELTS" | "SIDE_DELTS" | "REAR_DELTS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "TRAPS" | "UPPER_BACK" | "LATS" | "LOWER_BACK" | "ABS" | "OBLIQUES" | "GLUTES" | "QUADS" | "HAMSTRINGS" | "ADDUCTORS" | "CALVES";
+        };
+        WeeklyReportNextSkillLevel: {
+            /** Format: int32 */
+            level: number;
+            /** @enum {string} */
+            skill: "PUSH" | "PULL" | "LEGS" | "CORE";
+            /** Format: int64 */
+            xpToGo: number;
+        };
+        WeeklyReportNextTier: {
+            badgeId: string;
+            /**
+             * @description What it counts, for the app to pick a unit by.
+             * @enum {string}
+             */
+            metric: "WORKOUTS" | "SETS" | "REPS" | "HOLD_SECONDS" | "TRAINING_DAYS" | "SKILLS_TRAINED" | "STREAK_WEEKS";
+            name: string;
+            /** Format: int64 */
+            progress: number;
+            /** Format: int32 */
+            target: number;
+            /** Format: int32 */
+            tier: number;
+        };
+        /** @description One stretch of the player's weekly reports, the latest first. */
+        WeeklyReportPage: {
+            /** @description The report that comes next. Missing when no session was done for one yet. */
+            coming?: components["schemas"]["WeeklyReportComing"];
+            /**
+             * Format: date
+             * @description What to pass as `before` for the stretch after this one. Missing at the end.
+             */
+            next?: string;
+            reports: components["schemas"]["WeeklyReportSummary"][];
+        };
+        WeeklyReportPlateau: {
+            /** @description The best, which still stood when the week ended. */
+            best: components["schemas"]["WeeklyReportReached"];
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /** @enum {string} */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /**
+             * Format: int32
+             * @description How many sessions came after it.
+             */
+            sessions: number;
+        };
+        WeeklyReportQuest: {
+            title: string;
+            /** Format: int32 */
+            xp: number;
+        };
+        /** @description What an exercise reached in one session. */
+        WeeklyReportReached: {
+            /** Format: date */
+            day: string;
+            value: number;
+            /** Format: uuid */
+            workoutId: string;
+        };
+        WeeklyReportRecord: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description A sentence to show as it is. */
+            text: string;
+            /**
+             * Format: uuid
+             * @description The session it was set in.
+             */
+            workoutId: string;
+        };
+        WeeklyReportSession: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: date
+             * @description The player's own day it belongs to.
+             */
+            day: string;
+            /** Format: int64 */
+            minutes: number;
+            /** Format: int32 */
+            sets: number;
+            /** Format: uuid */
+            workoutId: string;
+        };
+        WeeklyReportSkillLevel: {
+            /** Format: int32 */
+            before: number;
+            /** Format: int32 */
+            level: number;
+            /** @enum {string} */
+            skill: "PUSH" | "PULL" | "LEGS" | "CORE";
+        };
+        /** @description A weekly report as a line of a list. */
+        WeeklyReportSummary: {
+            /**
+             * Format: date
+             * @description The Monday.
+             */
+            from: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description How many records the week set.
+             */
+            records: number;
+            /** Format: int32 */
+            sessions: number;
+            /**
+             * Format: date
+             * @description The Sunday.
+             */
+            to: string;
+            /** Format: int64 */
+            xp: number;
+        };
+        WeeklyReportWeek: {
+            /**
+             * Format: int32
+             * @description On how many days the player trained.
+             */
+            days: number;
+            /**
+             * Format: date
+             * @description The Monday.
+             */
+            from: string;
+        };
+        /** @description What the week paid, and what that did to the player's levels. */
+        WeeklyReportXp: {
+            /** Format: int64 */
+            badges: number;
+            /**
+             * Format: int32
+             * @description When it ended.
+             */
+            level: number;
+            /**
+             * Format: int32
+             * @description When the week began.
+             */
+            levelBefore: number;
+            /** Format: int64 */
+            quests: number;
+            /** @description When it ended. */
+            rankId: string;
+            rankName: string;
+            /** @description The skills that reached a new level in the week. */
+            skillLevels: components["schemas"]["WeeklyReportSkillLevel"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            workouts: number;
         };
         Workout: {
             /** Format: date-time */
@@ -6150,6 +6491,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialSettings"];
+                };
+            };
+        };
+    };
+    listWeeklyReports: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the stretch before. Left out, the latest ones. */
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReportPage"];
+                };
+            };
+        };
+    };
+    getWeeklyReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReport"];
                 };
             };
         };

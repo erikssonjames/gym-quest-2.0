@@ -10,5 +10,10 @@
         "plateauSessions": 4,
         "plateauDays": 21,
         "longestPeriodDays": 3660
+    },
+    "week": {
+        "averageWeeks": 4,
+        "consistencyWeeks": 8,
+        "listed": 3
     }
 }

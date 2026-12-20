@@ -115,6 +115,13 @@ export default function ProgressScreen() {
                 : undefined
             }
           />
+          <Divider />
+          <ListRow
+            href="/reports"
+            leading={<IconTile name="weeklyReport" tone="record" />}
+            title="Weekly reports"
+            subtitle="What each week you trained came to"
+          />
           {membership.data?.shown && (
             <>
               <Divider />
