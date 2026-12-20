@@ -79,6 +79,7 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `unasked` | From before the age and the terms were asked about | A10 |
 | `outdated` | Agreed to terms that have changed since | A11 |
 | `leaving` | Asked for the account to be deleted three days ago | A9 |
+| `plus` | A year of Plus, 13 workouts, Inferno portrait and Molten level card equipped | K8 |
 | `member` | Has Plus, the middle tier, for another month, and four months of training | K2, K5 to K7 |
 | `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K7 |
 
@@ -468,6 +469,11 @@ with `ANTHROPIC_API_KEY` set to try the real one.
    from the muscles.* Progress. *No level changed for looking; the deleted session's XP went with it.*
 8. `How it is counted`. *It explains every number on the screen, and what it does not say.*
 9. As `lapsed`, the same way. *`Part of HeroWeight Plus`, and the way to it.*
+
+**K8. Premium looks.** Sign in as `plus@quest.test` with the printed password. Open Progress
+to see the Molten level card, then Profile → Customize profile to see the framed Inferno portrait.
+Preview a different card and close it. *Molten stays equipped.* Equip a different style, sign out
+and sign back in. *The new style persists.* This player is independent of the other Plus flows.
 
 ## What no flow reaches
 

@@ -65,6 +65,7 @@ final class Cast {
         social();
         accounts();
         membership();
+        plusShowcase();
     }
 
     List<Player> players() {
@@ -713,6 +714,25 @@ final class Cast {
                         "select deletion_requested_at is not null and purge_after > now() from app_user where id = ?::uuid",
                         Boolean.class,
                         leaving.id()));
+    }
+
+    /** A Plus player to explore without changing the accounts used in the membership flows. */
+    private void plusShowcase() {
+        Player plus = player("plus", "A year of Plus with Inferno and Molten equipped.");
+        stage.at(stage.daysAgo(42, 9, 0), plus::signUp);
+        regular(plus, 0.9, 39, 3, 3);
+        stage.at(stage.daysAgo(1, 12, 0), () -> {
+            boss.givePlus(plus, stage.daysAgo(-365, 12, 0));
+            plus.patch("/api/v1/me", Map.of("avatar", "inferno", "cardStyle", "molten"));
+        });
+        promise("plus has active Plus and both premium looks equipped", () -> {
+            JsonNode membership = plus.get("/api/v1/me/membership");
+            JsonNode face = plus.get("/api/v1/me").get("face");
+            return membership.get("active").asBoolean()
+                    && membership.get("tier").asString().equals("PLUS")
+                    && face.get("avatar").asString().equals("inferno")
+                    && face.get("cardStyle").asString().equals("molten");
+        });
     }
 
     private void membership() {
