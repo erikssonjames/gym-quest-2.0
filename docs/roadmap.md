@@ -25,7 +25,7 @@ Status values: `not started`, `in progress`, `done`.
 | 12.1 | Closing what was left open | The gaps sections 1 to 12 listed that need neither an account nor a phone: a plan saved without a connection and put in order, the earned moment for a workout paid later, a moment for a badge's tier, held XP in one number, a report answered to whoever made it, comments a stretch at a time, a switch for the posts that make themselves, the decided reviews, a development build profile, the alert for a report that waits | 12 | done, except what needs the accounts (see below) |
 | 12.2 | Landing page | `heroweight.jameseriksson.com` as an ad for the app, in place of the old browser app, and images to advertise with ([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md), [site/README.md](../site/README.md)) | 10 | done, except pictures from a real phone and the App Store button |
 | 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | in progress: everything is prepared, James walks through it (see below) |
-| 14 | HeroWeight Plus | A subscription for new tools and looks: workouts built with AI, exercise history, supporter looks, paid through the App Store | 3, 8, 12 | in progress: steps 14.1 and 14.2 are built (see below) |
+| 14 | HeroWeight Plus | A subscription for new tools and looks: workouts built with AI, exercise history, supporter looks, paid through the App Store | 3, 8, 12 | in progress: steps 14.1 to 14.3 are built (see below) |
 
 ## Section 1: where it stands
 
@@ -662,10 +662,14 @@ stays out of sight in production until the last one:
 |---|---|---|
 | 14.1 | Membership without money: who has Plus, an admin who can give it, the Plus screen | done |
 | 14.2 | Exercise history: charts of each exercise | done |
-| 14.3 | Workouts built with AI, after the player agrees to it. Three tries for everybody | not started |
+| 14.3 | Workouts built with AI, after the player agrees to it. Three tries for everybody | built, and tried with a stand-in; waits for an API key to be tried with Claude |
 | 14.4 | Supporter looks: avatars, level card styles, a mark that is off by default | not started |
 | 14.5 | Buying it: RevenueCat on top of Apple's in-app purchase, and restoring a purchase | not started |
 | 14.6 | Going live: the terms, the privacy policy, the store listing and the landing page, then `MEMBERSHIP_ENABLED=true` | not started |
+
+Before step 14.3 is done: an Anthropic key with a spend limit, about twenty written requests compared between
+`claude-opus-5-5` and `claude-sonnet-5-5`, and a look at what is declined
+([decision 48](decisions/0048-the-ai-proposes-a-workout-and-is-told-little.md)).
 
 Steps 14.1 to 14.4 need no account with anybody but Anthropic. Step 14.5 needs the Apple Developer
 account with the Paid Apps Agreement, and a RevenueCat project.

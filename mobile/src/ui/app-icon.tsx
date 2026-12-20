@@ -58,6 +58,7 @@ import {
   Share2,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Target,
   ThumbsUp,
   Timer,
@@ -111,6 +112,8 @@ const ICONS = {
   bodyweight: Weight,
   /** HeroWeight Plus. */
   membership: Gem,
+  /** What an AI made or makes. */
+  ai: Sparkles,
   email: Mail,
   password: KeyRound,
   showPassword: Eye,

@@ -817,6 +817,142 @@
         "tags" : [ "quests" ]
       }
     },
+    "/api/v1/coach" : {
+      "get" : {
+        "operationId" : "getCoach",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoachState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Whether the player can have a workout built with AI",
+        "tags" : [ "coach" ]
+      }
+    },
+    "/api/v1/coach/consent" : {
+      "delete" : {
+        "description" : "What was asked and proposed is removed as well.",
+        "operationId" : "withdrawFromAi",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoachState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Take that back",
+        "tags" : [ "coach" ]
+      },
+      "put" : {
+        "operationId" : "agreeToAi",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoachState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Agree to sending a request, and what was trained lately, to the AI",
+        "tags" : [ "coach" ]
+      }
+    },
+    "/api/v1/coach/drafts/{id}" : {
+      "get" : {
+        "operationId" : "getWorkoutDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutDraft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "A workout the AI is building or has built",
+        "tags" : [ "coach" ]
+      },
+      "put" : {
+        "description" : "Answers at once with a draft that is `WORKING`; ask for it until it is not. The id is made by the caller, and sending the same one again starts nothing new. Refused with `ai_consent_required` (403), `membership_required` (402) when the free tries are used, `no_tries_left` or `slow_down` (429), and `coach_busy` or `coach_unavailable` (503).",
+        "operationId" : "buildWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuildWorkoutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutDraft"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Ask the AI for a workout",
+        "tags" : [ "coach" ]
+      }
+    },
     "/api/v1/exercises" : {
       "get" : {
         "description" : "Every exercise, by name. The app keeps a copy so a workout can be logged offline.",
@@ -3214,6 +3350,27 @@
         },
         "required" : [ "text" ]
       },
+      "AskedWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "equipment" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "BARBELL", "DUMBBELL", "KETTLEBELL", "MACHINE", "CABLE", "NONE", "OTHER" ]
+            }
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "STRENGTH", "MUSCLE", "ENDURANCE", "GENERAL" ]
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "equipment", "goal", "minutes" ]
+      },
       "AssessedWorkout" : {
         "type" : "object",
         "description" : "One workout of a player, as a reviewer reads it.",
@@ -3345,6 +3502,43 @@
         },
         "required" : [ "kg" ]
       },
+      "BuildWorkoutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "changes" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The draft to change, for another version of it."
+          },
+          "equipment" : {
+            "type" : "array",
+            "description" : "What there is to train with. Nothing or an empty list is everything. What needs no equipment can always be picked.",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "BARBELL", "DUMBBELL", "KETTLEBELL", "MACHINE", "CABLE", "NONE", "OTHER" ]
+            },
+            "maxItems" : 7,
+            "minItems" : 0
+          },
+          "goal" : {
+            "type" : "string",
+            "enum" : [ "STRENGTH", "MUSCLE", "ENDURANCE", "GENERAL" ]
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 180,
+            "minimum" : 10
+          },
+          "wish" : {
+            "type" : "string",
+            "description" : "The player's own words.",
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "goal", "minutes" ]
+      },
       "ChangePasswordRequest" : {
         "type" : "object",
         "properties" : {
@@ -3361,6 +3555,41 @@
           }
         },
         "required" : [ "newPassword" ]
+      },
+      "CoachState" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "boolean",
+            "description" : "Whether the app offers this player to build workouts with AI."
+          },
+          "consented" : {
+            "type" : "boolean",
+            "description" : "Whether they agreed to their request being sent to the AI."
+          },
+          "latest" : {
+            "$ref" : "#/components/schemas/WorkoutDraft",
+            "description" : "The last draft there is something to see of."
+          },
+          "member" : {
+            "type" : "boolean"
+          },
+          "nextTryAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "For a member with none left: when there is one again."
+          },
+          "tries" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many workouts they can have built: ever, or as a member within 30 days."
+          },
+          "triesLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "available", "consented", "member", "tries", "triesLeft" ]
       },
       "Comment" : {
         "type" : "object",
@@ -4799,6 +5028,49 @@
         },
         "required" : [ "heldXp", "level", "rank", "ranks", "skills", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
       },
+      "ProposedExercise" : {
+        "type" : "object",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetReps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Reps per set. Not for holds."
+          },
+          "targetSeconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Seconds per set. Only for holds."
+          },
+          "targetSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "exerciseId", "targetSets" ]
+      },
+      "ProposedWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProposedExercise"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "why" : {
+            "type" : "string",
+            "description" : "Why it looks the way it does, in the AI's words."
+          }
+        },
+        "required" : [ "exercises", "name", "why" ]
+      },
       "PushDeviceRequest" : {
         "type" : "object",
         "properties" : {
@@ -5842,6 +6114,37 @@
           }
         },
         "required" : [ "logging", "notes", "status", "workoutId" ]
+      },
+      "WorkoutDraft" : {
+        "type" : "object",
+        "properties" : {
+          "asked" : {
+            "$ref" : "#/components/schemas/AskedWorkout",
+            "description" : "What was asked for, to ask for another version of it."
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "problem" : {
+            "type" : "string",
+            "description" : "Why there is no workout, when it failed.",
+            "enum" : [ "NO_ANSWER", "DECLINED" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "WORKING", "READY", "FAILED" ]
+          },
+          "workout" : {
+            "$ref" : "#/components/schemas/ProposedWorkout",
+            "description" : "The workout, when it is ready."
+          }
+        },
+        "required" : [ "createdAt", "id", "status" ]
       },
       "WorkoutNote" : {
         "type" : "object",

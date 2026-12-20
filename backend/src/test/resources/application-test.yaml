@@ -20,6 +20,15 @@ heroweight:
       video-check-delay: 1d
   membership:
     enabled: true
+  coach:
+    # Low enough for a test to reach. Free tries are fewer, so only failed drafts and members do.
+    member-drafts: 4
+    starts-per-day: 6
+    # Every test starts drafts, in one database.
+    daily-ceiling: 100000
+    jobs:
+      # Tests run the clean-up themselves, when they are ready for it.
+      clean-up-delay: 1d
   notifications:
     push:
       # A test asks for the receipt of a push right after it was "sent".

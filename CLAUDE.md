@@ -133,6 +133,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   free before (`docs/decisions/0046`). What only members get asks `membership.Memberships` when it
   is asked for; being a member is worked out from dates and never stored or copied. The app
   unlocks nothing by itself. `MEMBERSHIP_ENABLED` keeps Plus out of sight until it is on offer.
+- The AI proposes and never saves, and what it answers is checked before anybody sees it
+  (`docs/decisions/0048`). What it is told is `coach.ai.Brief` and nothing else: no name, no id, no weights.
+  Anything new that is sent to it goes into the consent in the app, the privacy policy and the store listing.
 - A line is logged at ERROR only when a person should look at it: each one is a report in
   GlitchTip and an alert (`docs/decisions/0033`). A request that was refused is not an error.
 - The app talks to the crash reporter in one place, `mobile/src/lib/reporting.ts`. Only errors
@@ -209,6 +212,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
 - A test video is a file whose first line says what the check is to find
   (`ScriptedVideoInspector.header`), so tests need no ffmpeg. `bootRun` does: without `ffprobe`
   and `ffmpeg` on the path every uploaded video fails its check. The container image has both.
+- Tests have the AI played by `ScriptedCoach`, which fails or waits by what the wish says. A developer's machine has
+  `StandInCoach` (`heroweight.coach.stand-in`, only in `application-local.yaml`) unless `ANTHROPIC_API_KEY` is set.
+- The app offers to build with AI only when the backend has a key or the stand-in, and the player is shown Plus.
 - S3Mock does not check the signature of a signed address, so an upload that works locally can
   still be refused by R2.
 - A Spring bean is named after its class, across all modules. Two classes called `AccountErasure`

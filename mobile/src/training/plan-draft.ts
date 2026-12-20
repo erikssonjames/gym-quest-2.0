@@ -53,6 +53,16 @@ export function beginPlanDraft(plan?: WorkoutPlan): void {
   });
 }
 
+/** Opens a draft of a workout that was proposed and not saved yet, under an id of its own. */
+export function beginProposedDraft(proposed: Pick<WorkoutPlan, 'name' | 'exercises'>): void {
+  set({
+    id: newId(),
+    saved: false,
+    name: proposed.name,
+    exercises: proposed.exercises.map((exercise) => ({ ...exercise, key: newId() })),
+  });
+}
+
 export function endPlanDraft(): void {
   set(null);
 }

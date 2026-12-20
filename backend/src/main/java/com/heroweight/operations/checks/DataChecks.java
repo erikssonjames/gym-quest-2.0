@@ -73,7 +73,9 @@ public final class DataChecks {
             "notification.actor_id",
             "notification_settings.id",
             "push_device.user_id",
-            "membership.id");
+            "membership.id",
+            "coach_consent.id",
+            "coach_draft.user_id");
 
     private static final List<DataCheck> ALL = List.of(
             new DataCheck(

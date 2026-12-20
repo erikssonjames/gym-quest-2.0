@@ -9,5 +9,8 @@ heroweight:
   web:
     # Expo web picks whichever local port is free.
     cors-allowed-origin-patterns: "http://localhost:*"
+  coach:
+    # Lets the screens be walked through without a key for Claude. A key (ANTHROPIC_API_KEY) wins.
+    stand-in: true
   identity:
     token-secret: local-development-only-token-secret-0000

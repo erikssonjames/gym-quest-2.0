@@ -137,6 +137,7 @@ of it is sent encrypted. A player can ask for deletion in the app and at the add
 | Videos | Yes | Yes | Proof for a leaderboard or a skill quest; an accepted leaderboard video is public | Yes |
 | Photos: the profile picture | Yes | Yes | Shown to other players | Yes |
 | Other user content: comments, reactions | Yes | Yes | App functionality | Yes |
+| Other user content: a request for a workout built with AI | Yes | Yes | App functionality | Yes, by consent |
 | Device id: the push token | Yes | Yes | Notifications | Yes |
 | Crash data and diagnostics | Yes | Yes (by account id) | Fixing faults | No |
 | Product interaction, advertising data, location, contacts, browsing or search history, purchases, financial information, sensitive information | No | | | |
@@ -146,7 +147,12 @@ that is collected, meaning kept: answer that it is not. Google's form counts dat
 "processed ephemerally" as not collected, which is what this is.
 
 Shared with third parties, in the stores' sense (handed to somebody for their own use): nothing.
-Cloudflare, Resend and Expo carry data for us and are service providers.
+Cloudflare, Resend, Expo and Anthropic handle data for us and are service providers.
+
+Third-party AI (App Store guideline 5.1.2(i)): a workout built with AI sends the request and which
+exercises were done lately, with how many sets, to Anthropic. The app says so and asks before the first
+time, and the player takes it back under Profile, Your data. No name, id, weight or body weight is sent
+([decision 48](decisions/0048-the-ai-proposes-a-workout-and-is-told-little.md)).
 
 iOS: `ios.config.usesNonExemptEncryption` is `false` in `app.json`. The app encrypts nothing
 itself; it uses HTTPS.

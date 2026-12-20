@@ -23,6 +23,11 @@ public class Memberships {
         return book.standingOf(userId).active();
     }
 
+    /** Whether a player is shown that there is such a thing as Plus, and so what it has to offer. */
+    public boolean isShownTo(UUID userId) {
+        return book.standingOf(userId).shown();
+    }
+
     /** Lets a member through and refuses anybody else, in a way the app answers by showing Plus. */
     public void require(UUID userId) {
         if (!isMember(userId)) {

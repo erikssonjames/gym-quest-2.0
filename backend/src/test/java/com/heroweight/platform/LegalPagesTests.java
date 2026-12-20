@@ -3,6 +3,7 @@ package com.heroweight.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.heroweight.ApiIntegrationTest;
+import com.heroweight.coach.config.CoachProperties;
 import com.heroweight.identity.config.IdentityProperties;
 import com.heroweight.media.config.MediaProperties;
 import java.net.URI;
@@ -36,6 +37,9 @@ class LegalPagesTests {
 
     @Autowired
     MediaProperties media;
+
+    @Autowired
+    CoachProperties coach;
 
     @Test
     void everyPageIsServedToSomebodyWithoutAnAccount() throws Exception {
@@ -82,6 +86,12 @@ class LegalPagesTests {
                 .contains("its entry is removed after " + identity.sessionRetention().toDays() + " days")
                 .contains("signed out after " + identity.refreshTokenTtl().toDays() + " days");
         assertThat(media.unusedRetention().toHours()).isEqualTo(24);
+
+        // What the AI is told, and how long it is kept here.
+        assertThat(coach.recentTraining().toDays()).isEqualTo(28);
+        assertThat(privacy)
+                .contains("in the last four weeks")
+                .contains("what it answered:</strong> " + coach.textRetention().toDays() + " days");
     }
 
     @Test

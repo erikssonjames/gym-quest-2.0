@@ -3,6 +3,7 @@ package com.heroweight.usertest;
 import com.heroweight.media.video.VideoInspector;
 import com.heroweight.support.RecordingMailer;
 import com.heroweight.support.RecordingPushSender;
+import com.heroweight.support.ScriptedCoach;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -15,7 +16,7 @@ import org.springframework.context.annotation.Primary;
 
 /**
  * What the service runs with while the players of the user test are prepared: a clock that can be
- * set, and stand-ins for the mail server, the push service and the programs that look into videos.
+ * set, and stand-ins for the mail server, the push service, the AI and the programs that look into videos.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class PreparationConfiguration {
@@ -41,6 +42,12 @@ class PreparationConfiguration {
     @Primary
     RecordingPushSender recordingPushSender() {
         return new RecordingPushSender();
+    }
+
+    @Bean
+    @Primary
+    ScriptedCoach scriptedCoach() {
+        return new ScriptedCoach();
     }
 
     /** Knows the one video there is, so that preparing needs no ffmpeg. */

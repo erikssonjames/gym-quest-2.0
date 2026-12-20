@@ -60,7 +60,7 @@ export default function EditPlanScreen() {
       }
       await save
         .mutateAsync({ id: draft.id, name: value.name.trim(), exercises: draftExercises(draft) })
-        .then(() => router.back())
+        .then(() => (router.canGoBack() ? router.back() : router.replace('/workouts')))
         .catch(() => undefined);
     },
   });
