@@ -654,6 +654,9 @@ them:
 
 ## Section 14: where it stands
 
+See the [HeroWeight Plus proposal](plus-roadmap.md) for the suggested launch offer, premium artwork
+acceptance tests and phased delivery plan. The table below tracks the current implementation.
+
 HeroWeight Plus sells new tools and looks, and never the game itself
 ([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)). It is built in steps, and
 stays out of sight in production until the last one:
