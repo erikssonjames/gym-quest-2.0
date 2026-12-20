@@ -29,3 +29,15 @@ it('keeps a unique illustration for each style and the original rank art as fall
   expect(styleFor('unknown').look).toBeUndefined();
   expect(new Set(styles.map((s) => s.look?.pattern[0].d)).size).toBe(styles.length);
 });
+
+it('reserves animated landscapes for the eight illustrated cards', () => {
+  for (const style of styles) {
+    if (style.premium) {
+      expect(style.look?.scene?.id).toBe(style.id);
+      expect(style.look?.scene?.source).toBeDefined();
+      expect(style.look?.sheen).toBe(true);
+    } else {
+      expect(style.look?.scene).toBeUndefined();
+    }
+  }
+});

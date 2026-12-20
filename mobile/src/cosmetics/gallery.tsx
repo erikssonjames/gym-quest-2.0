@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import * as Sharing from 'expo-sharing';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, View } from 'react-native';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
@@ -25,6 +25,7 @@ type Selection = { avatar: string } | { cardStyle: string };
 
 export function Gallery({ user }: { user: Me }) {
   const { data: membership } = useMembership();
+  const focused = useIsFocused();
   const [preview, setPreview] = useState<Selection>();
   const current = portraitFor(user.face?.avatar) ?? avatarOf(user.face?.avatar, user.id);
   const items = [
@@ -91,7 +92,7 @@ export function Gallery({ user }: { user: Me }) {
             })}
         </View>
       </Section>
-      {preview && <Preview user={user} choice={preview} close={() => setPreview(undefined)} />}
+      {focused && preview && <Preview user={user} choice={preview} close={() => setPreview(undefined)} />}
     </>
   );
 }
@@ -175,7 +176,7 @@ function Preview({ user, choice, close }: { user: Me; choice: Selection; close: 
               @{user.username}
             </Text>
           </View>
-          {progress && <LevelCard {...progress} cardStyle={card.id} />}
+          {progress && <LevelCard {...progress} still={share.isPending} cardStyle={card.id} />}
           <Text variant="label" className="text-center">
             HeroWeight
           </Text>
@@ -184,8 +185,10 @@ function Preview({ user, choice, close }: { user: Me; choice: Selection; close: 
         {locked ? (
           <Button
             onPress={() => {
-              close();
-              router.push('/plus');
+              router.push({
+                pathname: '/plus',
+                params: isAvatar ? { avatar: choice.avatar } : { card: card.id },
+              });
             }}>
             <ButtonText>Explore HeroWeight Plus</ButtonText>
           </Button>

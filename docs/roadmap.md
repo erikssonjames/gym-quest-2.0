@@ -25,7 +25,7 @@ Status values: `not started`, `in progress`, `done`.
 | 12.1 | Closing what was left open | The gaps sections 1 to 12 listed that need neither an account nor a phone: a plan saved without a connection and put in order, the earned moment for a workout paid later, a moment for a badge's tier, held XP in one number, a report answered to whoever made it, comments a stretch at a time, a switch for the posts that make themselves, the decided reviews, a development build profile, the alert for a report that waits | 12 | done, except what needs the accounts (see below) |
 | 12.2 | Landing page | `heroweight.jameseriksson.com` as an ad for the app, in place of the old browser app, and images to advertise with ([decision 44](decisions/0044-the-landing-page-is-static-and-keeps-nothing.md), [site/README.md](../site/README.md)) | 10 | done, except pictures from a real phone and the App Store button |
 | 13 | User test | Every user flow written down as a script to walk through, prepared players in the state each flow starts from, a way to put them there again, and the list of what the test found | all | in progress: everything is prepared, James walks through it (see below) |
-| 14 | HeroWeight Plus | A subscription for new tools and looks: workouts built with AI, exercise history, supporter looks, paid through the App Store | 3, 8, 12 | in progress: steps 14.1 to 14.3 are built (see below) |
+| 14 | HeroWeight Plus | A subscription for new tools and looks: workouts built with AI, exercise history, supporter looks, paid through the App Store | 3, 8, 12 | Storefront built. Billing and launch pending |
 
 ## Section 1: where it stands
 
@@ -669,7 +669,8 @@ stays out of sight in production until the last one:
 | 14.4 | Three tiers instead of one: which one somebody has, and what each gives ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)) | done |
 | 14.4.1 | A simpler offer: Free and Plus. 15 workouts built with AI every 30 days ([decision 51](decisions/0051-only-plus-is-offered.md), [membership.md](membership.md)) | done, except measuring the cost of a workout and asking testers |
 | 14.4.2 | Training analysis: charts of the last 90 days for everybody, and for Plus charts of all time, periods compared, muscles, where an exercise is going ([decision 52](decisions/0052-training-analysis-counts-and-does-not-judge.md)) | built and checked in the browser; a look on a real phone is left |
-| 14.5 | Supporter looks: avatars and level card styles ([player-looks.md](player-looks.md)). A mark that is off by default is not built | built; the checks on real devices are left |
+| 14.5 | Phase 2 — [player looks](player-looks.md), animated portraits, matching frames and illustrated level cards | done |
+| 14.5.1 | Phase 6 — Plus previews, tools, comparison and localized price display | implemented, live prices need store configuration |
 | 14.6 | Buying it: RevenueCat on top of Apple's in-app purchase, and restoring a purchase | not started |
 | 14.7 | Going live: the terms, the privacy policy, the store listing and the landing page, then `MEMBERSHIP_ENABLED=true` | not started |
 

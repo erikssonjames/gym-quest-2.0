@@ -27,12 +27,14 @@ lookups. When rights lapse the next read shows the last standard choices, or def
 rights restores the old look unless a new one was equipped. Cached offline faces refresh on sync.
 
 The illustrated heads are bundled 512px WebP assets. Use a portrait with a central face and
-enough contrast at 32px. Card patterns use the existing SVG surface. The rank emblem and XP
+enough contrast at 32px. Each premium portrait includes a gold and enamel frame keyed to its light colour.
+The frame is decorative and has no separate entitlement. Premium cards use bundled WebP
+landscapes beneath the SVG foil edge and text scrim. Standard cards keep their vector art. The rank emblem and XP
 always come from progression. Thumbnails are static. Premium portraits animate on profile pages, in previews and during celebrations.
 The artwork stays still under SVG lighting and moving particles. The 200-unit paths in
 mobile/src/cosmetics/portrait-effects.ts follow the original crop of each illustration.
 Reduced motion, low power mode, screen blur and a backgrounded app pause the effects.
-Portrait effects are omitted from PNG exports. Rebuild native clients to include expo-battery.
+Both portrait and card effects are omitted from PNG exports. Rebuild native clients to include expo-battery.
 
 ## Release checks on real devices
 
@@ -44,3 +46,12 @@ Portrait effects are omitted from PNG exports. Rebuild native clients to include
   account. Check the feed, comments, leaderboard, profile, record and level celebrations.
 - Export the equipped card on iOS, Android and web. Compare the PNG with its preview, including
   the photo. Revoke Plus, refresh both accounts, then regrant and confirm restoration.
+
+## Animated card landscapes
+
+The full-size premium cards render SVG lighting and weather over the illustration and behind
+the text. Obsidian lights the eclipse, Supernova sends a meteor across the sky, Molten lifts
+embers through the lava, and Aurora moves curtains of light. Holographic refracts a sweeping
+highlight, Cyberpunk adds neon rain, Frozen catches the light through snow, and Ancient has
+shafts of sunlight and drifting dust. Each scene uses one clock. The gallery and Plus thumbnail
+rows stay static. Check the full preview with motion enabled and disabled.
