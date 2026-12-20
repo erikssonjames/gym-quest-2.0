@@ -69,7 +69,17 @@ what this page says: change both. Once the app is listed, put the listing's addr
 
 **Category:** Health & Fitness. Secondary (App Store): Sports.
 
-**Price:** Free. No in-app purchases, no ads.
+**Price:** Free. No in-app purchases, no ads. This is what to submit for as long as Plus cannot be bought.
+
+**HeroWeight Plus**, from the day it is on sale (step 14.7 of the [roadmap](roadmap.md)). The landing page
+shows it already, as planned and not on sale ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)):
+
+| | Plus Lite | Plus | Plus Max |
+|---|---|---|---|
+| Price | €1.99 a month, €15.99 a year | €4.99 a month, €39.99 a year | €7.99 a month, €63.99 a year |
+| In it | The history of every exercise, supporter avatars | Lite, 10 workouts built with AI every 30 days, level card styles | Plus, with 30 workouts built with AI |
+
+Never for sale: XP, levels, ranks, badges, a saved streak, a place on a leaderboard.
 
 **Availability:** the EU and EEA to begin with (the policy is written for the GDPR). Adding the
 USA or the UK means reading the policy against their rules first.
