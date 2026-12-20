@@ -55,7 +55,7 @@ class MeController {
     @Operation(operationId = "updateMe", summary = "Change username, display name, time zone or avatar")
     MeResponse update(@AuthenticationPrincipal CurrentUser caller, @Valid @RequestBody UpdateProfileRequest request) {
         return profile.updateProfile(
-                caller, request.username(), request.displayName(), request.timeZone(), request.avatar());
+                caller, request.username(), request.displayName(), request.timeZone(), request.avatar(), request.cardStyle());
     }
 
     @PutMapping(

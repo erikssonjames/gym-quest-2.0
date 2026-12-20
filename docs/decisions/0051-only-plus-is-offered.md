@@ -12,7 +12,7 @@ sold. Three prices ask a player to work out which one is theirs before they know
 | Training and the game | all of it | all of it |
 | History of every exercise, as charts | | yes |
 | Workouts built with AI | 3, ever | 15 every 30 days |
-| Supporter avatars, level card styles | | yes |
+| Avatars and level card styles | standard and earned | the exclusive ones too |
 
 - **Plus is the one thing on offer,** by the month or by the year: two products in the App Store, not six. The
   prices are still planned and not final.
@@ -36,4 +36,4 @@ sold. Three prices ask a player to work out which one is theirs before they know
   Plus is sold (step 14.3 of the [roadmap](../roadmap.md)).
 - The number is a setting (`heroweight.coach.plus-drafts`), and is written out in the app and on the landing page.
   A test in the app (`membership/plus.test.ts`) fails when they differ, or when the page offers another tier.
-- Who may have which look is asked in one place for each kind: [membership.md](../membership.md).
+- What a feature asks to know who has Plus is in [membership.md](../membership.md).

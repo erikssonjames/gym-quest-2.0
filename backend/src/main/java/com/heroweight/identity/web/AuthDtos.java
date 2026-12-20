@@ -195,10 +195,10 @@ final class AuthDtos {
                     String timeZone,
             @Schema(
                             description = "One of the avatars the app draws, by its name. Choosing one takes the "
-                                    + "player's picture down. One whose name starts with `supporter-` comes "
-                                    + "with HeroWeight Plus, and is `membership_required` (402) without it.")
+                                    + "player's picture down.")
                     @Pattern(regexp = "[a-z0-9-]{1,30}", message = "must be the name of an avatar")
-                    String avatar) {}
+                    String avatar,
+            @Pattern(regexp = "[a-z0-9-]{1,30}") String cardStyle) {}
 
     @Schema(name = "ChangePasswordRequest")
     record ChangePasswordRequest(

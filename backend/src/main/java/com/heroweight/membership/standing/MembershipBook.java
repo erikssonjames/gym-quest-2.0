@@ -8,6 +8,9 @@ import com.heroweight.platform.IdLocks;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +49,19 @@ public class MembershipBook {
     @Transactional(readOnly = true)
     public Standing standingOf(UUID userId) {
         return memberships.findById(userId).map(this::standing).orElseGet(() -> Standing.without(properties.enabled()));
+    }
+
+    /** Resolve membership once per page of player faces. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Tier> activeTiers(Collection<UUID> ids) {
+        Map<UUID, Tier> result = new HashMap<>();
+        for (Membership member : memberships.findAllById(ids)) {
+            Standing status = standing(member);
+            if (status.active()) {
+                result.put(member.getId(), status.tier());
+            }
+        }
+        return result;
     }
 
     /** For an admin: how this account stands. */

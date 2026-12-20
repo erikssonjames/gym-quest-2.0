@@ -407,11 +407,12 @@ says it cannot reach HeroWeight. Nothing that was logged is lost.* Start it agai
 It is shown to everybody here, and in production to nobody yet but those who were given it.
 
 **K1. What it is.** As `veteran`, Profile, `HeroWeight Plus`. *You do not have it, and it cannot be bought
-yet. `Free` and `Plus` are listed with what is in each, what is not built yet as coming, and what is never sold.
+yet. `Free` and `Plus` are listed with what is in each, and what is never sold.
 Nothing says Plus Lite or Plus Max.*
 
 **K2. With Plus.** As `member`, Profile. *The row says until when. The screen says `You have Plus` and
-the same day, and marks Plus as `Yours`. `Exercise history` there opens the personal records.*
+the same day, and marks Plus as `Yours`. `Exercise history` there opens the personal records, and
+`Supporter avatars` and `Level card styles` open `Customize profile`.*
 
 **K3. Plus that ended.** As `lapsed`, Profile. *The row and the screen say when it ended.*
 

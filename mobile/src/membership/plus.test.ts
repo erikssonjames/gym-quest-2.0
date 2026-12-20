@@ -3,8 +3,6 @@ import {
   extendedBy,
   featuresOf,
   includes,
-  LOOKS,
-  mayChoose,
   membershipLine,
   OFFERED,
   tierName,
@@ -68,8 +66,12 @@ describe('featuresOf', () => {
   });
 
   it('names only one number of workouts for the tier with the most', () => {
-    const numbers = featuresOf('MAX').filter((feature) => feature.icon === 'ai');
-    expect(numbers.map((feature) => feature.title)).toEqual(['30 workouts built with AI']);
+    expect(featuresOf('MAX').map((feature) => feature.title)).toEqual([
+      'Exercise history',
+      'Supporter avatars',
+      '30 workouts built with AI',
+      'Level card styles',
+    ]);
   });
 });
 
@@ -86,30 +88,6 @@ describe('tiersShownTo', () => {
     expect(names('LITE')).toEqual(['Plus Lite', 'Plus']);
     expect(names('PLUS')).toEqual(['Plus']);
     expect(names('MAX')).toEqual(['Plus Max']);
-  });
-});
-
-describe('mayChoose', () => {
-  const having = (tier: 'LITE' | 'PLUS' | 'MAX') => ({ shown: true, active: true, tier });
-
-  it('opens each kind of look from the tier that has it', () => {
-    expect(mayChoose(having('LITE'), 'supporterAvatars')).toBe(true);
-    expect(mayChoose(having('LITE'), 'cardStyles')).toBe(false);
-    expect(mayChoose(having('PLUS'), 'cardStyles')).toBe(true);
-    expect(mayChoose(having('MAX'), 'cardStyles')).toBe(true);
-  });
-
-  it('opens nothing without Plus, after it, or before the answer is there', () => {
-    expect(mayChoose({ shown: true, active: false }, 'supporterAvatars')).toBe(false);
-    expect(mayChoose({ ...having('MAX'), active: false }, 'supporterAvatars')).toBe(false);
-    expect(mayChoose(undefined, 'supporterAvatars')).toBe(false);
-  });
-
-  it('is what the backend holds card styles to', () => {
-    const access = read(
-      'backend/src/main/java/com/heroweight/progression/card/CardStyleAccess.java'
-    );
-    expect(access).toContain(`FROM = Tier.${LOOKS.cardStyles};`);
   });
 });
 

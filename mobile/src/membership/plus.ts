@@ -8,6 +8,8 @@ import type { Membership } from './api';
 export type Tier = NonNullable<Membership['tier']>;
 
 type Feature = {
+  /** What it is. A larger tier with more of the same has it under the same name. */
+  id: 'history' | 'avatars' | 'ai' | 'cards';
   icon: IconName;
   title: string;
   line: string;
@@ -57,6 +59,7 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
     line: 'See how far you have come.',
     features: [
       {
+        id: 'history',
         icon: 'chart',
         title: 'Exercise history',
         line: 'See how each exercise has developed, session by session.',
@@ -64,10 +67,12 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
         href: '/records',
       },
       {
+        id: 'avatars',
         icon: 'picture',
         title: 'Supporter avatars',
         line: 'Pictures only supporters can wear.',
-        ready: false,
+        ready: true,
+        href: '/picture',
       },
     ],
   },
@@ -77,6 +82,7 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
     line: 'See how far you have come, and get help with what to train next.',
     features: [
       {
+        id: 'ai',
         icon: 'ai',
         title: `${AI_WORKOUTS.PLUS} workouts built with AI`,
         line: 'Every 30 days. Say what you want to train and how long you have, then edit and save.',
@@ -84,10 +90,12 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
         href: '/plan/build',
       },
       {
+        id: 'cards',
         icon: 'picture',
         title: 'Level card styles',
         line: 'A look of your own for your level card.',
-        ready: false,
+        ready: true,
+        href: '/picture',
       },
     ],
   },
@@ -97,6 +105,7 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
     line: 'Everything in Plus, with a new workout every day.',
     features: [
       {
+        id: 'ai',
         icon: 'ai',
         title: `${AI_WORKOUTS.MAX} workouts built with AI`,
         line: `Every 30 days, instead of ${AI_WORKOUTS.PLUS}.`,
@@ -109,13 +118,13 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
 
 /**
  * Everything that comes with a tier, what it has from the smaller ones too, with the tier it starts
- * at. Of two that lead to the same place, as the workouts built with AI do, the larger tier's counts.
+ * at. Of two numbers of workouts built with AI, the larger tier's counts.
  */
 export function featuresOf(tier: Tier): (Feature & { from: Tier })[] {
-  const features = new Map<string, Feature & { from: Tier }>();
+  const features = new Map<Feature['id'], Feature & { from: Tier }>();
   for (const one of TIERS.slice(0, TIERS.findIndex((other) => other.tier === tier) + 1)) {
     for (const feature of one.features) {
-      features.set(String(feature.href ?? feature.title), { ...feature, from: one.tier });
+      features.set(feature.id, { ...feature, from: one.tier });
     }
   }
   return [...features.values()];
@@ -139,18 +148,6 @@ export function tierName(tier: Tier | undefined): string {
 export function includes(membership: Membership, tier: Tier): boolean {
   const place = (one: Tier | undefined) => TIERS.findIndex((other) => other.tier === one);
   return membership.active && place(membership.tier) >= place(tier);
-}
-
-/** The smallest tier that has each kind of look. The backend holds everybody to the same. */
-export const LOOKS = { supporterAvatars: 'LITE', cardStyles: 'PLUS' } as const;
-
-/**
- * Whether a screen offers a kind of look to be chosen, or shows it locked with the way to Plus. Only
- * for drawing the screen: the backend is asked when one is chosen, and refuses with
- * `membership_required`. Locked for as long as the answer is not there.
- */
-export function mayChoose(membership: Membership | undefined, look: keyof typeof LOOKS): boolean {
-  return membership !== undefined && includes(membership, LOOKS[look]);
 }
 
 /** How a player stands with Plus, as one line under its name. Nothing for one who never had it. */

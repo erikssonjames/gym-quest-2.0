@@ -1,3 +1,4 @@
+import { useMe } from '@/auth/api';
 import { useState } from 'react';
 
 import { LevelCard } from '@/ui/game/level-card';
@@ -11,6 +12,7 @@ import { useProgression } from './api';
  */
 export function PlayerLevelCard() {
   const { data } = useProgression();
+  const me = useMe();
   const totalXp = data?.totalXp;
   const [seen, setSeen] = useState(totalXp);
   const [shine, setShine] = useState(false);
@@ -24,6 +26,7 @@ export function PlayerLevelCard() {
   }
   return (
     <LevelCard
+      cardStyle={me.data?.face?.cardStyle}
       level={data.level}
       rank={data.rank}
       nextRank={data.nextRank}

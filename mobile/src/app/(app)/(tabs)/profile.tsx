@@ -63,7 +63,7 @@ export default function ProfileScreen() {
         <Link href="/picture" asChild>
           <Pressable
             accessibilityRole="link"
-            accessibilityLabel="Change your picture or avatar"
+            accessibilityLabel="Change your picture, avatar or level card"
             className="active:opacity-80">
             <View className="flex-row items-center gap-4">
               <View>
@@ -75,7 +75,7 @@ export default function ProfileScreen() {
                 </Text>
                 <Text variant="muted">@{user.username}</Text>
                 <Text variant="muted" className="font-semibold text-primary">
-                  Change picture
+                  Customize profile
                 </Text>
               </View>
             </View>

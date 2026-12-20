@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
+import { useMe } from '@/auth/api';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { LevelUpModal } from '@/ui/game/level-up';
 import { EARNED_MOMENT_MS } from '@/ui/game/reward';
 
@@ -20,6 +22,7 @@ const storageKey = (userId: string) => `heroweight.progression.shown-level.${use
  */
 export function LevelUpWatcher({ userId }: { userId: string }) {
   const { data } = useProgression();
+  const me = useMe();
   // `null` until the remembered level has been read; `undefined` when there is none.
   const [shown, setShown] = useState<number | undefined | null>(null);
   // The level-up whose wait is over.
@@ -63,6 +66,7 @@ export function LevelUpWatcher({ userId }: { userId: string }) {
 
   return (
     <LevelUpModal
+      portrait={me.data && <PlayerAvatar player={me.data} size={56} />}
       visible={celebrate !== undefined && due === celebrate}
       level={celebrate ?? 0}
       totalXp={data?.totalXp ?? 0}

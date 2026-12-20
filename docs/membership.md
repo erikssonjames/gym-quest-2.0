@@ -24,29 +24,20 @@ Three rules hold for all of it:
 
 ## In the backend
 
-| To ask | Use | Without it |
-|---|---|---|
-| May this player put on a supporter avatar | `identity.SupporterAvatars.require(userId)` | 402 |
-| May this player choose a card style | `progression.card.CardStyleAccess.require(userId)` | 402 |
-| Is a chosen card style shown right now | `progression.card.CardStyleAccess.allows(userId)` | `false` |
-| Something new, from a tier up | `membership.Memberships.require(userId, Tier)` or `.has(userId, Tier)` | 402, `false` |
-| Is the player shown that Plus exists | `membership.Memberships.isShownTo(userId)` | `false` |
+| To ask | Use |
+|---|---|
+| Let members of any tier through, refuse the rest | `membership.Memberships.require(userId)` |
+| Which tier a player has now, where the tiers differ | `Memberships.tierOf(userId)` |
+| The same for a whole page of players at once | `Memberships.activeTiers(userIds)` |
+| Whether the player is shown that Plus exists | `Memberships.isShownTo(userId)` |
 
-402 is a problem document with the code `membership_required`.
+`require` answers 402, a problem document with the code `membership_required`.
 
-**Supporter avatars are already held to this.** `PATCH /api/v1/me` refuses an `avatar` that starts with
-`supporter-` (`SupporterAvatars.PREFIX`) to somebody without Plus. A new one needs a drawing in the app and
-nothing in the backend. A free or an earned avatar must never have a name that starts so. Because `identity`
-cannot depend on `membership`, it declares the interface and `membership` implements it.
-
-**Card styles have the check and nothing that uses it yet.** Keeping the style a player chose, and the
-endpoint for it, belong to the looks. What chooses a style calls `require` first; what reads one
-passes it through `allows`; going back to the card of the rank asks nothing. No other class names a tier
-for card styles.
-
-**When Plus ends:** an avatar that is worn stays on, and can be put on again in place of a photo, until the
-player chooses another. After that it is refused. A card style rests: keep the row, and `allows` brings it back
-with Plus.
+**Looks are asked about in one place,** `cosmetics.PlayerLooks`. It knows every avatar and card style by name and
+which of them are free, earned or part of Plus, and checks a choice when it is made and again each time
+a player is shown. `identity` keeps the choice and cannot depend on `membership`, so it declares
+`identity.AppearancePolicy` and `cosmetics` implements it. What happens when Plus ends is in
+[player-looks.md](player-looks.md).
 
 ## In the app
 
@@ -55,17 +46,16 @@ From `mobile/src/membership`:
 | To know | Use |
 |---|---|
 | The player's membership | `useMembership()` in `api.ts`: `shown`, `active`, `tier`, `until` |
-| Whether a look can be chosen or is locked | `mayChoose(membership.data, 'supporterAvatars')`, or `'cardStyles'` |
-| Whether a tier's things are the player's | `includes(membership, tier)` |
+| Whether what comes with a tier is the player's | `includes(membership, tier)` |
+| What to list for a tier, or for this player | `featuresOf(tier)`, `tiersShownTo(membership)` |
 
 - Show nothing of Plus unless `membership.data?.shown`.
-- Locked looks can be seen, with a button to `/plus`. Nothing pops up.
+- What is locked can be seen, with a button to `/plus`. Nothing pops up.
 - Still handle a refusal: Plus can end while the screen is open.
-- A look that is built is switched on in `TIERS` in `plus.ts`: `ready: true`, and `href` to its screen. That
-  takes `Coming` off the Plus screen. Nothing else there has to change.
+- Something new in Plus is a feature in `TIERS` in `plus.ts`. Until it is built it has `ready: false`, which
+  shows it as `Coming`.
 
 ## Trying it
 
 An admin gives any tier under `Find a player` (`PUT /api/v1/admin/memberships/{userId}`). In the user test
 `member` has Plus and `lapsed` had it until two days ago ([user-test.md](user-test.md), K).
-`LookEntitlementTests` goes through every tier, and shows how a test gives one and ends it.
