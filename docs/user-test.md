@@ -407,19 +407,21 @@ says it cannot reach HeroWeight. Nothing that was logged is lost.* Start it agai
 It is shown to everybody here, and in production to nobody yet but those who were given it.
 
 **K1. What it is.** As `veteran`, Profile, `HeroWeight Plus`. *You do not have it, and it cannot be bought
-yet. The three tiers are listed with what is in each, what is not built yet as coming, and what is never sold.*
+yet. `Free` and `Plus` are listed with what is in each, and what is never sold.
+Nothing says Plus Lite or Plus Max.*
 
 **K2. With Plus.** As `member`, Profile. *The row says until when. The screen says `You have Plus` and
-the same day, and marks Plus as `Yours`. `Exercise history` there opens the personal records, and what is only
-in Plus Max opens nothing.*
+the same day, and marks Plus as `Yours`. `Exercise history` there opens the personal records, and
+`Supporter avatars` and `Level card styles` open `Customize profile`.*
 
 **K3. Plus that ended.** As `lapsed`, Profile. *The row and the screen say when it ended.*
 
 **K4. Giving it.** As `boss`, `Find a player`, `lapsed`, `HeroWeight Plus`.
 1. Choose `Plus Lite` and `Give 30 days`. *`Has Plus Lite`, until thirty days from now.* Again. *Sixty.*
 2. Sign in as `lapsed`. *The row on Profile says `HeroWeight Plus Lite` and the same day. `Personal records` has
-   its `History`, and `Build with AI` still has no tries.*
-3. As `boss`, choose `Plus Max` and `Give 30 days`. *`Has Plus Max`.* As `lapsed`, `Build with AI`. *Thirty left.*
+   its `History`, and `Build with AI` still has no tries. The Plus screen lists `Plus Lite` as `Yours`, and `Plus`.*
+3. As `boss`, choose `Plus Max` and `Give 30 days`. *`Has Plus Max`.* As `lapsed`, `Build with AI`. *Thirty left.* The Plus
+   screen. *`Plus Max` as `Yours`, in place of `Plus`.*
 4. As `boss`, `End it now`. *`Does not have Plus`, ended today.*
 
 **K5. Exercise history.**
@@ -445,7 +447,7 @@ with `ANTHROPIC_API_KEY` set to try the real one.
    another way. Neither costs a try.*
 7. Profile, `Your data`, `Workouts built with AI`, `Take it back`. *`Build with AI` asks again, and the last
    workout is gone.*
-8. As `lapsed`, `Build with AI`. *No tries left, and the way to HeroWeight Plus.* As `member`. *Ten.*
+8. As `lapsed`, `Build with AI`. *No tries left, and the way to HeroWeight Plus.* As `member`. *Fifteen.*
 
 ## What no flow reaches
 

@@ -1,5 +1,8 @@
 # 49. Plus comes in three tiers
 
+*Since [decision 51](0051-only-plus-is-offered.md) only Plus is offered, with 15 workouts instead of 10. The three
+tiers below are still what the backend knows.*
+
 [Decision 46](0046-plus-sells-tools-and-looks-never-the-game.md) says what may be sold. This says how it is
 divided. The landing page, the app and the backend have it; nothing of it can be bought yet.
 

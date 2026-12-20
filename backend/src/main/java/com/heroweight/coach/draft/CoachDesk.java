@@ -236,7 +236,7 @@ public class CoachDesk {
                     : new ApiException(
                             HttpStatus.PAYMENT_REQUIRED,
                             "membership_required",
-                            "Your free tries are used. More workouts built with AI come with Plus and Plus Max.");
+                            "Your free tries are used. More workouts built with AI come with HeroWeight Plus.");
         }
         Instant dayAgo = clock.instant().minus(DAY);
         if (drafts.countByUserIdAndCreatedAtAfter(userId, dayAgo) >= properties.startsPerDay()) {

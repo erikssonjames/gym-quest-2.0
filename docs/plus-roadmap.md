@@ -1,8 +1,8 @@
 # HeroWeight Plus — monetization and premium experience
 
 **Proposal for [section 14](roadmap.md#section-14-where-it-stands).** The prices, allowances,
-art counts and release order below are targets for testing. [Decision 49](decisions/0049-plus-comes-in-three-tiers.md)
-still describes the three tiers implemented today. The phase numbers here leave the existing roadmap IDs intact.
+art counts and release order below are targets for testing. [Decision 51](decisions/0051-only-plus-is-offered.md)
+settles the offer of phase 1, and [decision 49](decisions/0049-plus-comes-in-three-tiers.md) the tiers behind it. The phase numbers here leave the existing roadmap IDs intact.
 
 A free player can train for years, compete fairly and invite friends. Plus gives players a distinctive
 identity and helps them understand their training every week. A player who never generates another
@@ -22,11 +22,12 @@ workout should still have a reason to renew.
 | Weekly report | Activity and milestones | Comparisons and personalized observations |
 | Advanced analytics | Basic statistics | Additional analysis as it ships |
 
-- [ ] Keep LITE, PLUS and MAX available internally. Offer only PLUS with monthly and annual billing.
+- [x] Keep LITE, PLUS and MAX available internally. Offer only PLUS with monthly and annual billing.
   Record the change in a new decision before switching the storefront. Preserve existing grants.
-- [ ] Validate the change from 10 to 15 Plus drafts against real costs. Update backend settings,
-  mobile/src/membership/plus.ts, tests, landing page and purchase copy together.
-- [ ] Keep [decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md) intact.
+- [x] Change Plus drafts from 10 to 15. Update backend settings, mobile/src/membership/plus.ts,
+  tests, landing page and purchase copy together.
+- [ ] Validate the 15 drafts against real costs.
+- [x] Keep [decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md) intact.
   Never sell XP, streak protection, faster reviews, rank, leaderboard placement or easier checks.
 - [ ] Ask new testers to explain the difference after ten seconds on the offer screen.
   Check they know what remains free and what they would pay at renewal.

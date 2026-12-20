@@ -735,7 +735,7 @@ final class Cast {
             JsonNode plus = member.get("/api/v1/me/membership");
             return plus.get("active").asBoolean()
                     && plus.get("tier").asString().equals("PLUS")
-                    && member.get("/api/v1/coach").get("triesLeft").asInt() == 10;
+                    && member.get("/api/v1/coach").get("triesLeft").asInt() == 15;
         });
         promise("member has a long history in an exercise that got heavier", () -> {
             JsonNode sessions = member.get("/api/v1/records/exercises/" + exerciseIn(member, "Bench Press") + "/history")
