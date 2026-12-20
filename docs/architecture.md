@@ -325,6 +325,10 @@ division the player competes in, and `/leaderboards/[id]` one board: its standar
 best set with the video hand-in, and the ranking in either division. Getting a video and handing
 it in is one component for skill quests and leaderboards (`src/media/video-proof.tsx`).
 
+`/records/[id]` is the history of one exercise, for members of HeroWeight Plus: a line chart for each
+measure (`src/ui/line-chart.tsx`) and the sessions behind them. The backend works it out when it is asked,
+from the same workouts as the records, and `training` adds how much each of them had of the exercise.
+
 Other players are the backend's (`src/social`). The Feed tab shows the posts it is sent, each in
 the backend's own sentences, with the reader's reaction and the way to the comments. A player's
 page (`/players/[id]`) is their name, level and rank, the follow button and their posts; a post

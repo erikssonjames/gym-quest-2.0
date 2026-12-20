@@ -79,8 +79,8 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `unasked` | From before the age and the terms were asked about | A10 |
 | `outdated` | Agreed to terms that have changed since | A11 |
 | `leaving` | Asked for the account to be deleted three days ago | A9 |
-| `member` | Has HeroWeight Plus for another month | K2 |
-| `lapsed` | Had HeroWeight Plus until two days ago | K3, K4 |
+| `member` | Has HeroWeight Plus for another month, and four months of training | K2, K5 |
+| `lapsed` | Had HeroWeight Plus until two days ago | K3, K4, K5 |
 
 `newcomer@quest.test` has no account: it is for signing up.
 
@@ -407,10 +407,10 @@ says it cannot reach HeroWeight. Nothing that was logged is lost.* Start it agai
 It is shown to everybody here, and in production to nobody yet but those who were given it.
 
 **K1. What it is.** As `veteran`, Profile, `HeroWeight Plus`. *You do not have it, and it cannot be bought
-yet. What is in it is listed as coming, and what it never sells is said.*
+yet. What is in it is listed, with what is not built yet as coming, and what it never sells is said.*
 
 **K2. With Plus.** As `member`, Profile. *The row says until when. The screen says `You have Plus` and
-the same day.*
+the same day, and `Exercise history` there opens the personal records.*
 
 **K3. Plus that ended.** As `lapsed`, Profile. *The row and the screen say when it ended.*
 
@@ -418,6 +418,16 @@ the same day.*
 1. `Give 30 days`. *`Has Plus`, until thirty days from now.* Again. *Sixty.*
 2. Sign in as `lapsed`. *The row on Profile says the same day.*
 3. As `boss`, `End it now`. *`Does not have Plus`, ended today.*
+
+**K5. Exercise history.**
+1. As `member`, Progress, `Personal records`, `History` under `Bench Press`. *A chart each of the heaviest
+   set, the estimated one-rep max and the volume, then every session.*
+2. Touch a chart and move along it. *The amount, the day and the change above it follow the finger.* Scroll the
+   screen with a finger that starts on a chart. *It scrolls.*
+3. Open the newest session, delete it and go back. *It is gone from the charts and the list.*
+4. `History` under `Plank`, and under `Pull-Up`. *One chart of the hold, one of the reps.*
+5. As `lapsed`, the same way. *`Part of HeroWeight Plus` on the row, and the screen leads to HeroWeight Plus.
+   No chart.*
 
 ## What no flow reaches
 

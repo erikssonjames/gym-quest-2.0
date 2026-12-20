@@ -194,6 +194,13 @@ Added with the rows to tick ([decision 41](decisions/0041-a-set-is-a-row-to-tick
 - **`primary` follows what is to be done next.** While sets are left it is the tick of the next one,
   and `Finish` is a secondary button. With nothing left to tick `Finish` is the main action.
 
+Added with the exercise history:
+
+- **A change over time is a `LineChart`** (`line-chart.tsx`): one measure, one line in `primary`, one axis
+  with at most four hairlines. Two measures are two charts, never two lines or two axes. It marks one
+  point, the latest until another is touched, and the screen writes that point out above the chart:
+  numbers are text in text colours, never on the line. Everything it shows is also in a list below it.
+
 To look at the art outside the app, run `pnpm art` and open `mobile/art-preview/`: every emblem
 and icon on the light and the dark card, at the sizes the app uses, and each as an SVG file.
 

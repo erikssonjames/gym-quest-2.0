@@ -55,6 +55,7 @@ export default function PlusScreen() {
               <ListRow
                 leading={<IconTile name={feature.icon} tone="primary" />}
                 title={feature.title}
+                href={active ? feature.href : undefined}
                 titleLines={2}
                 subtitle={feature.line}
                 trailing={

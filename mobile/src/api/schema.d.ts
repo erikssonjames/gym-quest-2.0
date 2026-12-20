@@ -1426,6 +1426,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/records/exercises/{exerciseId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How one exercise has developed, workout by workout
+         * @description A part of HeroWeight Plus: `membership_required` (402) without it. The workouts are the ones that count, as for a record, the earliest first. `exercise_not_done` when none of them has the exercise.
+         */
+        get: operations["getExerciseHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/records/workouts/{workoutId}": {
         parameters: {
             query?: never;
@@ -1966,6 +1986,17 @@ export interface components {
             /** @description A stable name for the exercise, e.g. "bench-press". */
             slug: string;
         };
+        /** @description How one exercise of the player has developed. */
+        ExerciseHistory: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description The name the exercise had when the player last did it. */
+            exerciseName: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /** @description At least one, the earliest first. */
+            sessions: components["schemas"]["HistorySession"][];
+        };
         /** @description The player's personal records in one exercise. They are worked out by the backend from the workouts that count; the app shows them and never works one out itself. */
         ExerciseRecords: {
             /** @description The leaderboard of this exercise. Missing when it has none. */
@@ -2010,6 +2041,39 @@ export interface components {
              * @description When it ends, at most ten years ahead.
              */
             until: string;
+        };
+        /** @description The best set of the exercise in one workout, by one measure. */
+        HistoryMark: {
+            /**
+             * @description WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /**
+             * Format: int32
+             * @description The reps of the set it is from. Missing for a hold.
+             */
+            reps?: number;
+            /** @description What the measure ranks by: kilograms, reps or seconds. */
+            value: number;
+            /** @description The weight of that set, or the weight added. Missing when there was none. */
+            weightKg?: number;
+        };
+        /** @description What one workout had of the exercise. */
+        HistorySession: {
+            /**
+             * Format: date-time
+             * @description When the workout counted as done.
+             */
+            at: string;
+            /** @description Its best set by each measure it has one for. */
+            bests: components["schemas"]["HistoryMark"][];
+            /** Format: int32 */
+            sets: number;
+            /** @description The weight of every set times its reps. 0 for sets without weight. */
+            volumeKg: number;
+            /** Format: uuid */
+            workoutId: string;
         };
         ImposeSanctionRequest: {
             /** @enum {string} */
@@ -5195,6 +5259,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExerciseRecords"][];
+                };
+            };
+        };
+    };
+    getExerciseHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseHistory"];
                 };
             };
         };

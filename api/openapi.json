@@ -2622,6 +2622,38 @@
         "tags" : [ "records" ]
       }
     },
+    "/api/v1/records/exercises/{exerciseId}/history" : {
+      "get" : {
+        "description" : "A part of HeroWeight Plus: `membership_required` (402) without it. The workouts are the ones that count, as for a record, the earliest first. `exercise_not_done` when none of them has the exercise.",
+        "operationId" : "getExerciseHistory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExerciseHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "How one exercise has developed, workout by workout",
+        "tags" : [ "records" ]
+      }
+    },
     "/api/v1/records/workouts/{workoutId}" : {
       "get" : {
         "description" : "Its sets that beat everything the player had done before it. The first time an exercise is done sets no record. Empty for a workout that does not count, and for one that was only just sent: ask again a moment later.",
@@ -3653,6 +3685,32 @@
         },
         "required" : [ "equipment", "id", "kind", "maxWeightKg", "muscleGroup", "name", "retired", "skill", "slug" ]
       },
+      "ExerciseHistory" : {
+        "type" : "object",
+        "description" : "How one exercise of the player has developed.",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string",
+            "description" : "The name the exercise had when the player last did it."
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
+          },
+          "sessions" : {
+            "type" : "array",
+            "description" : "At least one, the earliest first.",
+            "items" : {
+              "$ref" : "#/components/schemas/HistorySession"
+            }
+          }
+        },
+        "required" : [ "exerciseId", "exerciseName", "kind", "sessions" ]
+      },
       "ExerciseRecords" : {
         "type" : "object",
         "description" : "The player's personal records in one exercise. They are worked out by the backend from the workouts that count; the app shows them and never works one out itself.",
@@ -3740,6 +3798,62 @@
           }
         },
         "required" : [ "until" ]
+      },
+      "HistoryMark" : {
+        "type" : "object",
+        "description" : "The best set of the exercise in one workout, by one measure.",
+        "properties" : {
+          "measure" : {
+            "type" : "string",
+            "description" : "WEIGHT: the heaviest weight in one set, in kilograms; for a bodyweight exercise the most weight added. ONE_REP_MAX: what the best set says the player could lift once, in kilograms. REPS: the most reps in one set. SECONDS: the longest hold.",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set it is from. Missing for a hold."
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "What the measure ranks by: kilograms, reps or seconds."
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of that set, or the weight added. Missing when there was none."
+          }
+        },
+        "required" : [ "measure", "value" ]
+      },
+      "HistorySession" : {
+        "type" : "object",
+        "description" : "What one workout had of the exercise.",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout counted as done."
+          },
+          "bests" : {
+            "type" : "array",
+            "description" : "Its best set by each measure it has one for.",
+            "items" : {
+              "$ref" : "#/components/schemas/HistoryMark"
+            }
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "volumeKg" : {
+            "type" : "number",
+            "description" : "The weight of every set times its reps. 0 for sets without weight."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "at", "bests", "sets", "volumeKg", "workoutId" ]
       },
       "ImposeSanctionRequest" : {
         "type" : "object",

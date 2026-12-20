@@ -16,6 +16,8 @@ import { LEADERBOARDS, RECORDS } from './keys';
 
 export type ExerciseRecords = components['schemas']['ExerciseRecords'];
 export type PersonalRecord = components['schemas']['PersonalRecord'];
+export type ExerciseHistory = components['schemas']['ExerciseHistory'];
+export type HistorySession = components['schemas']['HistorySession'];
 export type WorkoutRecord = components['schemas']['WorkoutRecord'];
 export type Measure = PersonalRecord['measure'];
 export type LeaderboardOverview = components['schemas']['LeaderboardOverview'];
@@ -32,6 +34,23 @@ export function useRecords() {
   return useQuery({
     queryKey: [...RECORDS, 'mine'],
     queryFn: async () => unwrap(await api.GET('/api/v1/records')),
+  });
+}
+
+/**
+ * How one exercise has developed, session by session. A part of HeroWeight Plus, so it is only
+ * asked for by somebody who has it: the backend refuses the rest (`membership_required`).
+ */
+export function useExerciseHistory(exerciseId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...RECORDS, 'history', exerciseId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/records/exercises/{exerciseId}/history', {
+          params: { path: { exerciseId } },
+        })
+      ),
+    enabled,
   });
 }
 
