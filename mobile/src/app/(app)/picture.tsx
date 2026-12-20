@@ -1,14 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { useMe, useRemovePicture, useSetPicture, useUpdateProfile } from '@/auth/api';
+import { useMe, useRemovePicture, useSetPicture } from '@/auth/api';
 import { pickPicture } from '@/media/pick';
 import { PlayerAvatar } from '@/social/player-avatar';
 import { iconFor } from '@/ui/app-icon';
-import { avatarOf, AVATARS } from '@/ui/art/avatars';
-import { Avatar } from '@/ui/avatar';
+import { Gallery } from '@/cosmetics/gallery';
 import { Button, ButtonIcon, ButtonText } from '@/ui/button';
-import { Card } from '@/ui/card';
 import { ErrorNotice } from '@/ui/error-notice';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { SubmitButton } from '@/ui/submit-button';
@@ -21,7 +19,6 @@ import { Text } from '@/ui/text';
  */
 export default function PictureScreen() {
   const me = useMe();
-  const choose = useUpdateProfile();
   const send = useSetPicture();
   const remove = useRemovePicture();
   const pick = useMutation({
@@ -37,14 +34,13 @@ export default function PictureScreen() {
     return null; // the layout above only renders this screen once the account has loaded
   }
   const hasPicture = Boolean(user.face?.pictureId);
-  const current = avatarOf(user.face?.avatar, user.id);
-  const busy = choose.isPending || pick.isPending || remove.isPending;
+  const busy = pick.isPending || remove.isPending;
 
   return (
     <Screen>
       <ScreenHeader
-        title="Picture and avatar"
-        subtitle="Everybody who uses HeroWeight can see it next to your name."
+        title="Customize profile"
+        subtitle="Tap a portrait or level card to try it on before equipping it."
         backTo="/profile"
       />
 
@@ -52,7 +48,7 @@ export default function PictureScreen() {
         <PlayerAvatar player={user} size={128} />
       </View>
 
-      <ErrorNotice error={pick.error ?? remove.error ?? choose.error} />
+      <ErrorNotice error={pick.error ?? remove.error} />
 
       <Section label="Your own picture">
         <SubmitButton submitting={pick.isPending} isDisabled={busy} onPress={() => pick.mutate()}>
@@ -69,27 +65,7 @@ export default function PictureScreen() {
         </Text>
       </Section>
 
-      <Section label="Or an avatar">
-        <Card>
-          <View accessibilityRole="radiogroup" className="flex-row flex-wrap justify-center gap-3">
-            {AVATARS.map((avatar) => {
-              const chosen = !hasPicture && avatar.id === current.id;
-              return (
-                <Pressable
-                  key={avatar.id}
-                  accessibilityRole="radio"
-                  accessibilityLabel={avatar.name}
-                  accessibilityState={{ checked: chosen }}
-                  disabled={busy}
-                  onPress={() => choose.mutate({ avatar: avatar.id })}
-                  className={`rounded-full border-[3px] p-0.5 active:opacity-80 ${chosen ? 'border-primary' : 'border-transparent'}`}>
-                  <Avatar drawing={avatar} size={64} />
-                </Pressable>
-              );
-            })}
-          </View>
-        </Card>
-      </Section>
+      <Gallery user={user} />
     </Screen>
   );
 }

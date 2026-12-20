@@ -3,6 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { useMe } from '@/auth/api';
+import { PlayerAvatar } from '@/social/player-avatar';
 import { ApiError } from '@/api/errors';
 import {
   formatCount,
@@ -56,6 +58,7 @@ import { Text } from '@/ui/text';
  * The moment names the personal records the workout set. One whose XP is held gets none.
  */
 export default function SessionScreen() {
+  const me = useMe();
   const { id } = useLocalSearchParams<{ id: string }>();
   const training = useTraining();
   const waiting = training.finished.find((workout) => workout.id === id);
@@ -131,6 +134,7 @@ export default function SessionScreen() {
           </Card>
         ) : earning ? (
           <RewardEarned label="Workout complete" xp={paid.xp}>
+            {me.data && <PlayerAvatar player={me.data} size={48} />}
             <Text variant="muted">{describeSkillXp(paid)}</Text>
             {records.data && records.data.length > 0 && (
               <Text variant="strong">{formatCount(records.data.length, 'new personal record')}</Text>

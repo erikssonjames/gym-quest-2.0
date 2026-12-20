@@ -3,6 +3,8 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { styleFor } from '@/cosmetics/styles';
+import { RankSurface } from '@/ui/game/level-card';
 import { formatNumber } from '@/lib/format';
 import {
   block,
@@ -65,6 +67,7 @@ export default function PlayerScreen() {
         accessory={<PlayerAvatar player={player} size={72} rank={player.rankId} />}
       />
 
+      {player.visible && <ProfileStyle player={player} />}
       <Card>
         <View className="flex-row gap-3">
           <Count player={player} list="followers" value={player.followers} label="Followers" />
@@ -76,7 +79,7 @@ export default function PlayerScreen() {
             <Link href="/picture" asChild>
               <Button variant="secondary">
                 <ButtonIcon as={iconFor('picture')} />
-                <ButtonText>Picture and avatar</ButtonText>
+                <ButtonText>Customize profile</ButtonText>
               </Button>
             </Link>
             <Link href="/social-settings" asChild>
@@ -250,5 +253,17 @@ function ReportAndBlock({ player }: { player: PlayerPage }) {
         </AlertDialogContent>
       </AlertDialog>
     </View>
+  );
+}
+
+function ProfileStyle({ player }: { player: PlayerPage }) {
+  const { look } = styleFor(player.face?.cardStyle);
+  if (!look) return null;
+  return (
+    <Card className="overflow-hidden border-0">
+      <RankSurface look={look} />
+      <Text variant="label" style={{ color: look.quiet }}>{player.rankName}</Text>
+      <Text variant="title" style={{ color: look.text }}>Level {formatNumber(player.level)}</Text>
+    </Card>
   );
 }

@@ -3,6 +3,8 @@ package com.heroweight.membership;
 import com.heroweight.membership.standing.MembershipBook;
 import com.heroweight.membership.standing.Standing;
 import com.heroweight.platform.ApiException;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,10 @@ public class Memberships {
     /** Which tier a player has right now. Empty for somebody without Plus. */
     public Optional<Tier> tierOf(UUID userId) {
         return Optional.of(book.standingOf(userId)).filter(Standing::active).map(Standing::tier);
+    }
+
+    public Map<UUID, Tier> activeTiers(Collection<UUID> ids) {
+        return book.activeTiers(ids);
     }
 
     /** Whether a player has Plus at all, whichever tier. */

@@ -100,7 +100,7 @@ class ProfileService {
 
     @Transactional
     MeResponse updateProfile(
-            CurrentUser caller, String username, String displayName, String timeZone, String avatar) {
+            CurrentUser caller, String username, String displayName, String timeZone, String avatar, String cardStyle) {
         UserAccount user = load(caller);
         Instant now = clock.instant();
         if (timeZone != null && !timeZone.equals(user.getTimeZone())) {
@@ -110,8 +110,10 @@ class ProfileService {
             Wording.check(displayName);
             user.setDisplayName(cleanDisplayName(displayName), now);
         }
+        if (avatar != null || cardStyle != null) {
+            pictures.choose(user, avatar, cardStyle, now);
+        }
         if (avatar != null) {
-            user.setAvatar(avatar, now);
             // One or the other: whoever picks an avatar wants to be shown by it.
             pictures.remove(user.getId());
         }

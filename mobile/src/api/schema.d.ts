@@ -2117,6 +2117,7 @@ export interface components {
         Face: {
             /** @description The avatar the player chose, by its name. Missing while they have chosen none; the app then picks one by the player's id. */
             avatar?: string;
+            cardStyle?: string;
             /**
              * Format: uuid
              * @description Their picture, to be read from `/api/v1/pictures/{pictureId}`. A new picture has a new id. Missing without one.
@@ -3236,6 +3237,7 @@ export interface components {
         UpdateProfileRequest: {
             /** @description One of the avatars the app draws, by its name. Choosing one takes the player's picture down. */
             avatar?: string;
+            cardStyle?: string;
             displayName?: string;
             /** @description The time zone of the phone, as an IANA name such as `Europe/Stockholm`. The app sends it when it differs from the one on the account. */
             timeZone?: string;
