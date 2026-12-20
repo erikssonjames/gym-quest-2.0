@@ -229,7 +229,7 @@ class CoachApiTests {
     }
 
     @Test
-    void threeAreFreeAndThenItIsPlus() {
+    void threeAreFreeAndThenItTakesPlusOrPlusMax() {
         agree(player);
         for (int i = 0; i < 3; i++) {
             UUID id = Ids.newId();
@@ -246,27 +246,67 @@ class CoachApiTests {
                 UUID.fromString(player.userId()));
         assertThat(state(player).get("triesLeft").asInt()).isZero();
 
-        // A member has tries of their own: four in the test profile, within thirty days.
-        givePlus(player);
-        assertThat(state(player).get("triesLeft").asInt()).isEqualTo(4);
-        for (int i = 0; i < 4; i++) {
-            UUID id = Ids.newId();
-            assertThat(ask(player, id, Map.of()).status()).isEqualTo(200);
-            finished(player, id);
-        }
+        // Plus Lite has none of its own.
+        give(player, "LITE");
+        assertThat(state(player).get("renews").asBoolean()).isFalse();
+        assertThat(ask(player, Ids.newId(), Map.of()).status()).isEqualTo(402);
+
+        // Plus has, within thirty days: two in the test profile.
+        give(player, "PLUS");
+        assertThat(state(player).get("triesLeft").asInt()).isEqualTo(2);
+        buildTwo(player);
         Reply enough = ask(player, Ids.newId(), Map.of());
         assertThat(enough.status()).isEqualTo(429);
         assertThat(enough.body().get("code").asString()).isEqualTo("no_tries_left");
         JsonNode state = state(player);
-        assertThat(state.get("member").asBoolean()).isTrue();
+        assertThat(state.get("renews").asBoolean()).isTrue();
         assertThat(state.get("triesLeft").asInt()).isZero();
         assertThat(Instant.parse(state.get("nextTryAt").asString()))
                 .isBetween(Instant.now().plus(Duration.ofDays(29)), Instant.now().plus(Duration.ofDays(30)));
+
+        // Plus Max has four, of which those two are used.
+        give(player, "MAX");
+        assertThat(state(player).get("triesLeft").asInt()).isEqualTo(2);
+        buildTwo(player);
+        assertThat(ask(player, Ids.newId(), Map.of()).status()).isEqualTo(429);
 
         jdbc.update(
                 "UPDATE coach_draft SET created_at = created_at - interval '31 days' WHERE user_id = ?",
                 UUID.fromString(player.userId()));
         assertThat(state(player).get("triesLeft").asInt()).isEqualTo(4);
+    }
+
+    @Test
+    void theNextTryIsWhenFewerThanTheTierAllowsAreLeftInTheWindow() {
+        agree(player);
+        give(player, "MAX");
+        buildTwo(player);
+        buildTwo(player);
+        // Asked for 5, 10, 15 and 20 days ago.
+        jdbc.update("""
+                UPDATE coach_draft d SET created_at = now() - n.place * interval '5 days'
+                FROM (SELECT id, row_number() OVER (ORDER BY id) AS place FROM coach_draft WHERE user_id = ?) n
+                WHERE d.id = n.id""", UUID.fromString(player.userId()));
+
+        assertThat(daysToNextTry()).isEqualTo(10);
+
+        // Down to Plus, which allows two: the one of 10 days ago has to pass as well.
+        give(player, "PLUS");
+        assertThat(state(player).get("triesLeft").asInt()).isZero();
+        assertThat(daysToNextTry()).isEqualTo(20);
+    }
+
+    private long daysToNextTry() {
+        Instant next = Instant.parse(state(player).get("nextTryAt").asString());
+        return Math.round(Duration.between(Instant.now(), next).toHours() / 24.0);
+    }
+
+    private void buildTwo(SignedIn user) {
+        for (int i = 0; i < 2; i++) {
+            UUID id = Ids.newId();
+            assertThat(ask(user, id, Map.of()).status()).isEqualTo(200);
+            finished(user, id);
+        }
     }
 
     @Test
@@ -396,10 +436,14 @@ class CoachApiTests {
                 UUID.fromString(user.userId()));
     }
 
-    private void givePlus(SignedIn user) {
+    private void give(SignedIn user, String tier) {
         jdbc.update(
-                "INSERT INTO membership (id, granted_until, granted_by, granted_at) VALUES (?, now() + interval '90 days', ?, now())",
+                """
+                INSERT INTO membership (id, granted_tier, granted_until, granted_by, granted_at)
+                VALUES (?, ?, now() + interval '90 days', ?, now())
+                ON CONFLICT (id) DO UPDATE SET granted_tier = excluded.granted_tier""",
                 UUID.fromString(user.userId()),
+                tier,
                 UUID.fromString(user.userId()));
     }
 

@@ -2,6 +2,7 @@ package com.heroweight.membership.standing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.heroweight.membership.Tier;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
@@ -12,20 +13,20 @@ class StandingTests {
 
     @Test
     void whilePlusIsNotOnOfferOnlySomebodyWhoHasItSeesIt() {
-        assertThat(Standing.at(NOW, null, false).shown()).isFalse();
-        assertThat(Standing.at(NOW, NOW.minusSeconds(1), false).shown()).isFalse();
-        assertThat(Standing.at(NOW, NOW.plusSeconds(1), false).shown()).isTrue();
+        assertThat(Standing.without(false).shown()).isFalse();
+        assertThat(Standing.at(NOW, Tier.LITE, NOW.minusSeconds(1), false).shown()).isFalse();
+        assertThat(Standing.at(NOW, Tier.LITE, NOW.plusSeconds(1), false).shown()).isTrue();
     }
 
     @Test
     void onceItIsOnOfferEverybodySeesIt() {
-        assertThat(Standing.at(NOW, null, true)).isEqualTo(new Standing(true, false, null));
-        assertThat(Standing.at(NOW, NOW.minusSeconds(1), true).shown()).isTrue();
+        assertThat(Standing.without(true)).isEqualTo(new Standing(true, false, null, null));
+        assertThat(Standing.at(NOW, Tier.MAX, NOW.minusSeconds(1), true).shown()).isTrue();
     }
 
     @Test
     void itLastsUntilItsEndAndNotAMomentLonger() {
-        assertThat(Standing.at(NOW, NOW.plusMillis(1), true).active()).isTrue();
-        assertThat(Standing.at(NOW, NOW, true).active()).isFalse();
+        assertThat(Standing.at(NOW, Tier.PLUS, NOW.plusMillis(1), true).active()).isTrue();
+        assertThat(Standing.at(NOW, Tier.PLUS, NOW, true).active()).isFalse();
     }
 }

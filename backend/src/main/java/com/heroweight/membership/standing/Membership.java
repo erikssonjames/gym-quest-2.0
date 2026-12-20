@@ -1,16 +1,22 @@
 package com.heroweight.membership.standing;
 
+import com.heroweight.membership.Tier;
 import com.heroweight.platform.AssignedIdEntity;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-/** Until when an account has Plus. Its id is the user's id. */
+/** Which tier of Plus an account has, and until when. Its id is the user's id. */
 @Entity
 @Table(name = "membership")
 class Membership extends AssignedIdEntity {
+
+    @Enumerated(EnumType.STRING)
+    private Tier grantedTier;
 
     private Instant grantedUntil;
     private UUID grantedBy;
@@ -23,13 +29,18 @@ class Membership extends AssignedIdEntity {
     }
 
     /**
-     * An admin gives Plus until then. It takes the place of what was given before, longer or
+     * An admin gives this tier until then. It takes the place of what was given before, longer or
      * shorter. The moment is cut to what the database keeps, so that it reads the same afterwards.
      */
-    void grant(Instant until, UUID admin, Instant now) {
+    void grant(Tier tier, Instant until, UUID admin, Instant now) {
+        this.grantedTier = tier;
         this.grantedUntil = until.truncatedTo(ChronoUnit.MICROS);
         this.grantedBy = admin;
         this.grantedAt = now;
+    }
+
+    Tier tier() {
+        return grantedTier;
     }
 
     Instant until() {

@@ -75,6 +75,8 @@ class MembershipApiTests {
         assertThat(mine.body().get("shown").asBoolean()).isTrue();
         assertThat(mine.body().get("active").asBoolean()).isFalse();
         assertThat(mine.body().has("until")).isFalse();
+        assertThat(mine.body().has("tier")).isFalse();
+        assertThat(memberships.tierOf(id(player))).isEmpty();
         assertThat(api.get(MINE, null).status()).isEqualTo(401);
 
         assertThat(memberships.isMember(id(player))).isFalse();
@@ -107,6 +109,26 @@ class MembershipApiTests {
     }
 
     @Test
+    void anAdminGivesOneOfThreeTiers() {
+        for (Tier tier : Tier.values()) {
+            give(player, tier, inDays(30));
+
+            assertThat(api.get(MINE, player.accessToken()).text("tier")).isEqualTo(tier.name());
+            assertThat(memberships.tierOf(id(player))).contains(tier);
+            // What every tier has is asked for by this, so each of them gets through.
+            assertThatCode(() -> memberships.require(id(player))).doesNotThrowAnyException();
+        }
+
+        Map<String, String> unheardOf = Map.of("tier", "GOLD", "until", inDays(5).toString());
+        assertThat(api.put(onAdmin(player.userId()), unheardOf, admin.accessToken()).status())
+                .isEqualTo(400);
+        Map<String, String> noTier = Map.of("until", inDays(5).toString());
+        assertThat(api.put(onAdmin(player.userId()), noTier, admin.accessToken()).status())
+                .isEqualTo(400);
+        assertThat(memberships.tierOf(id(player))).contains(Tier.MAX);
+    }
+
+    @Test
     void plusEndsWhenItsDayHasPassed() {
         give(player, inDays(30));
         jdbc.update(
@@ -116,6 +138,9 @@ class MembershipApiTests {
         JsonNode mine = api.get(MINE, player.accessToken()).body();
         assertThat(mine.get("active").asBoolean()).isFalse();
         assertThat(mine.has("until")).isTrue();
+        // Which one it was is still told, and gives nothing.
+        assertThat(mine.get("tier").asString()).isEqualTo("PLUS");
+        assertThat(memberships.tierOf(id(player))).isEmpty();
         assertThat(memberships.isMember(id(player))).isFalse();
     }
 
@@ -160,7 +185,7 @@ class MembershipApiTests {
     }
 
     @Test
-    void theExportSaysUntilWhenAndNotWhichAdmin() {
+    void theExportSaysWhichAndUntilWhenAndNotWhichAdmin() {
         give(player, inDays(30));
 
         JsonNode kept = api.get("/api/v1/me/export", player.accessToken())
@@ -170,6 +195,7 @@ class MembershipApiTests {
 
         assertThat(kept).hasSize(1);
         assertThat(kept.get(0).has("granted_until")).isTrue();
+        assertThat(kept.get(0).get("granted_tier").asString()).isEqualTo("PLUS");
         assertThat(kept.toString()).doesNotContain(admin.userId());
     }
 
@@ -204,11 +230,16 @@ class MembershipApiTests {
     }
 
     private Reply give(SignedIn to, Instant end) {
-        return api.put(onAdmin(to.userId()), until(end), admin.accessToken());
+        return give(to, Tier.PLUS, end);
+    }
+
+    private Reply give(SignedIn to, Tier tier, Instant end) {
+        return api.put(
+                onAdmin(to.userId()), Map.of("tier", tier.name(), "until", end.toString()), admin.accessToken());
     }
 
     private static Map<String, String> until(Instant end) {
-        return Map.of("until", end.toString());
+        return Map.of("tier", "PLUS", "until", end.toString());
     }
 
     /** A midnight, which the database keeps exactly. */

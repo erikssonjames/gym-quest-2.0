@@ -25,6 +25,8 @@ import {
   type Equipment,
 } from '@/coach/labels';
 import { openLegal } from '@/legal/links';
+import { useMembership } from '@/membership/api';
+import { AI_WORKOUTS } from '@/membership/plus';
 import { useExerciseLookup } from '@/training/api';
 import { equipmentLabel, kindOf } from '@/training/labels';
 import { beginProposedDraft } from '@/training/plan-draft';
@@ -204,7 +206,7 @@ function Request({ state, wish, onWish, onOpen }: RequestProps) {
       )}
 
       {state.triesLeft === 0 ? (
-        <NoTriesLeft member={state.member} />
+        <NoTriesLeft renews={state.renews} />
       ) : (
         <>
           <form.Field name="goal">
@@ -270,21 +272,26 @@ function Request({ state, wish, onWish, onOpen }: RequestProps) {
   );
 }
 
-function NoTriesLeft({ member }: { member: boolean }) {
+function NoTriesLeft({ renews }: { renews: boolean }) {
+  const membership = useMembership();
+  // Those with the largest tier have nothing larger to be shown.
+  const more = !renews || membership.data?.tier === 'PLUS';
   return (
     <>
       <Card size="flush">
         <EmptyState
-          icon={member ? 'ai' : 'membership'}
-          title={member ? 'You have used this month’s workouts' : 'Your free tries are used'}
+          icon={renews ? 'ai' : 'membership'}
+          title={renews ? 'You have used your workouts for now' : 'Your free tries are used'}
           line={
-            member
-              ? 'What you saved stays, and you can always make one yourself.'
-              : 'Building more workouts with AI is part of HeroWeight Plus.'
+            !renews
+              ? `Plus has ${AI_WORKOUTS.PLUS} workouts built with AI every 30 days, and Plus Max ${AI_WORKOUTS.MAX}.`
+              : more
+                ? `Plus Max has ${AI_WORKOUTS.MAX} workouts every 30 days. What you saved stays.`
+                : 'What you saved stays, and you can always make one yourself.'
           }
         />
       </Card>
-      {!member && (
+      {more && (
         <Button variant="secondary" onPress={() => router.push('/plus')}>
           <ButtonText>See HeroWeight Plus</ButtonText>
         </Button>

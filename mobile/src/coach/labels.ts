@@ -26,8 +26,8 @@ export function pressEquipment(chosen: Equipment[], pressed: Equipment): Equipme
 export const MINUTES = { min: 15, max: 120, step: 5 } as const;
 
 /** How many workouts the player can still have built, as a line under the title. */
-export function triesLine(state: Pick<CoachState, 'member' | 'triesLeft' | 'nextTryAt'>): string {
-  if (state.member) {
+export function triesLine(state: Pick<CoachState, 'renews' | 'triesLeft' | 'nextTryAt'>): string {
+  if (state.renews) {
     return state.triesLeft > 0
       ? `${formatCount(state.triesLeft, 'workout')} left in these 30 days`
       : `None left. The next one is on ${formatFullDate(state.nextTryAt ?? new Date().toISOString())}`;

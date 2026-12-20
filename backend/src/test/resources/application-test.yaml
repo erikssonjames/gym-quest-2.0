@@ -21,8 +21,9 @@ heroweight:
   membership:
     enabled: true
   coach:
-    # Low enough for a test to reach. Free tries are fewer, so only failed drafts and members do.
-    member-drafts: 4
+    # Low enough for a test to reach.
+    plus-drafts: 2
+    max-drafts: 4
     starts-per-day: 6
     # Every test starts drafts, in one database.
     daily-ceiling: 100000

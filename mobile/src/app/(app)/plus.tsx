@@ -1,8 +1,9 @@
 import { Redirect } from 'expo-router';
 import { Fragment } from 'react';
+import { View } from 'react-native';
 
 import { useMembership } from '@/membership/api';
-import { membershipLine, PLUS_FEATURES } from '@/membership/plus';
+import { includes, membershipLine, tierName, TIERS } from '@/membership/plus';
 import { IconTile } from '@/ui/app-icon';
 import { Badge, BadgeText } from '@/ui/badge';
 import { Card } from '@/ui/card';
@@ -13,7 +14,7 @@ import { ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
 /**
- * HeroWeight Plus: whether the player has it, what is in it, and what will never be. It cannot be
+ * HeroWeight Plus: which tier the player has, what is in each, and what will never be. It cannot be
  * bought yet, and says so. Nobody is sent here unasked: the way to it is the row on Profile, and
  * later the things that need it.
  */
@@ -29,7 +30,7 @@ export default function PlusScreen() {
   if (!membership.data.shown) {
     return <Redirect href="/profile" />;
   }
-  const { active, until } = membership.data;
+  const { active, tier, until } = membership.data;
 
   return (
     <Screen>
@@ -42,34 +43,50 @@ export default function PlusScreen() {
       <Card size="flush">
         <ListRow
           leading={<IconTile name="membership" tone={active ? 'primary' : 'neutral'} />}
-          title={active ? 'You have Plus' : until ? 'Your Plus has ended' : 'You do not have Plus'}
+          title={
+            active
+              ? `You have ${tierName(tier)}`
+              : until
+                ? `Your ${tierName(tier)} has ended`
+                : 'You do not have Plus'
+          }
           subtitle={membershipLine(membership.data) ?? 'It cannot be bought yet.'}
         />
       </Card>
 
-      <Section label="What is in it">
-        <Card size="flush">
-          {PLUS_FEATURES.map((feature, index) => (
-            <Fragment key={feature.title}>
-              {index > 0 && <Divider />}
-              <ListRow
-                leading={<IconTile name={feature.icon} tone="primary" />}
-                title={feature.title}
-                href={active ? feature.href : undefined}
-                titleLines={2}
-                subtitle={feature.line}
-                trailing={
-                  feature.ready ? undefined : (
-                    <Badge>
-                      <BadgeText>Coming</BadgeText>
-                    </Badge>
-                  )
-                }
-              />
-            </Fragment>
-          ))}
-        </Card>
-      </Section>
+      {TIERS.map(({ tier: each, name, line, features }) => (
+        <Section key={each} label={name}>
+          <Card size="flush">
+            <View className="flex-row items-center gap-3 px-4 py-3">
+              <Text className="min-w-0 flex-1">{line}</Text>
+              {active && tier === each && (
+                <Badge>
+                  <BadgeText>Yours</BadgeText>
+                </Badge>
+              )}
+            </View>
+            {features.map((feature) => (
+              <Fragment key={feature.title}>
+                <Divider />
+                <ListRow
+                  leading={<IconTile name={feature.icon} tone="primary" />}
+                  title={feature.title}
+                  href={includes(membership.data, each) ? feature.href : undefined}
+                  titleLines={2}
+                  subtitle={feature.line}
+                  trailing={
+                    feature.ready ? undefined : (
+                      <Badge>
+                        <BadgeText>Coming</BadgeText>
+                      </Badge>
+                    )
+                  }
+                />
+              </Fragment>
+            ))}
+          </Card>
+        </Section>
+      ))}
 
       <Section label="What it never is">
         <Card>

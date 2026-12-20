@@ -28,19 +28,21 @@ final class CoachDtos {
                     Boolean available,
             @Schema(description = "Whether they agreed to their request being sent to the AI.") @NotNull
                     Boolean consented,
-            @NotNull Boolean member,
-            @Schema(description = "How many workouts they can have built: ever, or as a member within 30 days.")
+            @Schema(description = "Whether the tries come back with time, as they do with Plus and Plus Max.")
+                    @NotNull
+                    Boolean renews,
+            @Schema(description = "How many workouts they can have built: within 30 days when they renew, otherwise ever.")
                     @NotNull
                     Integer tries,
             @NotNull Integer triesLeft,
-            @Schema(description = "For a member with none left: when there is one again.") Instant nextTryAt,
+            @Schema(description = "When none is left of tries that renew: when there is one again.") Instant nextTryAt,
             @Schema(description = "The last draft there is something to see of.") DraftResponse latest) {
 
         static StateResponse of(CoachDesk.State state) {
             return new StateResponse(
                     state.available(),
                     state.consented(),
-                    state.member(),
+                    state.renews(),
                     state.tries(),
                     state.triesLeft(),
                     state.nextTryAt(),

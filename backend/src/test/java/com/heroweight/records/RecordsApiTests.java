@@ -722,7 +722,8 @@ class RecordsApiTests {
     private void givePlus(SignedIn user) {
         Reply given = api.put(
                 "/api/v1/admin/memberships/" + user.userId(),
-                Map.of("until", Instant.now().plus(Duration.ofDays(30)).toString()),
+                // The smallest of the tiers has the history already.
+                Map.of("tier", "LITE", "until", Instant.now().plus(Duration.ofDays(30)).toString()),
                 reviewer().accessToken());
         assertThat(given.status()).isEqualTo(200);
     }
