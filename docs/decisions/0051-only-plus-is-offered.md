@@ -10,7 +10,7 @@ sold. Three prices ask a player to work out which one is theirs before they know
 | A month | €0 | €4.99 (49 SEK) |
 | A year | €0 | €39.99 (399 SEK) |
 | Training and the game | all of it | all of it |
-| History of every exercise, as charts | | yes |
+| History of every exercise, as charts | the last 90 days, by [decision 52](0052-training-analysis-counts-and-does-not-judge.md) | yes |
 | Workouts built with AI | 3, ever | 15 every 30 days |
 | Avatars and level card styles | standard and earned | the exclusive ones too |
 

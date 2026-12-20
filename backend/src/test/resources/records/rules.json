@@ -1,4 +1,14 @@
 {
     "estimate": {"maxReps": 12},
-    "board": {"size": 50}
+    "board": {"size": 50},
+    "analysis": {
+        "freeDays": 90,
+        "workingSetPercent": 60,
+        "trendSessions": 4,
+        "trendDays": 14,
+        "levelPercent": 1,
+        "plateauSessions": 4,
+        "plateauDays": 21,
+        "longestPeriodDays": 3660
+    }
 }

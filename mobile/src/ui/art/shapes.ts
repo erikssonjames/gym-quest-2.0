@@ -28,8 +28,8 @@ export function polygon(points: [number, number][]): string {
  * The same path on the other side of the box. It only understands paths written with absolute
  * `M`, `L`, `C`, `Q` and `Z`, where every number is half of an x and y pair.
  */
-export function mirror(d: string): string {
-  return d.replace(/(-?\d*\.?\d+)[ ,]+(-?\d*\.?\d+)/g, (_, x, y) => `${n(ART_BOX - Number(x))} ${y}`);
+export function mirror(d: string, width: number = ART_BOX): string {
+  return d.replace(/(-?\d*\.?\d+)[ ,]+(-?\d*\.?\d+)/g, (_, x, y) => `${n(width - Number(x))} ${y}`);
 }
 
 /** A disc. */

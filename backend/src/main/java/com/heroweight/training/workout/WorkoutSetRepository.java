@@ -1,6 +1,5 @@
 package com.heroweight.training.workout;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -29,26 +28,21 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
             """)
     List<WorkoutSet> findLastOfEveryExercise(UUID userId);
 
-    /** One exercise of one workout, summed up. */
-    interface Sum {
-        UUID getWorkoutId();
-
-        int getSets();
-
-        BigDecimal getVolumeKg();
-    }
-
-    /** What every finished workout of the user had of this exercise. One without it is left out. */
-    @Query(nativeQuery = true, value = """
-            select s.workout_id as "workoutId",
-                   count(*) as "sets",
-                   coalesce(sum(s.weight_kg * s.reps), 0) as "volumeKg"
-            from workout_set s
-            join workout w on w.id = s.workout_id
-            where w.user_id = :userId and w.finished_at is not null and s.exercise_id = :exerciseId
-            group by s.workout_id
+    /** The sets of this exercise in the finished workouts of the user, those of one workout in order. */
+    @Query("""
+            select s from WorkoutSet s join Workout w on w.id = s.workoutId
+            where w.userId = :userId and w.finishedAt is not null and s.exerciseId = :exerciseId
+            order by s.position
             """)
-    List<Sum> sumUpByWorkout(UUID userId, UUID exerciseId);
+    List<WorkoutSet> findOfExercise(UUID userId, UUID exerciseId);
+
+    /** The sets of those of these workouts that are the user's and finished, those of one in order. */
+    @Query("""
+            select s from WorkoutSet s join Workout w on w.id = s.workoutId
+            where w.userId = :userId and w.finishedAt is not null and w.id in :workoutIds
+            order by s.position
+            """)
+    List<WorkoutSet> findInWorkouts(UUID userId, Collection<UUID> workoutIds);
 
     /** How many sets of one exercise were done. */
     interface Count {

@@ -49,7 +49,7 @@ in a test that modules only touch each other's public API.
 | `moderation` | The review queue, sanctions, appeals |
 | `quests` | Quests and badges as data, which quests a day and a week have, what counts towards them, claims, videos handed in for skill quests |
 | `media` | Videos: upload in parts, the check, how long each is kept |
-| `records` | The best set of every exercise of every workout, personal records worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
+| `records` | The best set of every exercise of every workout, personal records and the training analysis worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
 | `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
 | `membership` | HeroWeight Plus: who has which tier, and until when. Knows nothing about what is in it |
@@ -340,9 +340,16 @@ division the player competes in, and `/leaderboards/[id]` one board: its standar
 best set with the video hand-in, and the ranking in either division. Getting a video and handing
 it in is one component for skill quests and leaderboards (`src/media/video-proof.tsx`).
 
-`/records/[id]` is the history of one exercise, for members of HeroWeight Plus: a line chart for each
-measure (`src/ui/line-chart.tsx`) and the sessions behind them. The backend works it out when it is asked,
-from the same workouts as the records, and `training` adds how much each of them had of the exercise.
+`/records/[id]` is the history of one exercise: a line chart for each measure (`src/ui/line-chart.tsx`),
+of the last 90 days or with HeroWeight Plus of all time, and every session with it. The backend makes the
+cut and works the rest out when it is asked, from the same workouts as the records.
+
+The training analysis is for members of HeroWeight Plus ([decision 52](decisions/0052-training-analysis-counts-and-does-not-judge.md)):
+`/analysis` for all of the training in a period next to another one, `/analysis/[id]` for one exercise and
+`/analysis/muscles/[muscle]` for every set that trained a muscle. In the backend it is `records.analysis`, which takes the
+sets and what each exercise trains from `training` when it is asked and keeps nothing. The days somebody picked
+travel between the three screens in their addresses (`src/records/period.ts`), and the answers are not kept on
+the phone. The body is drawn from `src/ui/art/body.ts`.
 
 `/plan/build` has a workout built by AI (`src/coach`). The backend says whether it is offered, whether the
 player agreed to it and how many tries are left. The screen asks for a draft under an id of its own, asks

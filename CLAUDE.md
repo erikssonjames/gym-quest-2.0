@@ -69,6 +69,10 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   every player. Records take the sets from `training.WorkoutFinished`, because integrity passes no
   weights on, and still count a workout only on integrity's word. Records pay no XP
   (`docs/decisions/0026`).
+- The training analysis (`records.analysis`) is worked out when it is read, from the workouts that count for
+  records. Direct and indirect sets are never added up, nothing done is 0 and nothing measured is missing,
+  and it says what was done, never whether it was enough (`docs/decisions/0052`). An exercise added to the catalog
+  names its muscles in the same migration.
 - A leaderboard is a row of `record_board` with its standard, added by migration. Whatever
   compares players asks `moderation.LeaderboardExclusions` who is left out.
 - Where the game counts in days or weeks it is the player's own, by

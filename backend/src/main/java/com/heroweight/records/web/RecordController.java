@@ -73,12 +73,13 @@ class RecordController {
     @Operation(
             operationId = "getExerciseHistory",
             summary = "How one exercise has developed, workout by workout",
-            description = "A part of HeroWeight Plus: `membership_required` (402) without it. The workouts are "
-                    + "the ones that count, as for a record, the earliest first. `exercise_not_done` when none "
-                    + "of them has the exercise.")
+            description = "The workouts are the ones that count, as for a record, the earliest first. With "
+                    + "HeroWeight Plus that is all of them. Without it the charts go back to `chartsFrom`, and the "
+                    + "workouts from before are only named in `earlier`, to be opened one by one. "
+                    + "`exercise_not_done` when no workout that counts has the exercise.")
     ExerciseHistoryResponse history(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID exerciseId) {
-        memberships.require(caller.userId());
-        return ExerciseHistoryResponse.of(history.of(caller.userId(), exerciseId));
+        return ExerciseHistoryResponse.of(
+                history.of(caller.userId(), exerciseId, memberships.isMember(caller.userId())));
     }
 
     @GetMapping("/workouts/{workoutId}")

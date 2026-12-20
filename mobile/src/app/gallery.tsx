@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Uniwind } from 'uniwind';
 
+import { addDays } from '@/lib/days';
 import { IconTile, type IconName } from '@/ui/app-icon';
 import { AVATARS } from '@/ui/art/avatars';
 import { RANK_IDS } from '@/ui/art/ranks';
 import { Avatar } from '@/ui/avatar';
+import { BodyMap } from '@/ui/body-map';
 import { BrandMark } from '@/ui/brand-mark';
 import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -35,6 +37,7 @@ import { ProgressBar } from '@/ui/progress-bar';
 import { Screen, ScreenHeader, Section } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
 import { Text } from '@/ui/text';
+import { TrainingCalendar } from '@/ui/training-calendar';
 import { UnreadCount, UnreadDot } from '@/ui/unread';
 
 /**
@@ -274,6 +277,10 @@ export default function GalleryScreen() {
       </Section>
 
       <ChartOverTime />
+
+      <DaysTrained />
+
+      <MusclesTrained />
 
       <Section label="Leaderboard">
         <Card size="flush">
@@ -542,6 +549,50 @@ const LIFTS = [
   [38, 67.5],
   [45, 70],
 ].map(([day, value]) => ({ at: Date.UTC(2026, 9, 1 + day), value }));
+
+const MUSCLE_SETS = [
+  { muscle: 'CHEST', direct: 12, indirect: 0 },
+  { muscle: 'LATS', direct: 9, indirect: 0 },
+  { muscle: 'QUADS', direct: 6, indirect: 0 },
+  { muscle: 'GLUTES', direct: 3, indirect: 6 },
+  { muscle: 'TRICEPS', direct: 0, indirect: 12 },
+  { muscle: 'BICEPS', direct: 0, indirect: 9 },
+];
+
+function MusclesTrained() {
+  const [selected, setSelected] = useState('CHEST');
+  return (
+    <Section label="Muscles" note={selected}>
+      <Card>
+        <BodyMap muscles={MUSCLE_SETS} selected={selected} onSelect={setSelected} />
+      </Card>
+    </Section>
+  );
+}
+
+const MONTH = { from: '2026-11-16', to: '2026-12-13' };
+const YEAR = { from: '2025-12-14', to: '2026-12-13' };
+const TRAINED = Array.from({ length: 121 }, (_, index) => addDays(YEAR.from, index * 3 + (index % 4)));
+
+/** A month to read, and a year to look at. */
+function DaysTrained() {
+  const [selected, setSelected] = useState(TRAINED[118]);
+  return (
+    <Section label="Days trained" note={selected}>
+      {[MONTH, YEAR].map((span) => (
+        <Card key={span.from}>
+          <TrainingCalendar
+            span={span}
+            trained={TRAINED.filter((day) => day >= span.from && day <= span.to)}
+            selected={selected}
+            onSelect={setSelected}
+            label="Trained about every third day."
+          />
+        </Card>
+      ))}
+    </Section>
+  );
+}
 
 function ChartOverTime() {
   const [selected, setSelected] = useState(LIFTS.length - 1);

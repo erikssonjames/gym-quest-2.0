@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { useMe } from '@/auth/api';
 import { formatCount, formatNumber } from '@/lib/format';
+import { useMembership } from '@/membership/api';
 import { useProgression } from '@/progression/api';
 import { skillOf } from '@/progression/labels';
 import { PlayerLevelCard } from '@/progression/player-level-card';
@@ -34,6 +35,7 @@ export default function ProgressScreen() {
   const quests = useQuests();
   const badges = useBadges();
   const records = useRecords();
+  const membership = useMembership();
   const userId = useMe().data?.id;
   const reached = useTierMoment(userId, badges.data);
   useSeeing('progress', userId, useProgressMark());
@@ -113,6 +115,21 @@ export default function ProgressScreen() {
                 : undefined
             }
           />
+          {membership.data?.shown && (
+            <>
+              <Divider />
+              <ListRow
+                href="/analysis"
+                leading={<IconTile name="analysis" tone="record" />}
+                title="Training analysis"
+                subtitle={
+                  membership.data.active
+                    ? 'Periods, muscles and where it is going'
+                    : 'Part of HeroWeight Plus'
+                }
+              />
+            </>
+          )}
           <Divider />
           <ListRow
             href="/leaderboards"

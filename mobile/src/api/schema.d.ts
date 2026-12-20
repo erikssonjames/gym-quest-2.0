@@ -1485,6 +1485,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/records/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The player's training in a period, next to another period
+         * @description Days are the player's own, the first and the last included. Without `baselineFrom` and `baselineTo` the period is compared with as many days right before it. `period_invalid` for days that make no period. A part of HeroWeight Plus: `membership_required` (402) without it. Only workouts that count are in it, as for a record.
+         */
+        get: operations["getTrainingAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/analysis/muscles/{muscle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every set of a period that trained a muscle
+         * @description The sets behind the numbers of the training analysis, session by session, the latest first. `period_invalid` for days that make no period. A part of HeroWeight Plus: `membership_required` (402) without it.
+         */
+        get: operations["getMuscleSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records/exercises/{exerciseId}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One exercise in a period, next to another period
+         * @description Days are the player's own, the first and the last included. Without `baselineFrom` and `baselineTo` the period is compared with as many days right before it. `period_invalid` for days that make no period. A part of HeroWeight Plus: `membership_required` (402) without it. Only workouts that count are in it, as for a record. `exercise_not_done` when no workout that counts has the exercise.
+         */
+        get: operations["getExerciseAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/records/exercises/{exerciseId}/history": {
         parameters: {
             query?: never;
@@ -1494,7 +1554,7 @@ export interface paths {
         };
         /**
          * How one exercise has developed, workout by workout
-         * @description A part of HeroWeight Plus: `membership_required` (402) without it. The workouts are the ones that count, as for a record, the earliest first. `exercise_not_done` when none of them has the exercise.
+         * @description The workouts are the ones that count, as for a record, the earliest first. With HeroWeight Plus that is all of them. Without it the charts go back to `chartsFrom`, and the workouts from before are only named in `earlier`, to be opened one by one. `exercise_not_done` when no workout that counts has the exercise.
          */
         get: operations["getExerciseHistory"];
         put?: never;
@@ -1770,6 +1830,49 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnalysedSession: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: date
+             * @description The day it counts for, in the player's time zone.
+             */
+            day: string;
+            /**
+             * Format: int64
+             * @description How long it took.
+             */
+            minutes: number;
+            /** Format: int32 */
+            sets: number;
+            /** Format: uuid */
+            workoutId: string;
+        };
+        /** @description One number of a period next to the same number of the baseline. */
+        AnalysisFigure: {
+            /** @description The same number of the baseline. Missing when that has none. */
+            before?: number;
+            /** @description `value` less `before`. Missing when one of them is. */
+            change?: number;
+            /**
+             * @description SESSIONS, SETS, TRAINING_DAYS: how many. SESSIONS_PER_WEEK. VOLUME: the weight of every set times its reps, in kilograms. SESSION_MINUTES: the length of the session in the middle. AVERAGE_WEIGHT: the weight of an average rep of the working sets, in kilograms. HEAVIEST, ONE_REP_MAX, MOST_REPS, LONGEST_HOLD: the best, in kilograms, reps or seconds.
+             * @enum {string}
+             */
+            metric: "SESSIONS" | "SESSIONS_PER_WEEK" | "TRAINING_DAYS" | "SETS" | "VOLUME" | "SESSION_MINUTES" | "AVERAGE_WEIGHT" | "HEAVIEST" | "ONE_REP_MAX" | "MOST_REPS" | "LONGEST_HOLD";
+            /** @description The change in percent of `before`. Missing when there is no change to tell, and when `before` is 0: nothing can be said in percent of nothing. */
+            percent?: number;
+            /** @description Missing when the period has none: a count is 0 then, a best or an average is not. */
+            value?: number;
+        };
+        /** @description Some days in a row, the first and the last one included. */
+        AnalysisPeriod: {
+            /** Format: int32 */
+            days: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
         /** @description A player's one appeal against a sanction. */
         Appeal: {
             /** @description What the reviewer answered, if they wrote anything. */
@@ -2054,6 +2157,21 @@ export interface components {
             reps?: number;
             weightKg?: number;
         };
+        /** @description A workout with the exercise from before the charts begin. */
+        EarlierSession: {
+            /**
+             * Format: date-time
+             * @description When the workout counted as done.
+             */
+            at: string;
+            /**
+             * Format: int32
+             * @description How many sets of the exercise it had.
+             */
+            sets: number;
+            /** Format: uuid */
+            workoutId: string;
+        };
         Exercise: {
             /** @enum {string} */
             equipment: "BARBELL" | "DUMBBELL" | "KETTLEBELL" | "MACHINE" | "CABLE" | "NONE" | "OTHER";
@@ -2089,16 +2207,84 @@ export interface components {
             /** @description A stable name for the exercise, e.g. "bench-press". */
             slug: string;
         };
+        /** @description One exercise of the player in a period, next to another. */
+        ExerciseAnalysis: {
+            baseline: components["schemas"]["AnalysisPeriod"];
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** @description In the order to show them in. Which there are depends on the kind. */
+            figures: components["schemas"]["AnalysisFigure"][];
+            /**
+             * Format: date
+             * @description When the player first did it. A baseline from before is empty for that reason.
+             */
+            firstDay: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            period: components["schemas"]["AnalysisPeriod"];
+            /** @description Missing when the player is on none now. */
+            plateau?: components["schemas"]["ExercisePlateau"];
+            /** @description When each record was set, of all time, the latest first. */
+            records: components["schemas"]["RecordStep"][];
+            /** @description The highest estimated one-rep max of the period as a multiple of what the player weighs today. Missing when they did not choose to tell. */
+            timesBodyweight?: number;
+            trend: components["schemas"]["ExerciseTrend"];
+        };
+        /** @description How often one exercise was done. */
+        ExerciseFrequency: {
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** Format: int32 */
+            sessions: number;
+            /**
+             * Format: int32
+             * @description In the baseline.
+             */
+            sessionsBefore: number;
+            /** Format: int32 */
+            sets: number;
+        };
         /** @description How one exercise of the player has developed. */
         ExerciseHistory: {
+            /**
+             * Format: date
+             * @description The first day the charts cover, in the player's time zone. Missing with HeroWeight Plus, where they cover everything.
+             */
+            chartsFrom?: string;
+            /** @description The workouts from before `chartsFrom`, the earliest first. */
+            earlier: components["schemas"]["EarlierSession"][];
             /** Format: uuid */
             exerciseId: string;
             /** @description The name the exercise had when the player last did it. */
             exerciseName: string;
             /** @enum {string} */
             kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
-            /** @description At least one, the earliest first. */
+            /** @description The earliest first. Empty when all of them are from before `chartsFrom`. */
             sessions: components["schemas"]["HistorySession"][];
+        };
+        /** @description Several sessions over some weeks have passed without a new best. A break from training is none. */
+        ExercisePlateau: {
+            /** @description The best that still stands. */
+            best: number;
+            /** @enum {string} */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /**
+             * Format: date
+             * @description The day it was reached.
+             */
+            reachedOn: string;
+            /**
+             * Format: int32
+             * @description How many sessions came after it.
+             */
+            sessions: number;
+            /**
+             * Format: uuid
+             * @description The workout it is from.
+             */
+            workoutId: string;
         };
         /** @description The player's personal records in one exercise. They are worked out by the backend from the workouts that count; the app shows them and never works one out itself. */
         ExerciseRecords: {
@@ -2112,6 +2298,26 @@ export interface components {
             kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
             /** @description One per measure the player has a set for. */
             records: components["schemas"]["PersonalRecord"][];
+        };
+        /** @description Which way the exercise goes over the period. An estimate. */
+        ExerciseTrend: {
+            /**
+             * @description TOO_FEW: too few sessions, or too close together, to say. LEVEL: hardly any change.
+             * @enum {string}
+             */
+            direction: "TOO_FEW" | "UP" | "LEVEL" | "DOWN";
+            /**
+             * @description What it is read from.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /** @description The change in 30 days, in the measure's unit. Missing with too few sessions. */
+            perMonth?: number;
+            /**
+             * Format: int32
+             * @description How many sessions of the period it rests on.
+             */
+            sessions: number;
         };
         /** @description What a player is shown by: their picture, or else an avatar the app draws. */
         Face: {
@@ -2172,6 +2378,8 @@ export interface components {
              * @description When the workout counted as done.
              */
             at: string;
+            /** @description The weight of an average rep of its working sets: sets much lighter than its heaviest are left out as warm-ups. Only for a lift. */
+            averageWeightKg?: number;
             /** @description Its best set by each measure it has one for. */
             bests: components["schemas"]["HistoryMark"][];
             /** Format: int32 */
@@ -2402,6 +2610,84 @@ export interface components {
             /** @description The terms in force, served at `/legal/terms`. The app sends this back when a person agrees to them. */
             termsVersion: string;
             version: string;
+        };
+        /** @description How much one muscle was trained. A set is a direct set for each muscle its exercise is done for, and an indirect set for each that works along. The two are never added up. */
+        MuscleAnalysis: {
+            /** Format: int32 */
+            directSets: number;
+            /**
+             * Format: int32
+             * @description In the baseline.
+             */
+            directSetsBefore: number;
+            /** @description What the sets of the period were of, the direct ones first. */
+            exercises: components["schemas"]["MuscleContribution"][];
+            /** Format: int32 */
+            indirectSets: number;
+            /**
+             * Format: int32
+             * @description In the baseline.
+             */
+            indirectSetsBefore: number;
+            /** @enum {string} */
+            muscle: "CHEST" | "FRONT_DELTS" | "SIDE_DELTS" | "REAR_DELTS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "TRAPS" | "UPPER_BACK" | "LATS" | "LOWER_BACK" | "ABS" | "OBLIQUES" | "GLUTES" | "QUADS" | "HAMSTRINGS" | "ADDUCTORS" | "CALVES";
+            /**
+             * Format: int32
+             * @description Sessions with a direct set of it.
+             */
+            sessions: number;
+            /**
+             * Format: int32
+             * @description In the baseline.
+             */
+            sessionsBefore: number;
+        };
+        /** @description How many sets of one exercise trained a muscle. */
+        MuscleContribution: {
+            /** @description The exercise is done for the muscle. If not, the muscle works along. */
+            direct: boolean;
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** Format: int32 */
+            sets: number;
+        };
+        MuscleExercise: {
+            direct: boolean;
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** @description In the order they were done. */
+            sets: components["schemas"]["MuscleSet"][];
+        };
+        /** @description The sets of one session that trained the muscle. */
+        MuscleSession: {
+            /** Format: date-time */
+            at: string;
+            exercises: components["schemas"]["MuscleExercise"][];
+            /** Format: uuid */
+            workoutId: string;
+        };
+        /** @description One set. What it has depends on the kind of exercise. */
+        MuscleSet: {
+            /** Format: int32 */
+            reps?: number;
+            /** Format: int32 */
+            seconds?: number;
+            /** @description The weight lifted, or the weight added. */
+            weightKg?: number;
+        };
+        /** @description Every set of a period that trained one muscle. */
+        MuscleSets: {
+            /** Format: int32 */
+            directSets: number;
+            /** Format: int32 */
+            indirectSets: number;
+            /** @enum {string} */
+            muscle: "CHEST" | "FRONT_DELTS" | "SIDE_DELTS" | "REAR_DELTS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "TRAPS" | "UPPER_BACK" | "LATS" | "LOWER_BACK" | "ABS" | "OBLIQUES" | "GLUTES" | "QUADS" | "HAMSTRINGS" | "ADDUCTORS" | "CALVES";
+            period: components["schemas"]["AnalysisPeriod"];
+            /** @description The latest first. */
+            sessions: components["schemas"]["MuscleSession"][];
         };
         /** @description One thing the player was told. */
         Notification: {
@@ -2878,6 +3164,28 @@ export interface components {
             /** @enum {string} */
             kind: "RESPECT" | "FIRE" | "STRONG";
         };
+        /** @description A personal record when it was set. */
+        RecordStep: {
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /** @description What it beat. Missing for the first one there was. */
+            previous?: number;
+            /**
+             * Format: int32
+             * @description The reps of the set. Missing for a hold.
+             */
+            reps?: number;
+            value: number;
+            /** @description The weight of the set, or the weight added. Missing when there was none. */
+            weightKg?: number;
+            /**
+             * Format: uuid
+             * @description The workout it is from.
+             */
+            workoutId: string;
+        };
         /** @description A video handed in to put one set on a leaderboard. */
         RecordSubmission: {
             /**
@@ -3205,6 +3513,34 @@ export interface components {
              * @description A workout of the player's that counts. Its best set of the board's exercise is what is handed in.
              */
             workoutId: string;
+        };
+        /** @description All of the player's training in a period, next to another. */
+        TrainingAnalysis: {
+            baseline: components["schemas"]["AnalysisPeriod"];
+            /** @description The exercises of the period, the one done most often first. */
+            exercises: components["schemas"]["ExerciseFrequency"][];
+            /** @description In the order to show them in. */
+            figures: components["schemas"]["AnalysisFigure"][];
+            /**
+             * Format: date
+             * @description The day of the player's first session that counts. Missing without one.
+             */
+            firstDay?: string;
+            /** @description Every muscle there is, also one that was not trained. */
+            muscles: components["schemas"]["MuscleAnalysis"][];
+            period: components["schemas"]["AnalysisPeriod"];
+            /** @description The sessions of the period, the earliest first. */
+            sessions: components["schemas"]["AnalysedSession"][];
+            /**
+             * Format: int32
+             * @description How many weeks, from Monday, the period touches.
+             */
+            weeks: number;
+            /**
+             * Format: int32
+             * @description In how many of them there was a session.
+             */
+            weeksTrained: number;
         };
         /** @description Events one module published for another that no listener has finished handling. */
         UnhandledEvents: {
@@ -5518,6 +5854,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExerciseRecords"][];
+                };
+            };
+        };
+    };
+    getTrainingAnalysis: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                baselineFrom?: string;
+                baselineTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingAnalysis"];
+                };
+            };
+        };
+    };
+    getMuscleSets: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                muscle: "CHEST" | "FRONT_DELTS" | "SIDE_DELTS" | "REAR_DELTS" | "BICEPS" | "TRICEPS" | "FOREARMS" | "TRAPS" | "UPPER_BACK" | "LATS" | "LOWER_BACK" | "ABS" | "OBLIQUES" | "GLUTES" | "QUADS" | "HAMSTRINGS" | "ADDUCTORS" | "CALVES";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MuscleSets"];
+                };
+            };
+        };
+    };
+    getExerciseAnalysis: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                /** @description Left out together with `baselineTo`: as many days right before the period. */
+                baselineFrom?: string;
+                baselineTo?: string;
+            };
+            header?: never;
+            path: {
+                exerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseAnalysis"];
                 };
             };
         };

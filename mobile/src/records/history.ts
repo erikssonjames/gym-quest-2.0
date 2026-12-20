@@ -1,4 +1,5 @@
 import type { AxisUnit } from '@/lib/chart';
+import { dayOf, lastDays } from '@/lib/days';
 import {
   formatClock,
   formatCount,
@@ -19,10 +20,15 @@ import { describeSource, formatAmount, measureName } from './labels';
  * session. Every number is the backend's; here they are only put in order and written out.
  */
 
-/** What a chart can be of: what a record can be of, and the weight moved in a whole session. */
-export type SeriesOf = Measure | 'VOLUME';
+/**
+ * What a chart can be of: what a record can be of, the average weight of the working sets, and the
+ * weight moved in a whole session.
+ */
+export type SeriesOf = Measure | 'AVERAGE_WEIGHT' | 'VOLUME';
 
 export type SeriesPoint = {
+  /** The session it is from, to open it. */
+  workoutId: string;
   at: number;
   value: number;
   /** The value with its unit: `65 kg`. */
@@ -40,11 +46,12 @@ export type Series = {
 };
 
 /** The order the charts stand in. A measure this build has never seen gets none. */
-const ORDER: SeriesOf[] = ['WEIGHT', 'ONE_REP_MAX', 'REPS', 'SECONDS', 'VOLUME'];
+const ORDER: SeriesOf[] = ['WEIGHT', 'ONE_REP_MAX', 'REPS', 'SECONDS', 'AVERAGE_WEIGHT', 'VOLUME'];
 
 const UNITS: Record<SeriesOf, AxisUnit> = {
   WEIGHT: 'kg',
   ONE_REP_MAX: 'kg',
+  AVERAGE_WEIGHT: 'kg',
   VOLUME: 'kg',
   REPS: 'reps',
   SECONDS: 'seconds',
@@ -54,18 +61,66 @@ const UNITS: Record<SeriesOf, AxisUnit> = {
 export function seriesOf(history: ExerciseHistory, now: Date = new Date()): Series[] {
   return ORDER.map((of) => ({
     of,
-    name: of === 'VOLUME' ? 'Volume in a session' : measureName(of, history.kind),
+    name: nameOf(of, history.kind),
     unit: UNITS[of],
     points: history.sessions.flatMap((session) => pointOf(session, of, now) ?? []),
   })).filter((series) => series.points.length > 1);
 }
 
+function nameOf(of: SeriesOf, kind: ExerciseHistory['kind']): string {
+  switch (of) {
+    case 'VOLUME':
+      return 'Volume in a session';
+    case 'AVERAGE_WEIGHT':
+      return 'Average working weight';
+    default:
+      return measureName(of, kind);
+  }
+}
+
+/** How far back the charts go, for somebody who has all of them. */
+export type Range = 'QUARTER' | 'YEAR' | 'ALL';
+
+export const RANGES: { value: Range; label: string }[] = [
+  { value: 'QUARTER', label: '90 days' },
+  { value: 'YEAR', label: '1 year' },
+  { value: 'ALL', label: 'All time' },
+];
+
+const DAYS: Record<Exclude<Range, 'ALL'>, number> = { QUARTER: 90, YEAR: 365 };
+
+/** The sessions of a range. Today is one of its days, as it is for the backend. */
+export function inRange(
+  sessions: HistorySession[],
+  range: Range,
+  now: Date = new Date()
+): HistorySession[] {
+  if (range === 'ALL') {
+    return sessions;
+  }
+  const { from } = lastDays(DAYS[range], dayOf(now));
+  return sessions.filter((session) => dayOf(new Date(session.at)) >= from);
+}
+
 function pointOf(session: HistorySession, of: SeriesOf, now: Date): SeriesPoint | undefined {
   const day = formatHistoryDay(session.at, now);
   const at = new Date(session.at).getTime();
+  const { workoutId } = session;
+  if (of === 'AVERAGE_WEIGHT') {
+    return session.averageWeightKg === undefined
+      ? undefined
+      : {
+          workoutId,
+          at,
+          value: session.averageWeightKg,
+          amount: formatWeight(session.averageWeightKg),
+          detail: day,
+        };
+  }
   if (of === 'VOLUME') {
     return session.volumeKg > 0
       ? {
+          workoutId,
           at,
           value: session.volumeKg,
           amount: formatKg(session.volumeKg),
@@ -76,6 +131,7 @@ function pointOf(session: HistorySession, of: SeriesOf, now: Date): SeriesPoint 
   const best = session.bests.find((mark) => mark.measure === of);
   return (
     best && {
+      workoutId,
       at,
       value: best.value,
       amount: formatAmount(of, best.value),
@@ -119,7 +175,12 @@ export function changeSinceFirst(series: Series, index: number): string | undefi
     return 'No change';
   }
   const size = Math.abs(change);
-  const amount = series.of === 'VOLUME' ? formatKg(size) : formatAmount(series.of, size);
+  const amount =
+    series.of === 'VOLUME'
+      ? formatKg(size)
+      : series.of === 'AVERAGE_WEIGHT'
+        ? formatWeight(size)
+        : formatAmount(series.of, size);
   return `${change > 0 ? '+' : '-'}${amount}`;
 }
 

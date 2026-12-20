@@ -30,6 +30,7 @@ const { RANK_IDS, rankArt } = await import('../src/ui/art/ranks.ts');
 const { AVATARS } = await import('../src/ui/art/avatars.ts');
 const { CARD_BOX, RANK_CARD_IDS, rankCard } = await import('../src/ui/art/rank-cards.ts');
 const { GLYPHS } = await import('../src/ui/art/glyphs.ts');
+const { BODY, BODY_OUTLINE, musclesOn } = await import('../src/ui/art/body.ts');
 const { BADGE_RING, badgeColours } = await import('../src/ui/art/badges.ts');
 
 // The design system's colours, as `src/global.css` has them.
@@ -257,5 +258,27 @@ sheet('badges.png', states.length * 110, 190, (theme) =>
         label(`${name} ${tier}/${tiers}`, x + 55, 180, theme.muted)
       );
     })
+    .join('')
+);
+
+// The body, front and back: every muscle at once, and each at one of the four strengths the app uses.
+sheet('body.png', 900, 440, (theme) =>
+  ['front', 'back']
+    .flatMap((side, index) =>
+      [false, true].map((graded, row) => {
+        const outline = BODY_OUTLINE.map((d) => `<path d="${d}" fill="${theme.secondary}"/>`).join('');
+        const muscles = musclesOn(side)
+          .map(({ d }, nth) => {
+            const strength = graded ? [0, 0.3, 0.5, 0.75, 1][nth % 5] : 1;
+            return (
+              `<path d="${d}" fill="${theme.border}"/>` +
+              `<path d="${d}" fill="${theme.xp}" fill-opacity="${strength}" stroke="${theme.card}" stroke-width="0.6"/>`
+            );
+          })
+          .join('');
+        const x = 10 + (index * 2 + row) * 222;
+        return `<svg x="${x}" y="10" width="200" height="416" viewBox="0 0 ${BODY.width} ${BODY.height}">${outline}${muscles}</svg>`;
+      })
+    )
     .join('')
 );

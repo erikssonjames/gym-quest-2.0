@@ -34,6 +34,10 @@ function isKept(query: Query): boolean {
   if (query.state.status !== 'success' || typeof root !== 'string' || !KEPT_ON_THE_PHONE.has(root)) {
     return false;
   }
+  // The analysis has an answer for every period somebody picks. They are not worth the room.
+  if (root === 'records' && rest[0] === 'analysis') {
+    return false;
+  }
   // Only the account itself, not what hangs under it (the list of signed-in devices).
   return root !== 'me' || rest.length === 0;
 }

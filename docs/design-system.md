@@ -201,6 +201,20 @@ Added with the exercise history:
   point, the latest until another is touched, and the screen writes that point out above the chart:
   numbers are text in text colours, never on the line. Everything it shows is also in a list below it.
 
+Added with the training analysis:
+
+- **Days on a calendar are a `TrainingCalendar`** (`training-calendar.tsx`): up to six weeks as a calendar with
+  the numbers of the days, more as a strip with a column for each week. A day was trained or it was not, so
+  it has one colour and no shades.
+- **The body is a `BodyMap`** (`body-map.tsx`): front and back, one colour, `primary`, in four steps by how the
+  muscle's direct sets compare with the most any had. Only worked along is an outline and not a fifth step.
+  It has a legend, and never stands without the list that says the same in numbers.
+- **A day is picked with a `DateField`** (`date-field.tsx`), a field that unfolds a calendar. It and the
+  training calendar draw their days with `DayGrid`.
+- **A number next to what it was** is a row: the name over `Before: …` on the left, the number over the change
+  on the right. The change is never red or green: fewer sets can be what somebody wanted. What was never
+  measured is `No data`, and not 0.
+
 Added with the AI workout builder:
 
 - **More than three short choices, any number of them, or one that waits for a button are `ChoiceChips`** (`choice-chips.tsx`). Two or three

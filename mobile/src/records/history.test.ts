@@ -5,6 +5,7 @@ import {
   endsOf,
   formatHistoryDay,
   formatTick,
+  inRange,
   seriesOf,
   sessionView,
 } from './history';
@@ -18,6 +19,7 @@ const lift = (at: string, kg: number, reps: number, sets = 3): HistorySession =>
   at,
   sets,
   volumeKg: kg * reps * sets,
+  averageWeightKg: kg - 1.25,
   bests: [
     { measure: 'WEIGHT', value: kg, reps, weightKg: kg },
     { measure: 'ONE_REP_MAX', value: kg + 16, reps, weightKg: kg },
@@ -27,21 +29,31 @@ const lift = (at: string, kg: number, reps: number, sets = 3): HistorySession =>
 const history = (
   sessions: HistorySession[],
   kind: ExerciseHistory['kind'] = 'WEIGHTS'
-): ExerciseHistory => ({ exerciseId: 'exercise-1', exerciseName: 'Bench Press', kind, sessions });
+): ExerciseHistory => ({ exerciseId: 'exercise-1', exerciseName: 'Bench Press', kind, sessions, earlier: [] });
 
 const bench = history([lift(on(2026, 11, 3), 60, 8), lift(on(2026, 11, 24), 65, 5)]);
 
 describe('seriesOf', () => {
+  it('knows which session every point is from, so that it can be opened', () => {
+    for (const { points } of seriesOf(bench, NOW)) {
+      expect(points.map((point) => point.workoutId)).toEqual(
+        bench.sessions.map((session) => session.workoutId)
+      );
+    }
+  });
+
   it('has a chart for each measure and for the volume, the earliest session first', () => {
     const series = seriesOf(bench, NOW);
     expect(series.map((one) => one.name)).toEqual([
       'Heaviest set',
       'Estimated one-rep max',
+      'Average working weight',
       'Volume in a session',
     ]);
     expect(series[0].points.map((point) => point.value)).toEqual([60, 65]);
     expect(series[0].points[1]).toMatchObject({ amount: '65 kg', detail: '24 Nov · 65 kg × 5' });
-    expect(series[2].points[0]).toMatchObject({ amount: '1,440 kg', detail: '3 Nov · 3 sets' });
+    expect(series[2].points[1]).toMatchObject({ amount: '63.75 kg', detail: '24 Nov' });
+    expect(series[3].points[0]).toMatchObject({ amount: '1,440 kg', detail: '3 Nov · 3 sets' });
   });
 
   it('leaves out what was done once only: added weight, or everything', () => {
@@ -61,10 +73,24 @@ describe('seriesOf', () => {
   });
 });
 
+test('a range counts today as one of its days', () => {
+  const sessions = [
+    on(2025, 11, 29),
+    on(2025, 11, 30),
+    on(2026, 8, 31),
+    on(2026, 9, 1),
+    on(2026, 11, 29),
+  ].map((at) => lift(at, 60, 8));
+  expect(inRange(sessions, 'ALL', NOW)).toHaveLength(5);
+  expect(inRange(sessions, 'YEAR', NOW)).toHaveLength(4);
+  expect(inRange(sessions, 'QUARTER', NOW)).toHaveLength(2);
+});
+
 test('the change is counted from the first session', () => {
-  const [weight, , volume] = seriesOf(bench, NOW);
+  const [weight, , average, volume] = seriesOf(bench, NOW);
   expect(changeSinceFirst(weight, 0)).toBeUndefined();
   expect(changeSinceFirst(weight, 1)).toBe('+5 kg');
+  expect(changeSinceFirst(average, 1)).toBe('+5 kg');
   expect(changeSinceFirst(volume, 1)).toBe('-465 kg');
   const same = history([lift(on(2026, 11, 3), 60, 8), lift(on(2026, 11, 5), 60, 8)]);
   expect(changeSinceFirst(seriesOf(same, NOW)[0], 1)).toBe('No change');

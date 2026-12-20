@@ -8,6 +8,7 @@ import com.heroweight.training.workout.WorkoutSetRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,11 +46,14 @@ public class FinishedWorkouts {
             List<Exercise> exercises) {}
 
     /**
-     * What one workout had of one exercise.
+     * One set that was done. Which of reps, weight and seconds it has depends on the exercise's kind.
      *
-     * @param volumeKg the weight of every set times its reps; zero for sets without weight
+     * @param weightKg the weight lifted, or for bodyweight exercises and holds the weight added, if any
      */
-    public record Work(int sets, BigDecimal volumeKg) {}
+    public record DoneSet(UUID workoutId, UUID exerciseId, Integer reps, BigDecimal weightKg, Integer seconds) {}
+
+    /** When a workout began and ended, by the phone's word. */
+    public record Times(Instant startedAt, Instant finishedAt) {}
 
     private final WorkoutRepository workouts;
     private final WorkoutSetRepository sets;
@@ -70,12 +74,40 @@ public class FinishedWorkouts {
                 .map(this::outline);
     }
 
-    /** How much of this exercise each finished workout of the player had, by the workout's id. */
+    /** The sets of this exercise in each finished workout of the player, in order, by the workout's id. */
     @Transactional(readOnly = true)
-    public Map<UUID, Work> workOn(UUID userId, UUID exerciseId) {
-        return sets.sumUpByWorkout(userId, exerciseId).stream()
+    public Map<UUID, List<DoneSet>> setsOf(UUID userId, UUID exerciseId) {
+        return byWorkout(sets.findOfExercise(userId, exerciseId));
+    }
+
+    /**
+     * Every set of these workouts, in order, by the workout's id. One that is not the player's, not
+     * finished, or gone is left out.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<DoneSet>> setsIn(UUID userId, Collection<UUID> workoutIds) {
+        return workoutIds.isEmpty() ? Map.of() : byWorkout(sets.findInWorkouts(userId, workoutIds));
+    }
+
+    /** When these workouts began and ended, by id. One that is not the player's, or gone, is left out. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Times> timesOf(UUID userId, Collection<UUID> workoutIds) {
+        return workouts.findAllById(workoutIds).stream()
+                .filter(workout -> workout.getUserId().equals(userId))
+                .filter(Workout::isFinished)
                 .collect(Collectors.toMap(
-                        WorkoutSetRepository.Sum::getWorkoutId, sum -> new Work(sum.getSets(), sum.getVolumeKg())));
+                        Workout::getId, workout -> new Times(workout.getStartedAt(), workout.getFinishedAt())));
+    }
+
+    private static Map<UUID, List<DoneSet>> byWorkout(List<WorkoutSet> found) {
+        return found.stream()
+                .map(set -> new DoneSet(
+                        set.getWorkoutId(),
+                        set.getExerciseId(),
+                        set.getReps(),
+                        set.getWeightKg(),
+                        set.getDurationSeconds()))
+                .collect(Collectors.groupingBy(DoneSet::workoutId));
     }
 
     private Outline outline(Workout workout) {

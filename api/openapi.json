@@ -2758,9 +2758,178 @@
         "tags" : [ "records" ]
       }
     },
+    "/api/v1/records/analysis" : {
+      "get" : {
+        "description" : "Days are the player's own, the first and the last included. Without `baselineFrom` and `baselineTo` the period is compared with as many days right before it. `period_invalid` for days that make no period. A part of HeroWeight Plus: `membership_required` (402) without it. Only workouts that count are in it, as for a record.",
+        "operationId" : "getTrainingAnalysis",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "baselineFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "baselineTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TrainingAnalysis"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The player's training in a period, next to another period",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/records/analysis/muscles/{muscle}" : {
+      "get" : {
+        "description" : "The sets behind the numbers of the training analysis, session by session, the latest first. `period_invalid` for days that make no period. A part of HeroWeight Plus: `membership_required` (402) without it.",
+        "operationId" : "getMuscleSets",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "muscle",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "FRONT_DELTS", "SIDE_DELTS", "REAR_DELTS", "BICEPS", "TRICEPS", "FOREARMS", "TRAPS", "UPPER_BACK", "LATS", "LOWER_BACK", "ABS", "OBLIQUES", "GLUTES", "QUADS", "HAMSTRINGS", "ADDUCTORS", "CALVES" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MuscleSets"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "Every set of a period that trained a muscle",
+        "tags" : [ "records" ]
+      }
+    },
+    "/api/v1/records/exercises/{exerciseId}/analysis" : {
+      "get" : {
+        "description" : "Days are the player's own, the first and the last included. Without `baselineFrom` and `baselineTo` the period is compared with as many days right before it. `period_invalid` for days that make no period. A part of HeroWeight Plus: `membership_required` (402) without it. Only workouts that count are in it, as for a record. `exercise_not_done` when no workout that counts has the exercise.",
+        "operationId" : "getExerciseAnalysis",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "exerciseId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Left out together with `baselineTo`: as many days right before the period.",
+          "in" : "query",
+          "name" : "baselineFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "baselineTo",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExerciseAnalysis"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "One exercise in a period, next to another period",
+        "tags" : [ "records" ]
+      }
+    },
     "/api/v1/records/exercises/{exerciseId}/history" : {
       "get" : {
-        "description" : "A part of HeroWeight Plus: `membership_required` (402) without it. The workouts are the ones that count, as for a record, the earliest first. `exercise_not_done` when none of them has the exercise.",
+        "description" : "The workouts are the ones that count, as for a record, the earliest first. With HeroWeight Plus that is all of them. Without it the charts go back to `chartsFrom`, and the workouts from before are only named in `earlier`, to be opened one by one. `exercise_not_done` when no workout that counts has the exercise.",
         "operationId" : "getExerciseHistory",
         "parameters" : [ {
           "in" : "path",
@@ -3311,6 +3480,81 @@
   },
   "components" : {
     "schemas" : {
+      "AnalysedSession" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day it counts for, in the player's time zone."
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "How long it took."
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "at", "day", "minutes", "sets", "workoutId" ]
+      },
+      "AnalysisFigure" : {
+        "type" : "object",
+        "description" : "One number of a period next to the same number of the baseline.",
+        "properties" : {
+          "before" : {
+            "type" : "number",
+            "description" : "The same number of the baseline. Missing when that has none."
+          },
+          "change" : {
+            "type" : "number",
+            "description" : "`value` less `before`. Missing when one of them is."
+          },
+          "metric" : {
+            "type" : "string",
+            "description" : "SESSIONS, SETS, TRAINING_DAYS: how many. SESSIONS_PER_WEEK. VOLUME: the weight of every set times its reps, in kilograms. SESSION_MINUTES: the length of the session in the middle. AVERAGE_WEIGHT: the weight of an average rep of the working sets, in kilograms. HEAVIEST, ONE_REP_MAX, MOST_REPS, LONGEST_HOLD: the best, in kilograms, reps or seconds.",
+            "enum" : [ "SESSIONS", "SESSIONS_PER_WEEK", "TRAINING_DAYS", "SETS", "VOLUME", "SESSION_MINUTES", "AVERAGE_WEIGHT", "HEAVIEST", "ONE_REP_MAX", "MOST_REPS", "LONGEST_HOLD" ]
+          },
+          "percent" : {
+            "type" : "number",
+            "description" : "The change in percent of `before`. Missing when there is no change to tell, and when `before` is 0: nothing can be said in percent of nothing."
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "Missing when the period has none: a count is 0 then, a best or an average is not."
+          }
+        },
+        "required" : [ "metric" ]
+      },
+      "AnalysisPeriod" : {
+        "type" : "object",
+        "description" : "Some days in a row, the first and the last one included.",
+        "properties" : {
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "days", "from", "to" ]
+      },
       "Appeal" : {
         "type" : "object",
         "description" : "A player's one appeal against a sanction.",
@@ -3862,6 +4106,27 @@
           }
         }
       },
+      "EarlierSession" : {
+        "type" : "object",
+        "description" : "A workout with the exercise from before the charts begin.",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout counted as done."
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many sets of the exercise it had."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "at", "sets", "workoutId" ]
+      },
       "Exercise" : {
         "type" : "object",
         "properties" : {
@@ -3915,10 +4180,103 @@
         },
         "required" : [ "equipment", "id", "kind", "maxWeightKg", "muscleGroup", "name", "retired", "skill", "slug" ]
       },
+      "ExerciseAnalysis" : {
+        "type" : "object",
+        "description" : "One exercise of the player in a period, next to another.",
+        "properties" : {
+          "baseline" : {
+            "$ref" : "#/components/schemas/AnalysisPeriod"
+          },
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "figures" : {
+            "type" : "array",
+            "description" : "In the order to show them in. Which there are depends on the kind.",
+            "items" : {
+              "$ref" : "#/components/schemas/AnalysisFigure"
+            }
+          },
+          "firstDay" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "When the player first did it. A baseline from before is empty for that reason."
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/AnalysisPeriod"
+          },
+          "plateau" : {
+            "$ref" : "#/components/schemas/ExercisePlateau",
+            "description" : "Missing when the player is on none now."
+          },
+          "records" : {
+            "type" : "array",
+            "description" : "When each record was set, of all time, the latest first.",
+            "items" : {
+              "$ref" : "#/components/schemas/RecordStep"
+            }
+          },
+          "timesBodyweight" : {
+            "type" : "number",
+            "description" : "The highest estimated one-rep max of the period as a multiple of what the player weighs today. Missing when they did not choose to tell."
+          },
+          "trend" : {
+            "$ref" : "#/components/schemas/ExerciseTrend"
+          }
+        },
+        "required" : [ "baseline", "exerciseId", "exerciseName", "figures", "firstDay", "kind", "period", "records", "trend" ]
+      },
+      "ExerciseFrequency" : {
+        "type" : "object",
+        "description" : "How often one exercise was done.",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "sessions" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sessionsBefore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "In the baseline."
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "exerciseId", "exerciseName", "sessions", "sessionsBefore", "sets" ]
+      },
       "ExerciseHistory" : {
         "type" : "object",
         "description" : "How one exercise of the player has developed.",
         "properties" : {
+          "chartsFrom" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The first day the charts cover, in the player's time zone. Missing with HeroWeight Plus, where they cover everything."
+          },
+          "earlier" : {
+            "type" : "array",
+            "description" : "The workouts from before `chartsFrom`, the earliest first.",
+            "items" : {
+              "$ref" : "#/components/schemas/EarlierSession"
+            }
+          },
           "exerciseId" : {
             "type" : "string",
             "format" : "uuid"
@@ -3933,13 +4291,43 @@
           },
           "sessions" : {
             "type" : "array",
-            "description" : "At least one, the earliest first.",
+            "description" : "The earliest first. Empty when all of them are from before `chartsFrom`.",
             "items" : {
               "$ref" : "#/components/schemas/HistorySession"
             }
           }
         },
-        "required" : [ "exerciseId", "exerciseName", "kind", "sessions" ]
+        "required" : [ "earlier", "exerciseId", "exerciseName", "kind", "sessions" ]
+      },
+      "ExercisePlateau" : {
+        "type" : "object",
+        "description" : "Several sessions over some weeks have passed without a new best. A break from training is none.",
+        "properties" : {
+          "best" : {
+            "type" : "number",
+            "description" : "The best that still stands."
+          },
+          "measure" : {
+            "type" : "string",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "reachedOn" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day it was reached."
+          },
+          "sessions" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many sessions came after it."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workout it is from."
+          }
+        },
+        "required" : [ "best", "measure", "reachedOn", "sessions", "workoutId" ]
       },
       "ExerciseRecords" : {
         "type" : "object",
@@ -3970,6 +4358,32 @@
           }
         },
         "required" : [ "exerciseId", "exerciseName", "kind", "records" ]
+      },
+      "ExerciseTrend" : {
+        "type" : "object",
+        "description" : "Which way the exercise goes over the period. An estimate.",
+        "properties" : {
+          "direction" : {
+            "type" : "string",
+            "description" : "TOO_FEW: too few sessions, or too close together, to say. LEVEL: hardly any change.",
+            "enum" : [ "TOO_FEW", "UP", "LEVEL", "DOWN" ]
+          },
+          "measure" : {
+            "type" : "string",
+            "description" : "What it is read from.",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "perMonth" : {
+            "type" : "number",
+            "description" : "The change in 30 days, in the measure's unit. Missing with too few sessions."
+          },
+          "sessions" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many sessions of the period it rests on."
+          }
+        },
+        "required" : [ "direction", "measure", "sessions" ]
       },
       "Face" : {
         "type" : "object",
@@ -4069,6 +4483,10 @@
             "type" : "string",
             "format" : "date-time",
             "description" : "When the workout counted as done."
+          },
+          "averageWeightKg" : {
+            "type" : "number",
+            "description" : "The weight of an average rep of its working sets: sets much lighter than its heaviest are left out as warm-ups. Only for a lift."
           },
           "bests" : {
             "type" : "array",
@@ -4502,6 +4920,165 @@
           }
         },
         "required" : [ "commit", "contactEmail", "minAppVersion", "minimumAge", "privacyVersion", "termsVersion", "version" ]
+      },
+      "MuscleAnalysis" : {
+        "type" : "object",
+        "description" : "How much one muscle was trained. A set is a direct set for each muscle its exercise is done for, and an indirect set for each that works along. The two are never added up.",
+        "properties" : {
+          "directSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "directSetsBefore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "In the baseline."
+          },
+          "exercises" : {
+            "type" : "array",
+            "description" : "What the sets of the period were of, the direct ones first.",
+            "items" : {
+              "$ref" : "#/components/schemas/MuscleContribution"
+            }
+          },
+          "indirectSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indirectSetsBefore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "In the baseline."
+          },
+          "muscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "FRONT_DELTS", "SIDE_DELTS", "REAR_DELTS", "BICEPS", "TRICEPS", "FOREARMS", "TRAPS", "UPPER_BACK", "LATS", "LOWER_BACK", "ABS", "OBLIQUES", "GLUTES", "QUADS", "HAMSTRINGS", "ADDUCTORS", "CALVES" ]
+          },
+          "sessions" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Sessions with a direct set of it."
+          },
+          "sessionsBefore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "In the baseline."
+          }
+        },
+        "required" : [ "directSets", "directSetsBefore", "exercises", "indirectSets", "indirectSetsBefore", "muscle", "sessions", "sessionsBefore" ]
+      },
+      "MuscleContribution" : {
+        "type" : "object",
+        "description" : "How many sets of one exercise trained a muscle.",
+        "properties" : {
+          "direct" : {
+            "type" : "boolean",
+            "description" : "The exercise is done for the muscle. If not, the muscle works along."
+          },
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "sets" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "direct", "exerciseId", "exerciseName", "sets" ]
+      },
+      "MuscleExercise" : {
+        "type" : "object",
+        "properties" : {
+          "direct" : {
+            "type" : "boolean"
+          },
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string"
+          },
+          "sets" : {
+            "type" : "array",
+            "description" : "In the order they were done.",
+            "items" : {
+              "$ref" : "#/components/schemas/MuscleSet"
+            }
+          }
+        },
+        "required" : [ "direct", "exerciseId", "exerciseName", "sets" ]
+      },
+      "MuscleSession" : {
+        "type" : "object",
+        "description" : "The sets of one session that trained the muscle.",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MuscleExercise"
+            }
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "at", "exercises", "workoutId" ]
+      },
+      "MuscleSet" : {
+        "type" : "object",
+        "description" : "One set. What it has depends on the kind of exercise.",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight lifted, or the weight added."
+          }
+        }
+      },
+      "MuscleSets" : {
+        "type" : "object",
+        "description" : "Every set of a period that trained one muscle.",
+        "properties" : {
+          "directSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "indirectSets" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "muscle" : {
+            "type" : "string",
+            "enum" : [ "CHEST", "FRONT_DELTS", "SIDE_DELTS", "REAR_DELTS", "BICEPS", "TRICEPS", "FOREARMS", "TRAPS", "UPPER_BACK", "LATS", "LOWER_BACK", "ABS", "OBLIQUES", "GLUTES", "QUADS", "HAMSTRINGS", "ADDUCTORS", "CALVES" ]
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/AnalysisPeriod"
+          },
+          "sessions" : {
+            "type" : "array",
+            "description" : "The latest first.",
+            "items" : {
+              "$ref" : "#/components/schemas/MuscleSession"
+            }
+          }
+        },
+        "required" : [ "directSets", "indirectSets", "muscle", "period", "sessions" ]
       },
       "Notification" : {
         "type" : "object",
@@ -5317,6 +5894,42 @@
         },
         "required" : [ "kind" ]
       },
+      "RecordStep" : {
+        "type" : "object",
+        "description" : "A personal record when it was set.",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "measure" : {
+            "type" : "string",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "previous" : {
+            "type" : "number",
+            "description" : "What it beat. Missing for the first one there was."
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set. Missing for a hold."
+          },
+          "value" : {
+            "type" : "number"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of the set, or the weight added. Missing when there was none."
+          },
+          "workoutId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workout it is from."
+          }
+        },
+        "required" : [ "at", "measure", "value", "workoutId" ]
+      },
       "RecordSubmission" : {
         "type" : "object",
         "description" : "A video handed in to put one set on a leaderboard.",
@@ -5894,6 +6507,62 @@
           }
         },
         "required" : [ "videoId", "workoutId" ]
+      },
+      "TrainingAnalysis" : {
+        "type" : "object",
+        "description" : "All of the player's training in a period, next to another.",
+        "properties" : {
+          "baseline" : {
+            "$ref" : "#/components/schemas/AnalysisPeriod"
+          },
+          "exercises" : {
+            "type" : "array",
+            "description" : "The exercises of the period, the one done most often first.",
+            "items" : {
+              "$ref" : "#/components/schemas/ExerciseFrequency"
+            }
+          },
+          "figures" : {
+            "type" : "array",
+            "description" : "In the order to show them in.",
+            "items" : {
+              "$ref" : "#/components/schemas/AnalysisFigure"
+            }
+          },
+          "firstDay" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "The day of the player's first session that counts. Missing without one."
+          },
+          "muscles" : {
+            "type" : "array",
+            "description" : "Every muscle there is, also one that was not trained.",
+            "items" : {
+              "$ref" : "#/components/schemas/MuscleAnalysis"
+            }
+          },
+          "period" : {
+            "$ref" : "#/components/schemas/AnalysisPeriod"
+          },
+          "sessions" : {
+            "type" : "array",
+            "description" : "The sessions of the period, the earliest first.",
+            "items" : {
+              "$ref" : "#/components/schemas/AnalysedSession"
+            }
+          },
+          "weeks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many weeks, from Monday, the period touches."
+          },
+          "weeksTrained" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "In how many of them there was a session."
+          }
+        },
+        "required" : [ "baseline", "exercises", "figures", "muscles", "period", "sessions", "weeks", "weeksTrained" ]
       },
       "UnhandledEvents" : {
         "type" : "object",

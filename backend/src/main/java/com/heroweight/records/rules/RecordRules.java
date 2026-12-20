@@ -8,7 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
  * nothing in the code repeats them. A change is a new version, added by a migration. What a
  * leaderboard asks of a video is in the board itself.
  */
-public record RecordRules(Estimate estimate, Board board) {
+public record RecordRules(Estimate estimate, Board board, Analysis analysis) {
 
     /** Strict on purpose: a misspelt name in the rules must fail, not quietly count as left out. */
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -40,6 +40,44 @@ public record RecordRules(Estimate estimate, Board board) {
         public Board {
             if (size < 1) {
                 throw new IllegalArgumentException("A leaderboard lists at least one place.");
+            }
+        }
+    }
+
+    /**
+     * What the analysis of a player's training runs on ({@code docs/decisions/0052}).
+     *
+     * @param freeDays how many days back the charts of an exercise go without HeroWeight Plus
+     * @param workingSetPercent a set below this share of the session's heaviest set of the exercise is a warm-up
+     * @param trendSessions with fewer sessions than this no direction is named
+     * @param trendDays with the first and last session closer together than this neither
+     * @param levelPercent a change a month of less than this share of the average counts as none
+     * @param plateauSessions how many sessions without a new best make a plateau
+     * @param plateauDays how many days those sessions must span
+     * @param longestPeriodDays the longest period that can be asked about
+     */
+    public record Analysis(
+            int freeDays,
+            int workingSetPercent,
+            int trendSessions,
+            int trendDays,
+            double levelPercent,
+            int plateauSessions,
+            int plateauDays,
+            int longestPeriodDays) {
+
+        public Analysis {
+            if (freeDays < 1 || longestPeriodDays < 1) {
+                throw new IllegalArgumentException("A period has at least one day.");
+            }
+            if (workingSetPercent < 0 || workingSetPercent > 100) {
+                throw new IllegalArgumentException("A share is between 0 and 100 percent.");
+            }
+            if (trendSessions < 2 || trendDays < 1) {
+                throw new IllegalArgumentException("A direction needs two sessions on different days.");
+            }
+            if (levelPercent < 0 || plateauSessions < 1 || plateauDays < 0) {
+                throw new IllegalArgumentException("The numbers of a trend cannot be negative.");
             }
         }
     }
