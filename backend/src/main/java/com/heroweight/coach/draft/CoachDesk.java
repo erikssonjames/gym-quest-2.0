@@ -5,6 +5,7 @@ import com.heroweight.coach.ai.Coach;
 import com.heroweight.coach.ai.Suggestion;
 import com.heroweight.coach.config.CoachProperties;
 import com.heroweight.membership.Memberships;
+import com.heroweight.membership.Tier;
 import com.heroweight.platform.AfterCommit;
 import com.heroweight.platform.ApiException;
 import com.heroweight.platform.IdLocks;
@@ -42,18 +43,22 @@ public class CoachDesk {
      * How a player stands with the AI.
      *
      * @param available whether the app offers it to them at all
+     * @param renews whether their tries come back with time, as they do with Plus and Plus Max
      * @param tries how many they get and {@code triesLeft} how many of them are not used
-     * @param nextTryAt for a member who has none left: when there is one again
+     * @param nextTryAt for tries that come back, when none is left: when there is one again
      * @param latest the last draft there is something to see of
      */
     public record State(
             boolean available,
             boolean consented,
-            boolean member,
+            boolean renews,
             int tries,
             int triesLeft,
             Instant nextTryAt,
             Optional<CoachDraft> latest) {}
+
+    /** How many workouts somebody can have built: within the window when they renew, otherwise ever. */
+    private record Allowance(int tries, boolean renews) {}
 
     private final CoachDraftRepository drafts;
     private final CoachConsentRepository consents;
@@ -91,18 +96,15 @@ public class CoachDesk {
 
     @Transactional(readOnly = true)
     public State stateOf(UUID userId) {
-        boolean member = memberships.isMember(userId);
-        int left = triesLeft(userId, member);
-        Instant windowStart = clock.instant().minus(properties.memberWindow());
+        Allowance allowance = allowanceOf(userId);
+        int left = triesLeft(userId, allowance);
         return new State(
                 availableTo(userId),
                 consents.existsById(userId),
-                member,
-                member ? properties.memberDrafts() : properties.freeDrafts(),
+                allowance.renews(),
+                allowance.tries(),
                 left,
-                member && left == 0
-                        ? drafts.firstAsMember(userId, windowStart).plus(properties.memberWindow())
-                        : null,
+                allowance.renews() && left == 0 ? nextTryAt(userId, allowance) : null,
                 drafts.findLatest(userId));
     }
 
@@ -147,12 +149,15 @@ public class CoachDesk {
         }
         // Two requests at once would both find the last try free.
         locks.lock(userId);
-        boolean member = memberships.isMember(userId);
-        requireMayStart(userId, member);
+        Allowance allowance = allowanceOf(userId);
+        requireMayStart(userId, allowance);
 
         Brief brief = brief(userId, request);
-        CoachDraft draft = drafts.save(new CoachDraft(id, userId, member, request, clock.instant()));
-        log.atInfo().addKeyValue("draftId", id).addKeyValue("asMember", member).log("workout asked for");
+        CoachDraft draft = drafts.save(new CoachDraft(id, userId, allowance.renews(), request, clock.instant()));
+        log.atInfo()
+                .addKeyValue("draftId", id)
+                .addKeyValue("asMember", allowance.renews())
+                .log("workout asked for");
         AfterCommit.run("building a workout", () -> builder.build(id, brief));
         return draft;
     }
@@ -181,14 +186,34 @@ public class CoachDesk {
         return coach.enabled() && memberships.isShownTo(userId);
     }
 
-    private int triesLeft(UUID userId, boolean member) {
-        int used = member
-                ? drafts.countAsMember(userId, clock.instant().minus(properties.memberWindow()))
-                : drafts.countFree(userId);
-        return Math.max(0, (member ? properties.memberDrafts() : properties.freeDrafts()) - used);
+    /** Plus Lite has no tries of its own: its owner has the free ones, as anybody has. */
+    private Allowance allowanceOf(UUID userId) {
+        return switch (memberships.tierOf(userId).orElse(Tier.LITE)) {
+            case LITE -> new Allowance(properties.freeDrafts(), false);
+            case PLUS -> new Allowance(properties.plusDrafts(), true);
+            case MAX -> new Allowance(properties.maxDrafts(), true);
+        };
     }
 
-    private void requireMayStart(UUID userId, boolean member) {
+    private int triesLeft(UUID userId, Allowance allowance) {
+        int used = allowance.renews() ? drafts.countAsMember(userId, windowStart()) : drafts.countFree(userId);
+        return Math.max(0, allowance.tries() - used);
+    }
+
+    /**
+     * When fewer than the allowed number lie within the window again. Somebody who came down from a
+     * larger tier can have used more than that, so it is not always the oldest one that matters.
+     */
+    private Instant nextTryAt(UUID userId, Allowance allowance) {
+        return drafts.newestAsMember(userId, windowStart(), allowance.tries() - 1)
+                .plus(properties.memberWindow());
+    }
+
+    private Instant windowStart() {
+        return clock.instant().minus(properties.memberWindow());
+    }
+
+    private void requireMayStart(UUID userId, Allowance allowance) {
         if (!availableTo(userId)) {
             throw new ApiException(
                     HttpStatus.SERVICE_UNAVAILABLE, "coach_unavailable", "Building workouts with AI is not available.");
@@ -199,19 +224,19 @@ public class CoachDesk {
                     "ai_consent_required",
                     "Agree to your request being sent to the AI first.");
         }
-        if (triesLeft(userId, member) == 0) {
-            throw member
+        if (triesLeft(userId, allowance) == 0) {
+            throw allowance.renews()
                     ? new ApiException(
                             HttpStatus.TOO_MANY_REQUESTS,
                             "no_tries_left",
-                            "You have had %d workouts built in the last %d days. Wait for the first of them to pass."
+                            "You can have %d workouts built in %d days, and have had them."
                                     .formatted(
-                                            properties.memberDrafts(),
+                                            allowance.tries(),
                                             properties.memberWindow().toDays()))
                     : new ApiException(
                             HttpStatus.PAYMENT_REQUIRED,
                             "membership_required",
-                            "Your free tries are used. Building more workouts with AI is a part of HeroWeight Plus.");
+                            "Your free tries are used. More workouts built with AI come with Plus and Plus Max.");
         }
         Instant dayAgo = clock.instant().minus(DAY);
         if (drafts.countByUserIdAndCreatedAtAfter(userId, dayAgo) >= properties.startsPerDay()) {

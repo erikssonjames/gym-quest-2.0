@@ -1,6 +1,7 @@
 package com.heroweight.membership.standing;
 
 import com.heroweight.identity.UserDirectory;
+import com.heroweight.membership.Tier;
 import com.heroweight.membership.config.MembershipProperties;
 import com.heroweight.platform.ApiException;
 import com.heroweight.platform.IdLocks;
@@ -14,7 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Who has Plus and until when. The answer is worked out from the dates each time it is asked for. */
+/** Who has which tier of Plus, and until when. The answer is worked out from the dates each time it is asked for. */
 @Service
 public class MembershipBook {
 
@@ -44,7 +45,7 @@ public class MembershipBook {
 
     @Transactional(readOnly = true)
     public Standing standingOf(UUID userId) {
-        return standing(memberships.findById(userId).map(Membership::until).orElse(null));
+        return memberships.findById(userId).map(this::standing).orElseGet(() -> Standing.without(properties.enabled()));
     }
 
     /** For an admin: how this account stands. */
@@ -54,9 +55,9 @@ public class MembershipBook {
         return standingOf(userId);
     }
 
-    /** An admin gives this account Plus until then, in place of what was given before. */
+    /** An admin gives this account a tier of Plus until then, in place of what was given before. */
     @Transactional
-    public Standing grant(UUID admin, UUID userId, Instant until) {
+    public Standing grant(UUID admin, UUID userId, Tier tier, Instant until) {
         locks.lock(userId);
         requireAccount(userId);
         Instant now = clock.instant();
@@ -65,13 +66,14 @@ public class MembershipBook {
                     HttpStatus.BAD_REQUEST, "invalid_end", "Choose a day from now on, ten years ahead at most.");
         }
         Membership membership = memberships.findById(userId).orElseGet(() -> new Membership(userId));
-        membership.grant(until, admin, now);
+        membership.grant(tier, until, admin, now);
         memberships.save(membership);
         log.atInfo()
                 .addKeyValue("targetUserId", userId)
+                .addKeyValue("tier", tier)
                 .addKeyValue("until", until)
                 .log("membership granted");
-        return standing(membership.until());
+        return standing(membership);
     }
 
     /** An admin ends the Plus of this account now. Fine for an account that has none. */
@@ -84,7 +86,7 @@ public class MembershipBook {
                 .findById(userId)
                 .filter(membership -> now.isBefore(membership.until()))
                 .ifPresent(membership -> {
-                    membership.grant(now, admin, now);
+                    membership.grant(membership.tier(), now, admin, now);
                     log.atInfo().addKeyValue("targetUserId", userId).log("membership ended by an admin");
                 });
         return standingOf(userId);
@@ -95,8 +97,8 @@ public class MembershipBook {
         memberships.findById(userId).ifPresent(memberships::delete);
     }
 
-    private Standing standing(Instant until) {
-        return Standing.at(clock.instant(), until, properties.enabled());
+    private Standing standing(Membership membership) {
+        return Standing.at(clock.instant(), membership.tier(), membership.until(), properties.enabled());
     }
 
     private void requireAccount(UUID userId) {

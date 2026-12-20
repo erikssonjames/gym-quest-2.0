@@ -34,8 +34,8 @@ export interface paths {
         /** Whether an account has HeroWeight Plus */
         get: operations["getPlayerMembership"];
         /**
-         * Give an account HeroWeight Plus until a date
-         * @description Nobody pays for it. It takes the place of what was given before, longer or shorter. `invalid_end` for a date that has passed or is more than ten years ahead.
+         * Give an account a tier of HeroWeight Plus until a date
+         * @description Nobody pays for it. It takes the place of what was given before, whichever that was. `invalid_end` for a date that has passed or is more than ten years ahead.
          */
         put: operations["grantMembership"];
         post?: never;
@@ -920,7 +920,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Whether the player has HeroWeight Plus, and until when
+         * Whether the player has HeroWeight Plus, which tier, and until when
          * @description What only members get answers `membership_required` (402) to anybody else.
          */
         get: operations["getMembership"];
@@ -1903,15 +1903,16 @@ export interface components {
             consented: boolean;
             /** @description The last draft there is something to see of. */
             latest?: components["schemas"]["WorkoutDraft"];
-            member: boolean;
             /**
              * Format: date-time
-             * @description For a member with none left: when there is one again.
+             * @description When none is left of tries that renew: when there is one again.
              */
             nextTryAt?: string;
+            /** @description Whether the tries come back with time, as they do with Plus and Plus Max. */
+            renews: boolean;
             /**
              * Format: int32
-             * @description How many workouts they can have built: ever, or as a member within 30 days.
+             * @description How many workouts they can have built: within 30 days when they renew, otherwise ever.
              */
             tries: number;
             /** Format: int32 */
@@ -2138,6 +2139,8 @@ export interface components {
             requestedAt: string;
         };
         GrantMembershipRequest: {
+            /** @enum {string} */
+            tier: "LITE" | "PLUS" | "MAX";
             /**
              * Format: date-time
              * @description When it ends, at most ten years ahead.
@@ -2372,6 +2375,11 @@ export interface components {
             active: boolean;
             /** @description Whether the app shows Plus to this player at all. It stays out of sight until Plus is on offer, except for somebody who has it. */
             shown: boolean;
+            /**
+             * @description Which one they have, or had. Left out for a player who never had it.
+             * @enum {string}
+             */
+            tier?: "LITE" | "PLUS" | "MAX";
             /**
              * Format: date-time
              * @description When it ends, or ended. Left out for a player who never had it.

@@ -52,7 +52,7 @@ in a test that modules only touch each other's public API.
 | `records` | The best set of every exercise of every workout, personal records worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
 | `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
-| `membership` | HeroWeight Plus: who has it and until when. Knows nothing about what is in it |
+| `membership` | HeroWeight Plus: who has which tier, and until when. Knows nothing about what is in it |
 | `coach` | Workouts built with AI: who may ask and how often, that they agreed to it, what the AI is told, and the check of what it answers |
 | `operations` | How the service itself is doing: the data health checks, how the jobs last fared, the numbers the alerts are made of. Reads every module's tables and writes to none of them. For the same reason, the export of a player's data |
 
@@ -132,8 +132,8 @@ is withheld, as far as `social.graph.Graph` says the reader may read them
 copied to a follower.
 
 `membership` sits low, on `identity` alone, so that any module can ask it. One with something only
-members get calls `Memberships.require` when the thing is asked for, and the app shows Plus when it
-is refused ([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)).
+members get calls `Memberships.require` when the thing is asked for, or `tierOf` where the tiers differ, and
+the app shows Plus when it is refused ([decision 46](decisions/0046-plus-sells-tools-and-looks-never-the-game.md)).
 
 `coach` sits on top of `training` and `membership`, and nothing depends on it. It asks training for the
 catalog and for what was trained lately, asks Claude, and keeps a proposal. Saving it as a plan is an

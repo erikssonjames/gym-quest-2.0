@@ -18,10 +18,12 @@ interface CoachDraftRepository extends JpaRepository<CoachDraft, UUID> {
             where d.userId = :userId and d.asMember = true and d.status <> FAILED and d.createdAt > :since""")
     int countAsMember(UUID userId, Instant since);
 
+    /** When the newest of those was asked for, after leaving out this many newer ones. */
     @Query("""
-            select min(d.createdAt) from CoachDraft d
-            where d.userId = :userId and d.asMember = true and d.status <> FAILED and d.createdAt > :since""")
-    Instant firstAsMember(UUID userId, Instant since);
+            select d.createdAt from CoachDraft d
+            where d.userId = :userId and d.asMember = true and d.status <> FAILED and d.createdAt > :since
+            order by d.createdAt desc limit 1 offset :newer""")
+    Instant newestAsMember(UUID userId, Instant since, int newer);
 
     int countByUserIdAndCreatedAtAfter(UUID userId, Instant since);
 

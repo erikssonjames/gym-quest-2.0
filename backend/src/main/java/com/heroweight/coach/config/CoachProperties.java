@@ -8,8 +8,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param claude how Claude is asked
  * @param standIn answer with a made-up workout instead of asking Claude; for developer machines
- * @param freeDrafts how many workouts an account without Plus can have built, ever
- * @param memberDrafts how many a member can have built within {@code memberWindow}
+ * @param freeDrafts how many workouts anybody can have built, ever
+ * @param plusDrafts how many somebody with Plus can have built within {@code memberWindow}
+ * @param maxDrafts the same for Plus Max
  * @param startsPerDay how many one account can ask for in a day, the failed ones included
  * @param dailyCeiling how many all accounts together can ask for in a day
  * @param recentTraining how far back the AI is told what was trained
@@ -21,7 +22,8 @@ public record CoachProperties(
         Claude claude,
         boolean standIn,
         int freeDrafts,
-        int memberDrafts,
+        int plusDrafts,
+        int maxDrafts,
         Duration memberWindow,
         int startsPerDay,
         int dailyCeiling,

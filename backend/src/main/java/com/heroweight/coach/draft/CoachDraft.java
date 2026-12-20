@@ -24,7 +24,7 @@ public class CoachDraft extends AssignedIdEntity {
 
     private UUID userId;
 
-    /** Whether it was asked for as a member. Otherwise it is one of the free tries. */
+    /** Whether it is one of the tries that come with Plus or Plus Max. Otherwise it is one of the free tries. */
     private boolean asMember;
 
     @Enumerated(EnumType.STRING)

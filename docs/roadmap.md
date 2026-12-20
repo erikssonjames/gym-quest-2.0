@@ -663,7 +663,7 @@ stays out of sight in production until the last one:
 | 14.1 | Membership without money: who has Plus, an admin who can give it, the Plus screen | done |
 | 14.2 | Exercise history: charts of each exercise | done |
 | 14.3 | Workouts built with AI, after the player agrees to it. Three tries for everybody | built, and tried with a stand-in; waits for an API key to be tried with Claude |
-| 14.4 | Three tiers instead of one: which one somebody has, and what each gives ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)) | on the landing page only |
+| 14.4 | Three tiers instead of one: which one somebody has, and what each gives ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)) | done |
 | 14.5 | Supporter looks: avatars, level card styles, a mark that is off by default | not started |
 | 14.6 | Buying it: RevenueCat on top of Apple's in-app purchase, and restoring a purchase | not started |
 | 14.7 | Going live: the terms, the privacy policy, the store listing and the landing page, then `MEMBERSHIP_ENABLED=true` | not started |

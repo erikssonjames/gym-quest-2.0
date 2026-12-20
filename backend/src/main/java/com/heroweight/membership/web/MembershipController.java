@@ -27,7 +27,7 @@ class MembershipController {
     @GetMapping
     @Operation(
             operationId = "getMembership",
-            summary = "Whether the player has HeroWeight Plus, and until when",
+            summary = "Whether the player has HeroWeight Plus, which tier, and until when",
             description = "What only members get answers `membership_required` (402) to anybody else.")
     MembershipResponse get(@AuthenticationPrincipal CurrentUser caller) {
         return MembershipResponse.of(book.standingOf(caller.userId()));

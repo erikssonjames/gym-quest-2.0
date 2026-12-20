@@ -194,9 +194,9 @@ final class Player {
         put("/api/v1/admin/sanctions/" + Stage.newId(), sanction);
     }
 
-    /** As an admin: gives a player HeroWeight Plus until then. */
+    /** As an admin: gives a player the middle tier of HeroWeight Plus until then. */
     void givePlus(Player other, Instant until) {
-        put("/api/v1/admin/memberships/" + other.id(), Map.of("until", until.toString()));
+        put("/api/v1/admin/memberships/" + other.id(), Map.of("tier", "PLUS", "until", until.toString()));
     }
 
     /** Agrees to asking the AI and has a workout built. */

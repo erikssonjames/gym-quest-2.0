@@ -2,15 +2,15 @@ import { pressEquipment, problemOf, triesLine } from './labels';
 
 describe('triesLine', () => {
   it('counts the free tries', () => {
-    expect(triesLine({ member: false, triesLeft: 3 })).toBe('3 free tries left');
-    expect(triesLine({ member: false, triesLeft: 1 })).toBe('1 free try left');
-    expect(triesLine({ member: false, triesLeft: 0 })).toBe('Your free tries are used');
+    expect(triesLine({ renews: false, triesLeft: 3 })).toBe('3 free tries left');
+    expect(triesLine({ renews: false, triesLeft: 1 })).toBe('1 free try left');
+    expect(triesLine({ renews: false, triesLeft: 0 })).toBe('Your free tries are used');
   });
 
-  it('counts a member in their thirty days, and says when there is one again', () => {
-    expect(triesLine({ member: true, triesLeft: 30 })).toBe('30 workouts left in these 30 days');
-    expect(triesLine({ member: true, triesLeft: 1 })).toBe('1 workout left in these 30 days');
-    expect(triesLine({ member: true, triesLeft: 0, nextTryAt: '2027-01-05T12:00:00Z' })).toMatch(
+  it('counts those of Plus in their thirty days, and says when there is one again', () => {
+    expect(triesLine({ renews: true, triesLeft: 30 })).toBe('30 workouts left in these 30 days');
+    expect(triesLine({ renews: true, triesLeft: 1 })).toBe('1 workout left in these 30 days');
+    expect(triesLine({ renews: true, triesLeft: 0, nextTryAt: '2027-01-05T12:00:00Z' })).toMatch(
       /^None left\. The next one is on .*2027/
     );
   });

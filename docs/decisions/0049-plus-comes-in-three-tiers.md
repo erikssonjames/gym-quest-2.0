@@ -1,7 +1,7 @@
 # 49. Plus comes in three tiers
 
 [Decision 46](0046-plus-sells-tools-and-looks-never-the-game.md) says what may be sold. This says how it is
-divided. The landing page shows it; the app and the backend do not have it yet.
+divided. The landing page, the app and the backend have it; nothing of it can be bought yet.
 
 **Decision.**
 
@@ -19,8 +19,9 @@ divided. The landing page shows it; the app and the backend do not have it yet.
   them from there. The landing page says that nothing is on sale yet.
 - **The tiers are not called after ranks, and do not look like them.** "Plus Gold" next to the rank
   Gold would say that a rank can be bought.
-- **Plus Max is what Plus is in the code today:** all of it, with 30 workouts. Plus given by an admin
-  stays that.
+- **`membership` knows which tier somebody has, and nothing about what is in it.** The module that has
+  the thing decides: `records` lets every tier through, `coach` gives each its number of workouts.
+- **What was given before there were tiers is Plus Max:** it was all of Plus.
 
 **Why.**
 
@@ -31,7 +32,9 @@ divided. The landing page shows it; the app and the backend do not have it yet.
 
 **Consequence.**
 
-- `membership` has to know which tier somebody has, not only whether they are a member, and
-  `coach` its limit for each. That is step 14.4 in the roadmap, before anything can be bought.
+- The free tries and those of a tier are counted apart. Coming down from Plus Max to Plus, the workouts
+  of the last 30 days still count, so there can be none left for a while.
+- The numbers 10 and 30 are settings of the backend (`heroweight.coach`), and are written out in the app and
+  on the landing page. A test in the app (`membership/plus.test.ts`) fails when the three differ.
 - In the App Store the six products (three tiers, by month and by year) are one subscription group, so
   that nobody can pay for two tiers at once and changing tier is Apple's to handle.

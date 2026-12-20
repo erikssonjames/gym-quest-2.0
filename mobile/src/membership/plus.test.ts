@@ -1,4 +1,4 @@
-import { extendedBy, membershipLine } from './plus';
+import { AI_WORKOUTS, extendedBy, includes, membershipLine, tierName } from './plus';
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -15,6 +15,47 @@ describe('membershipLine', () => {
 
   it('says nothing to somebody who never had it', () => {
     expect(membershipLine({ shown: true, active: false })).toBeUndefined();
+  });
+});
+
+describe('includes', () => {
+  it('gives each tier what the smaller ones have', () => {
+    const plus = { shown: true, active: true, tier: 'PLUS' } as const;
+    expect(includes(plus, 'LITE')).toBe(true);
+    expect(includes(plus, 'PLUS')).toBe(true);
+    expect(includes(plus, 'MAX')).toBe(false);
+  });
+
+  it('gives nothing once it has ended, or without it', () => {
+    expect(includes({ shown: true, active: false, tier: 'MAX' }, 'LITE')).toBe(false);
+    expect(includes({ shown: true, active: false }, 'LITE')).toBe(false);
+  });
+});
+
+describe('tierName', () => {
+  it('names each, and is plain Plus for an answer from before there were tiers', () => {
+    expect(tierName('LITE')).toBe('Plus Lite');
+    expect(tierName('MAX')).toBe('Plus Max');
+    expect(tierName(undefined)).toBe('Plus');
+  });
+});
+
+describe('the number of workouts built with AI', () => {
+  // The app has no types for Node, which only its tests run in. They run in `mobile/`.
+  const files = jest.requireActual<{ readFileSync(path: string, encoding: string): string }>('fs');
+  const read = (path: string) => files.readFileSync(`../${path}`, 'utf8');
+
+  it('is what the backend counts', () => {
+    const settings = read('backend/src/main/resources/application.yaml');
+    expect(settings).toContain(`plus-drafts: ${AI_WORKOUTS.PLUS}\n`);
+    expect(settings).toContain(`max-drafts: ${AI_WORKOUTS.MAX}\n`);
+    expect(settings).toContain('member-window: 30d\n');
+  });
+
+  it('is what the landing page says', () => {
+    const page = read('site/src/index.html');
+    expect(page).toContain(`<li>${AI_WORKOUTS.PLUS} workouts built with AI every 30 days</li>`);
+    expect(page).toContain(`<li>${AI_WORKOUTS.MAX} workouts built with AI every 30 days</li>`);
   });
 });
 

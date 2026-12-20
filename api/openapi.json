@@ -101,7 +101,7 @@
         "tags" : [ "admin" ]
       },
       "put" : {
-        "description" : "Nobody pays for it. It takes the place of what was given before, longer or shorter. `invalid_end` for a date that has passed or is more than ten years ahead.",
+        "description" : "Nobody pays for it. It takes the place of what was given before, whichever that was. `invalid_end` for a date that has passed or is more than ten years ahead.",
         "operationId" : "grantMembership",
         "parameters" : [ {
           "in" : "path",
@@ -137,7 +137,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Give an account HeroWeight Plus until a date",
+        "summary" : "Give an account a tier of HeroWeight Plus until a date",
         "tags" : [ "admin" ]
       }
     },
@@ -1736,7 +1736,7 @@
         "security" : [ {
           "accessToken" : [ ]
         } ],
-        "summary" : "Whether the player has HeroWeight Plus, and until when",
+        "summary" : "Whether the player has HeroWeight Plus, which tier, and until when",
         "tags" : [ "membership" ]
       }
     },
@@ -3571,25 +3571,26 @@
             "$ref" : "#/components/schemas/WorkoutDraft",
             "description" : "The last draft there is something to see of."
           },
-          "member" : {
-            "type" : "boolean"
-          },
           "nextTryAt" : {
             "type" : "string",
             "format" : "date-time",
-            "description" : "For a member with none left: when there is one again."
+            "description" : "When none is left of tries that renew: when there is one again."
+          },
+          "renews" : {
+            "type" : "boolean",
+            "description" : "Whether the tries come back with time, as they do with Plus and Plus Max."
           },
           "tries" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "How many workouts they can have built: ever, or as a member within 30 days."
+            "description" : "How many workouts they can have built: within 30 days when they renew, otherwise ever."
           },
           "triesLeft" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "available", "consented", "member", "tries", "triesLeft" ]
+        "required" : [ "available", "consented", "renews", "tries", "triesLeft" ]
       },
       "Comment" : {
         "type" : "object",
@@ -4020,13 +4021,17 @@
       "GrantMembershipRequest" : {
         "type" : "object",
         "properties" : {
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "LITE", "PLUS", "MAX" ]
+          },
           "until" : {
             "type" : "string",
             "format" : "date-time",
             "description" : "When it ends, at most ten years ahead."
           }
         },
-        "required" : [ "until" ]
+        "required" : [ "tier", "until" ]
       },
       "HistoryMark" : {
         "type" : "object",
@@ -4449,6 +4454,11 @@
           "shown" : {
             "type" : "boolean",
             "description" : "Whether the app shows Plus to this player at all. It stays out of sight until Plus is on offer, except for somebody who has it."
+          },
+          "tier" : {
+            "type" : "string",
+            "description" : "Which one they have, or had. Left out for a player who never had it.",
+            "enum" : [ "LITE", "PLUS", "MAX" ]
           },
           "until" : {
             "type" : "string",

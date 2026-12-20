@@ -203,7 +203,7 @@ Added with the exercise history:
 
 Added with the AI workout builder:
 
-- **More than three short choices, or any number of them, are `ChoiceChips`** (`choice-chips.tsx`). Two or three
+- **More than three short choices, any number of them, or one that waits for a button are `ChoiceChips`** (`choice-chips.tsx`). Two or three
   that take effect at once are still `Segmented`. A chosen chip has a tick besides its colour.
 - **What an AI made says so,** with the badge `Made by AI` next to its name, and the icon `ai` (sparkles) is
   used for nothing else.

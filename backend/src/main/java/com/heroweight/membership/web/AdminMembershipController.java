@@ -40,14 +40,14 @@ class AdminMembershipController {
     @PutMapping
     @Operation(
             operationId = "grantMembership",
-            summary = "Give an account HeroWeight Plus until a date",
-            description = "Nobody pays for it. It takes the place of what was given before, longer or shorter. "
+            summary = "Give an account a tier of HeroWeight Plus until a date",
+            description = "Nobody pays for it. It takes the place of what was given before, whichever that was. "
                     + "`invalid_end` for a date that has passed or is more than ten years ahead.")
     MembershipResponse grant(
             @AuthenticationPrincipal CurrentUser admin,
             @PathVariable UUID userId,
             @Valid @RequestBody GrantMembershipRequest request) {
-        return MembershipResponse.of(book.grant(admin.userId(), userId, request.until()));
+        return MembershipResponse.of(book.grant(admin.userId(), userId, request.tier(), request.until()));
     }
 
     @DeleteMapping

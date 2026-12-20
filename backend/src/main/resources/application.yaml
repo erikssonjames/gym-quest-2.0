@@ -224,10 +224,11 @@ heroweight:
       timeout: 90s
     # Answers with a made-up workout when there is no key. Only for developer machines.
     stand-in: false
-    # What an account without Plus can have built, ever. A draft that failed is not counted.
+    # What anybody can have built, ever, with Plus Lite too. A draft that failed is not counted.
     free-drafts: 3
-    # What a member can have built within the window.
-    member-drafts: 30
+    # What Plus and Plus Max can have built within the window. The app and the landing page say the same.
+    plus-drafts: 10
+    max-drafts: 30
     member-window: 30d
     # What one account can ask for in a day, the failed ones included, because those cost as well.
     starts-per-day: 15

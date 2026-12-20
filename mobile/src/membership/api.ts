@@ -35,16 +35,16 @@ export function usePlayerMembership(userId: string) {
   });
 }
 
-/** For admins: gives this player Plus until then, or ends it now when there is no date. */
+/** For admins: gives this player a tier of Plus until then, or ends what they have now. */
 export function useGiveMembership(userId: string) {
   return useMutation({
-    mutationFn: async (until: Date | null) => {
+    mutationFn: async (grant: { tier: NonNullable<Membership['tier']>; until: Date } | null) => {
       const params = { path: { userId } };
       return unwrap(
-        until
+        grant
           ? await api.PUT('/api/v1/admin/memberships/{userId}', {
               params,
-              body: { until: until.toISOString() },
+              body: { tier: grant.tier, until: grant.until.toISOString() },
             })
           : await api.DELETE('/api/v1/admin/memberships/{userId}', { params })
       );

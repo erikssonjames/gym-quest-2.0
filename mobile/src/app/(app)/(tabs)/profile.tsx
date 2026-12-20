@@ -8,7 +8,7 @@ import { useMe } from '@/auth/api';
 import { formatCount } from '@/lib/format';
 import { reportingEnabled } from '@/lib/reporting';
 import { useMembership } from '@/membership/api';
-import { membershipLine } from '@/membership/plus';
+import { membershipLine, tierName } from '@/membership/plus';
 import { useSanctions } from '@/moderation/api';
 import { useProgression } from '@/progression/api';
 import { PlayerAvatar } from '@/social/player-avatar';
@@ -128,7 +128,7 @@ export default function ProfileScreen() {
                     tone={membership.data.active ? 'primary' : 'neutral'}
                   />
                 }
-                title="HeroWeight Plus"
+                title={`HeroWeight ${membership.data.active ? tierName(membership.data.tier) : 'Plus'}`}
                 subtitle={membershipLine(membership.data) ?? 'What is in it'}
               />
             </>
