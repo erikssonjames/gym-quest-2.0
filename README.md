@@ -40,15 +40,35 @@ anywhere: read them in Mailpit at <http://localhost:8025>.
 Once signed in, the home screen shows the app's version and the backend's. Every request it makes is logged by the
 backend as one JSON line tagged with the request id, the app launch id, the app version and the platform.
 
-### With players in it
+### With prepared players and HeroWeight Plus
 
-```
-docker compose up -d
-cd backend && ./gradlew preparePlayers                        # 34 players with a past, in a database of their own
-cd .. && docker compose --profile user-test up -d --build     # a backend for them on http://localhost:8090
+Run these commands in PowerShell from the repository root with Docker Desktop running.
+Preparing players replaces the local user-test database and test videos. Sign out first if
+you used it before. Everyday development data is separate.
+
+```powershell
+docker compose up -d --wait
+if ($LASTEXITCODE -ne 0) { throw "Local services failed to start" }
+.\backend\gradlew.bat -p backend preparePlayers
+if ($LASTEXITCODE -ne 0) { throw "Player preparation failed" }
+docker compose --profile user-test up -d --build
+Set-Location mobile
+pnpm install --frozen-lockfile
+$env:EXPO_PUBLIC_API_URL = "http://localhost:8090"
+pnpm exec expo start --web --port 8084
 ```
 
-[docs/user-test.md](docs/user-test.md) says who they are and what to do with them.
+On macOS or Linux, use `./backend/gradlew -p backend preparePlayers` and
+`export EXPO_PUBLIC_API_URL=http://localhost:8090` in place of the Windows equivalents,
+and `cd mobile` to change folders. The prepared backend runs on port 8090.
+
+Open [the web app](http://localhost:8084) and sign in as `plus@quest.test` with the password
+printed by the task, including spaces. This player has a year of Plus with Inferno and Molten
+equipped. No store purchase is needed. See [the user test](docs/user-test.md) for all accounts.
+
+For later sessions, start the existing services with
+`docker compose --profile user-test up -d` from the root, then start Expo with the same API URL.
+Skip preparation to keep your changes.
 
 ## Deployment
 

@@ -82,6 +82,7 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `member` | Has Plus, the middle tier, for another month, and four months of training, with a report of every week | K2, K5 to K8 |
 | `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K8 |
 | `starter` | Trained for the first time last week, and once this week | K8 |
+| `plus` | A year of Plus, 13 workouts, Inferno portrait and Molten level card equipped | K9 |
 
 `newcomer@quest.test` has no account: it is for signing up.
 
@@ -486,6 +487,11 @@ session has none.
 5. As `lapsed`, open the newest report. *What the week came to, and in place of the comparisons, that they are a
    part of HeroWeight Plus and the way to it.*
 6. As `notified`, `Privacy and notifications`. *`Weekly reports` can be switched off like the rest.*
+
+**K9. Premium looks.** Sign in as `plus@quest.test` with the printed password. Open Progress
+to see the Molten level card, then Profile → Customize profile to see the framed Inferno portrait.
+Preview a different card and close it. *Molten stays equipped.* Equip a different style, sign out
+and sign back in. *The new style persists.* This player is independent of the other Plus flows.
 
 ## What no flow reaches
 
