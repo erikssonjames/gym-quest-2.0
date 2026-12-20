@@ -146,6 +146,8 @@ offer Plus players historical comparisons, more detail and exclusive layouts.
 
 1. Validate the existing generator with real requests covering time, equipment, goals, experience,
    location, exclusions, preferences and recent sessions. Explain selections and keep every draft editable.
+   Twenty written requests were sent on 2026-12-21 (`./gradlew coachTrial`, roadmap step 14.3); requests
+   from testers are next.
 2. Allow replacement of one exercise while preserving the player's constraints and other edits.
 3. Build multi-week programs with weekly schedules, alternatives, sets, reps and progression rules.
    Test a four-day program with 60-minute sessions and an upper-body focus.

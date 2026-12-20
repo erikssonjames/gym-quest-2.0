@@ -33,7 +33,9 @@ sold. Three prices ask a player to work out which one is theirs before they know
 **Consequence.**
 
 - The cost is an estimate. It has to be measured with a real key, failed attempts included, before
-  Plus is sold (step 14.3 of the [roadmap](../roadmap.md)).
+  Plus is sold (step 14.3 of the [roadmap](../roadmap.md)). Measured on 2026-12-21 with twenty written
+  requests: about $0.015 a workout and $0.027 at most, so $0.25 a month when every one is used. A request
+  that is declined costs about $0.011.
 - The number is a setting (`heroweight.coach.plus-drafts`), and is written out in the app and on the landing page.
   A test in the app (`membership/plus.test.ts`) fails when they differ, or when the page offers another tier.
 - What a feature asks to know who has Plus is in [membership.md](../membership.md).

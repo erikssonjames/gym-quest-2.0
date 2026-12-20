@@ -30,6 +30,7 @@ Backend, from `backend/` (Docker must be running; tests start their own PostgreS
 ./gradlew test -PupdateOpenApi     # rewrite api/openapi.json after changing the API
 ./gradlew bootRun                  # run on :8080 against docker compose (run `docker compose up -d` first)
 ./gradlew simulateProgression      # play made-up players through the XP rules and the level curve
+./gradlew coachTrial               # send the written requests to Claude, compare models (costs money)
 ./gradlew preparePlayers           # put the players of the user test into heroweight_user_test
 ```
 

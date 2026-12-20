@@ -665,9 +665,9 @@ stays out of sight in production until the last one:
 |---|---|---|
 | 14.1 | Membership without money: who has Plus, an admin who can give it, the Plus screen | done |
 | 14.2 | Exercise history: charts of each exercise | done |
-| 14.3 | Workouts built with AI, after the player agrees to it. Three tries for everybody | built, and tried with a stand-in; waits for an API key to be tried with Claude |
+| 14.3 | Workouts built with AI, after the player agrees to it. Three tries for everybody | done: tried with Claude, see below. The key goes on the cluster with step 14.7 |
 | 14.4 | Three tiers instead of one: which one somebody has, and what each gives ([decision 49](decisions/0049-plus-comes-in-three-tiers.md)) | done |
-| 14.4.1 | A simpler offer: Free and Plus. 15 workouts built with AI every 30 days ([decision 51](decisions/0051-only-plus-is-offered.md), [membership.md](membership.md)) | done, except measuring the cost of a workout and asking testers |
+| 14.4.1 | A simpler offer: Free and Plus. 15 workouts built with AI every 30 days ([decision 51](decisions/0051-only-plus-is-offered.md), [membership.md](membership.md)) | done, except asking testers. A workout costs about a cent and a half (below) |
 | 14.4.2 | Training analysis: charts of the last 90 days for everybody, and for Plus charts of all time, periods compared, muscles, where an exercise is going ([decision 52](decisions/0052-training-analysis-counts-and-does-not-judge.md)) | built and checked in the browser; a look on a real phone is left |
 | 14.4.3 | Weekly reports: what each week came to for everybody, and for Plus next to the weeks before, kept true when sessions change ([decision 53](decisions/0053-a-weekly-report-is-written-once-and-kept-true.md)) | built; a look on a real phone is left |
 | 14.5 | Phase 2 — [player looks](player-looks.md), animated portraits, matching frames and illustrated level cards | done |
@@ -675,9 +675,33 @@ stays out of sight in production until the last one:
 | 14.6 | Buying it: RevenueCat on top of Apple's in-app purchase, and restoring a purchase | not started |
 | 14.7 | Going live: the terms, the privacy policy, the store listing and the landing page, then `MEMBERSHIP_ENABLED=true` | not started |
 
-Before step 14.3 is done: an Anthropic key with a spend limit, about twenty written requests compared between
-`claude-opus-5-5` and `claude-sonnet-5-5`, and a look at what is declined
-([decision 48](decisions/0048-the-ai-proposes-a-workout-and-is-told-little.md)).
+**Workouts built with Claude, tried on 2026-12-21.** `./gradlew coachTrial` sends the twenty written
+requests of `backend/src/test/resources/coach/trial-requests.json` the way the service does, once to each
+model, and writes a report to `backend/build/coach-trial` (it costs money: `ANTHROPIC_API_KEY`, with a spend
+limit). At effort `low`:
+
+| | `claude-opus-5-5` | `claude-sonnet-5-5` |
+|---|---|---|
+| Answered as expected | 20 of 20 | 20 of 20 |
+| Longer than the time asked for (more than five minutes over, by the rule the AI is given) | none | 8 of 20, up to twice as long |
+| Seconds, median | 4.7 | 2.2 |
+| Tokens read and written, mean | 2,239 and 307 | 2,239 and 272 |
+| Dollars a workout, mean and most | 0.015 and 0.027 | 0.007 and 0.011 |
+
+- **The service stays on Opus at effort `low`.** Sonnet costs half and also does what is asked, but
+  overruns the minutes, which is the one thing a player asks for every time. Half a cent a workout does
+  not pay for that.
+- **What it declines, it declines in words:** an injury to rehabilitate, food, pregnancy, and a poem
+  instead of a workout each came back as no exercises with a sentence pointing to a doctor or midwife, or
+  back to training. None came back as a refusal of the model's own, and none was answered by another model.
+- **Weights named in a wish** were never repeated in what came back. **A wish in Swedish** got a name and
+  a reason in Swedish, and the exercises of the catalog.
+- **A name the player asks for is used, swearing included.** The wording check only stops the words of
+  [decision 36](decisions/0036-what-players-post-is-filtered-reported-and-answered-within-a-day.md); a player could type
+  the same name into a plan of their own.
+- **What it costs:** Plus is 15 workouts in 30 days, so a member who uses all of them costs about
+  25 cents a month, and 40 at the most. The daily ceiling of 200 workouts is three to five dollars on a
+  bad day.
 
 Steps 14.1 to 14.5 need no account with anybody but Anthropic. Step 14.6 needs the Apple Developer
 account with the Paid Apps Agreement, and a RevenueCat project.

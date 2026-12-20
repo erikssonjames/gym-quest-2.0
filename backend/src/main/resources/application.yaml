@@ -233,8 +233,9 @@ heroweight:
     member-window: 30d
     # What one account can ask for in a day, the failed ones included, because those cost as well.
     starts-per-day: 15
-    # What everybody together can ask for in a day. A draft costs about five cents, so this is what
-    # a bad day can cost at most. Reaching it is logged as an error.
+    # What everybody together can ask for in a day. A draft costs one to three cents with Opus at effort
+    # low (docs/roadmap.md, step 14.3), so this is what a bad day can cost at most: five dollars.
+    # Reaching it is logged as an error.
     daily-ceiling: ${COACH_DAILY_CEILING:200}
     # How far back the AI is told which exercises were trained.
     recent-training: 28d

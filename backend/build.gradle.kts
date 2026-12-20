@@ -128,6 +128,22 @@ tasks.register<JavaExec>("simulateProgression") {
     )
 }
 
+// Sends the written requests of src/test/resources/coach/trial-requests.json to Claude, once for each
+// model, and writes a report to build/coach-trial. It costs money: ANTHROPIC_API_KEY, with a spend limit.
+// -Pmodels=a,b and -Peffort=low|medium|high choose what is compared.
+tasks.register<JavaExec>("coachTrial") {
+    group = "verification"
+    description = "Compares models on the written requests for workouts built with AI."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.heroweight.coach.draft.CoachTrial"
+    args(
+        "src/test/resources/coach/trial-requests.json",
+        providers.gradleProperty("models").getOrElse("claude-opus-5-5,claude-sonnet-5-5"),
+        providers.gradleProperty("effort").getOrElse("low"),
+        layout.buildDirectory.dir("coach-trial").get().asFile.path
+    )
+}
+
 // Puts the prepared players of the user test (docs/user-test.md) into a database of their own on
 // this computer. Run it before every sitting: what the players are short of is different every day.
 tasks.register<JavaExec>("preparePlayers") {
