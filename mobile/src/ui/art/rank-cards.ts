@@ -17,7 +17,7 @@ export const CARD_BOX = { width: 360, height: 180 } as const;
 export type CardShape = { d: string; fill: string; opacity: number };
 
 export type RankCard = {
-  scene?: number;
+  scene?: { id: string; source: number };
   /** The surface, from the top left corner to the bottom right. */
   surface: string[];
   /** The edge of the card, from top to bottom: lit from above. */

@@ -1,17 +1,6 @@
-import { useIsFocused } from 'expo-router';
-import { useEffect, useId, useState } from 'react';
-import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { useId } from 'react';
+import { StyleSheet } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, {
   Circle,
   Defs,
@@ -23,41 +12,20 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-import { useLowPowerMode } from './low-power';
+import { useCosmeticMotion, useSceneClock } from './motion';
 import type { Effect } from './portrait-effects';
 
 type Props = { effect: Effect; size: number };
 
 // Only mounted for full portraits. Lists, photos and the static gallery grid never subscribe.
 export function PortraitMotion(props: Props) {
-  const focused = useIsFocused();
-  const lowPower = useLowPowerMode();
-  const initial = useReducedMotion();
-  const [reduced, setReduced] = useState(initial);
-  const [active, setActive] = useState(AppState.currentState === 'active');
-  useEffect(() => {
-    const app = AppState.addEventListener('change', (state) => setActive(state === 'active'));
-    const motion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => {
-      app.remove();
-      motion.remove();
-    };
-  }, []);
-  return focused && active && !lowPower && !reduced ? <Atmosphere {...props} /> : null;
+  return useCosmeticMotion() ? <Atmosphere {...props} /> : null;
 }
 
 function Atmosphere({ effect, size }: Props) {
   const { signature, color, eyes, trace } = effect;
   const id = 'light' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const clock = useSharedValue(0);
-  useEffect(() => {
-    // All layers share a clock on the UI thread. Each appearance has a slightly different tempo.
-    clock.set(
-      withRepeat(withTiming(1, { duration: 8200 + Math.random() * 3200, easing: Easing.linear }), -1)
-    );
-    return () => cancelAnimation(clock);
-  }, [clock]);
-
+  const clock = useSceneClock();
   const pulse = useAnimatedStyle(() => {
     const angle = clock.get() * 2 * Math.PI;
     const shimmer = signature === 'flicker' ? 0.1 * Math.sin(angle * 19) + 0.08 * Math.cos(angle * 11) : 0;

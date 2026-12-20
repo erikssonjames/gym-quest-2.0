@@ -176,7 +176,7 @@ function Preview({ user, choice, close }: { user: Me; choice: Selection; close: 
               @{user.username}
             </Text>
           </View>
-          {progress && <LevelCard {...progress} cardStyle={card.id} />}
+          {progress && <LevelCard {...progress} still={share.isPending} cardStyle={card.id} />}
           <Text variant="label" className="text-center">
             HeroWeight
           </Text>

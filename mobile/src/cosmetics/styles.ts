@@ -23,7 +23,7 @@ function surface(
 ) {
   const look: RankCard = {
     surface: colours,
-    scene: premium ? scenes[id] : undefined,
+    scene: premium ? { id, source: scenes[id] } : undefined,
     edge: [accent, colours[1]],
     edgeWidth: premium ? 3 : 1,
     text: '#ffffff',

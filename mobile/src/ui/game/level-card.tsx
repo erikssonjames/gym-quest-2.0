@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { CardMotion } from '@/cosmetics/card-motion';
 import { styleFor } from '@/cosmetics/styles';
 import { useEffect, useId } from 'react';
 import { View } from 'react-native';
@@ -52,6 +53,7 @@ type LevelCardProps = {
   shine?: boolean;
   cardStyle?: string;
   identity?: React.ReactNode;
+  still?: boolean;
 };
 
 /**
@@ -73,6 +75,7 @@ function LevelCard({
   shine = false,
   cardStyle,
   identity,
+  still = false,
 }: LevelCardProps) {
   const look = styleFor(cardStyle).look ?? rankCard(rank.id, level);
   const remaining = Math.max(0, xpForLevel - xpIntoLevel);
@@ -89,7 +92,11 @@ function LevelCard({
           paddingTop: look.scene ? (identity ? 110 : 86) : 18,
         }
       }>
-      {look ? <RankSurface look={look} banner={identity ? 172 : 135} /> : <PlainGradient />}
+      {look ? (
+        <RankSurface look={still ? { ...look, sheen: false } : look} banner={identity ? 172 : 135} />
+      ) : (
+        <PlainGradient />
+      )}
       {identity}
       <View className="flex-row items-center gap-3">
         <RankEmblem rank={rank.id} size={look ? 68 : 56} />
@@ -239,14 +246,16 @@ function RankSurface({ look, banner }: { look: RankCard; banner?: number }) {
               position: 'absolute',
               width: '100%',
               height: banner ?? '100%',
+              overflow: 'hidden',
               backgroundColor: '#030815',
             }}>
             <Image
-              source={look.scene}
+              source={look.scene.source}
               contentFit="cover"
               cachePolicy="memory-disk"
               style={{ position: 'absolute', width: '100%', height: '100%' }}
             />
+            {look.sheen && <CardMotion key={look.scene.id} scene={look.scene.id} />}
             <Svg width="100%" height="100%" style={{ position: 'absolute' }}>
               <Defs>
                 <LinearGradient id={surface + 'shade'} x1="0%" x2="0%" y1="0%" y2="100%">
@@ -272,7 +281,7 @@ function RankSurface({ look, banner }: { look: RankCard; banner?: number }) {
           ))}
         </Svg>
       )}
-      {look.sheen && <Sheen />}
+      {!look.scene && look.sheen && <Sheen />}
       {look.scene && (
         <Svg
           width="100%"
