@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
 
-import { useMembership } from '@/membership/api';
 import { useRecords } from '@/records/api';
 import { recordView } from '@/records/labels';
 import { IconTile } from '@/ui/app-icon';
@@ -15,11 +14,10 @@ import { EmptyState, ErrorState } from '@/ui/states';
  * The player's personal records: their best set of every exercise they have done, by each measure
  * the exercise has, the exercise with the latest record first. The backend works them out from the
  * sessions that count, so a deleted session takes its records with it. An exercise that has a
- * leaderboard links to it, and each links to its history where HeroWeight Plus is on offer.
+ * leaderboard links to it, and each links to how it has gone.
  */
 export default function RecordsScreen() {
   const records = useRecords();
-  const membership = useMembership();
 
   if (!records.data) {
     return records.isError ? (
@@ -56,17 +54,12 @@ export default function RecordsScreen() {
                 <RecordRow {...recordView(record, exercise.kind)} />
               </Fragment>
             ))}
-            {membership.data?.shown && (
-              <>
-                <Divider />
-                <ListRow
-                  href={{ pathname: '/records/[id]', params: { id: exercise.exerciseId } }}
-                  leading={<IconTile name="chart" />}
-                  title="History"
-                  subtitle={membership.data.active ? undefined : 'Part of HeroWeight Plus'}
-                />
-              </>
-            )}
+            <Divider />
+            <ListRow
+              href={{ pathname: '/records/[id]', params: { id: exercise.exerciseId } }}
+              leading={<IconTile name="chart" />}
+              title="Charts and sessions"
+            />
             {exercise.boardId && (
               <>
                 <Divider />

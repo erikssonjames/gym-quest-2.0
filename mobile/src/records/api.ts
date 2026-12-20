@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/api/client';
 import { unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
+import type { Span } from '@/lib/days';
 
 import { LEADERBOARDS, RECORDS } from './keys';
 
@@ -18,6 +19,18 @@ export type ExerciseRecords = components['schemas']['ExerciseRecords'];
 export type PersonalRecord = components['schemas']['PersonalRecord'];
 export type ExerciseHistory = components['schemas']['ExerciseHistory'];
 export type HistorySession = components['schemas']['HistorySession'];
+export type EarlierSession = components['schemas']['EarlierSession'];
+export type TrainingAnalysis = components['schemas']['TrainingAnalysis'];
+export type ExerciseAnalysis = components['schemas']['ExerciseAnalysis'];
+export type AnalysisFigure = components['schemas']['AnalysisFigure'];
+export type AnalysedSession = components['schemas']['AnalysedSession'];
+export type ExerciseFrequency = components['schemas']['ExerciseFrequency'];
+export type ExerciseTrend = components['schemas']['ExerciseTrend'];
+export type ExercisePlateau = components['schemas']['ExercisePlateau'];
+export type RecordStep = components['schemas']['RecordStep'];
+export type MuscleAnalysis = components['schemas']['MuscleAnalysis'];
+export type MuscleSets = components['schemas']['MuscleSets'];
+export type Muscle = MuscleAnalysis['muscle'];
 export type WorkoutRecord = components['schemas']['WorkoutRecord'];
 export type Measure = PersonalRecord['measure'];
 export type LeaderboardOverview = components['schemas']['LeaderboardOverview'];
@@ -38,16 +51,73 @@ export function useRecords() {
 }
 
 /**
- * How one exercise has developed, session by session. A part of HeroWeight Plus, so it is only
- * asked for by somebody who has it: the backend refuses the rest (`membership_required`).
+ * How one exercise has developed, session by session. Everybody may ask. With HeroWeight Plus the
+ * answer has all of it, without Plus the last months and only a list of what is older
+ * (`chartsFrom`), so an answer from before Plus began or ended is not the one to show now.
+ *
+ * @param plus whether the player has Plus; undefined while the app does not know yet
  */
-export function useExerciseHistory(exerciseId: string, enabled: boolean) {
+export function useExerciseHistory(exerciseId: string, plus: boolean | undefined) {
   return useQuery({
-    queryKey: [...RECORDS, 'history', exerciseId],
+    queryKey: [...RECORDS, 'history', exerciseId, plus ? 'all' : 'recent'],
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/records/exercises/{exerciseId}/history', {
           params: { path: { exerciseId } },
+        })
+      ),
+    enabled: plus !== undefined,
+  });
+}
+
+/** The days an analysis is about, and the ones they are compared with: as many before them, unless others are picked. */
+export type Compare = { period: Span; baseline?: Span };
+
+const asQuery = ({ period, baseline }: Compare) => ({
+  ...period,
+  ...(baseline && { baselineFrom: baseline.from, baselineTo: baseline.to }),
+});
+
+/**
+ * What all of the training in a period comes to. A part of HeroWeight Plus, like the two below it:
+ * only asked for by somebody who has it, and refused to the rest (`membership_required`). Picking
+ * other days leaves the numbers there until the new ones are in.
+ */
+export function useTrainingAnalysis(compare: Compare, enabled: boolean) {
+  return useQuery({
+    queryKey: [...RECORDS, 'analysis', 'training', compare],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/records/analysis', { params: { query: asQuery(compare) } })
+      ),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** One exercise in a period: its numbers, which way it goes, and when each record was set. */
+export function useExerciseAnalysis(exerciseId: string, compare: Compare, enabled: boolean) {
+  return useQuery({
+    queryKey: [...RECORDS, 'analysis', 'exercise', exerciseId, compare],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/records/exercises/{exerciseId}/analysis', {
+          params: { path: { exerciseId }, query: asQuery(compare) },
+        })
+      ),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Every set of a period that trained one muscle. */
+export function useMuscleSets(muscle: Muscle, period: Span, enabled: boolean) {
+  return useQuery({
+    queryKey: [...RECORDS, 'analysis', 'muscle', muscle, period],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/records/analysis/muscles/{muscle}', {
+          params: { path: { muscle }, query: period },
         })
       ),
     enabled,

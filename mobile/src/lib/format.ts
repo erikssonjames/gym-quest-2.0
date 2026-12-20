@@ -32,11 +32,17 @@ export function formatKg(kg: number): string {
 
 /** The weight of one set, which can have a fraction: `62.5 kg`. */
 export function formatWeight(kg: number): string {
-  const rounded = Math.round(kg * 100) / 100;
-  const whole = Math.trunc(rounded);
-  const fraction = Math.abs(rounded - whole);
-  const decimals = fraction === 0 ? '' : fraction.toFixed(2).slice(1).replace(/0+$/, '');
-  return `${formatNumber(whole)}${decimals} kg`;
+  return `${formatDecimal(kg)} kg`;
+}
+
+/** A number that need not be whole, with two decimals at most: `62.5`, `1.25`, `-0.5`. */
+export function formatDecimal(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  const size = Math.abs(rounded);
+  const whole = Math.trunc(size);
+  const fraction = size - whole;
+  const decimals = fraction === 0 ? '' : fraction.toFixed(2).slice(1).replace(/\.?0+$/, '');
+  return `${rounded < 0 ? '-' : ''}${formatNumber(whole)}${decimals}`;
 }
 
 /**

@@ -9,7 +9,7 @@ export type Tier = NonNullable<Membership['tier']>;
 
 type Feature = {
   /** What it is. A larger tier with more of the same has it under the same name. */
-  id: 'history' | 'avatars' | 'ai' | 'cards';
+  id: 'history' | 'analysis' | 'avatars' | 'ai' | 'cards';
   icon: IconName;
   title: string;
   line: string;
@@ -25,12 +25,20 @@ type Feature = {
  */
 export const AI_WORKOUTS = { FREE: 3, PLUS: 15, MAX: 30 } as const;
 
+/** How many days back the charts of an exercise go without Plus. The backend cuts them off. */
+export const FREE_CHART_DAYS = 90;
+
 /** What everybody has. It is here to be compared with Plus, and nothing on it ever moves there. */
 export const FREE: Pick<Feature, 'icon' | 'title' | 'line'>[] = [
   {
     icon: 'train',
     title: 'All of your training',
     line: 'Workouts, plans and personal records, as many as you like.',
+  },
+  {
+    icon: 'chart',
+    title: `Charts of the last ${FREE_CHART_DAYS} days`,
+    line: 'How each exercise goes, with every session behind it however old.',
   },
   {
     icon: 'quests',
@@ -61,10 +69,18 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
       {
         id: 'history',
         icon: 'chart',
-        title: 'Exercise history',
-        line: 'See how each exercise has developed, session by session.',
+        title: 'Charts of all time',
+        line: 'See how each exercise has developed since your first session.',
         ready: true,
         href: '/records',
+      },
+      {
+        id: 'analysis',
+        icon: 'analysis',
+        title: 'Training analysis',
+        line: 'Compare any two periods, see which muscles you trained, and where an exercise is going.',
+        ready: true,
+        href: '/analysis',
       },
       {
         id: 'avatars',

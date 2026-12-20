@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -62,14 +63,37 @@ final class RecordDtos {
             @NotNull UUID exerciseId,
             @Schema(description = "The name the exercise had when the player last did it.") @NotNull String exerciseName,
             @NotNull ExerciseKind kind,
-            @Schema(description = "At least one, the earliest first.") @NotNull List<HistorySessionResponse> sessions) {
+            @Schema(
+                            description = "The first day the charts cover, in the player's time zone. Missing with "
+                                    + "HeroWeight Plus, where they cover everything.")
+                    LocalDate chartsFrom,
+            @Schema(
+                            description = "The earliest first. Empty when all of them are from before `chartsFrom`.")
+                    @NotNull
+                    List<HistorySessionResponse> sessions,
+            @Schema(description = "The workouts from before `chartsFrom`, the earliest first.") @NotNull
+                    List<EarlierSessionResponse> earlier) {
 
         static ExerciseHistoryResponse of(ExerciseHistory.OfExercise history) {
             return new ExerciseHistoryResponse(
                     history.exerciseId(),
                     history.exerciseName(),
                     history.kind(),
-                    history.sessions().stream().map(HistorySessionResponse::of).toList());
+                    history.chartsFrom(),
+                    history.sessions().stream().map(HistorySessionResponse::of).toList(),
+                    history.earlier().stream().map(EarlierSessionResponse::of).toList());
+        }
+    }
+
+    @Schema(name = "EarlierSession", description = "A workout with the exercise from before the charts begin.")
+    record EarlierSessionResponse(
+            @NotNull UUID workoutId,
+            @Schema(description = "When the workout counted as done.") @NotNull Instant at,
+            @Schema(description = "How many sets of the exercise it had.", requiredMode = RequiredMode.REQUIRED)
+                    int sets) {
+
+        static EarlierSessionResponse of(ExerciseHistory.Earlier session) {
+            return new EarlierSessionResponse(session.workoutId(), session.at(), session.sets());
         }
     }
 
@@ -80,6 +104,10 @@ final class RecordDtos {
             @Schema(requiredMode = RequiredMode.REQUIRED) int sets,
             @Schema(description = "The weight of every set times its reps. 0 for sets without weight.") @NotNull
                     BigDecimal volumeKg,
+            @Schema(
+                            description = "The weight of an average rep of its working sets: sets much lighter than "
+                                    + "its heaviest are left out as warm-ups. Only for a lift.")
+                    BigDecimal averageWeightKg,
             @Schema(description = "Its best set by each measure it has one for.") @NotNull
                     List<HistoryMarkResponse> bests) {
 
@@ -89,6 +117,7 @@ final class RecordDtos {
                     session.at(),
                     session.sets(),
                     session.volumeKg(),
+                    session.averageWeightKg(),
                     session.marks().stream().map(HistoryMarkResponse::of).toList());
         }
     }

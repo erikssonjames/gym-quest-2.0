@@ -2,6 +2,7 @@ import {
   AI_WORKOUTS,
   extendedBy,
   featuresOf,
+  FREE_CHART_DAYS,
   includes,
   membershipLine,
   OFFERED,
@@ -57,17 +58,25 @@ describe('featuresOf', () => {
   it('has what the smaller tiers have, and says from where', () => {
     const plus = featuresOf('PLUS');
     expect(plus.map((feature) => feature.title)).toEqual([
-      'Exercise history',
+      'Charts of all time',
+      'Training analysis',
       'Supporter avatars',
       '15 workouts built with AI',
       'Level card styles',
     ]);
-    expect(plus.map((feature) => feature.from)).toEqual(['LITE', 'LITE', 'PLUS', 'PLUS']);
+    expect(plus.map((feature) => feature.from)).toEqual([
+      'LITE',
+      'LITE',
+      'LITE',
+      'PLUS',
+      'PLUS',
+    ]);
   });
 
   it('names only one number of workouts for the tier with the most', () => {
     expect(featuresOf('MAX').map((feature) => feature.title)).toEqual([
-      'Exercise history',
+      'Charts of all time',
+      'Training analysis',
       'Supporter avatars',
       '30 workouts built with AI',
       'Level card styles',
@@ -104,6 +113,14 @@ describe('the number of workouts built with AI', () => {
     const page = read('site/src/index.html');
     expect(page).toContain(`<li>${AI_WORKOUTS.PLUS} workouts built with AI every 30 days</li>`);
     expect(page).toContain(`<li>${AI_WORKOUTS.FREE} workouts built with AI, to try it</li>`);
+  });
+});
+
+describe('how far the free charts go', () => {
+  it('is where the backend cuts them off, and what the landing page says', () => {
+    const rules = JSON.parse(read('backend/src/test/resources/records/rules.json'));
+    expect(FREE_CHART_DAYS).toBe(rules.analysis.freeDays);
+    expect(read('site/src/index.html')).toContain(`Charts of the last ${FREE_CHART_DAYS} days`);
   });
 });
 

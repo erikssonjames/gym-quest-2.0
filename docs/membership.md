@@ -17,7 +17,8 @@ Three rules hold for all of it:
 | | No Plus | `LITE` | `PLUS` | `MAX` |
 |---|---|---|---|---|
 | On offer | yes | no | yes | no |
-| History of each exercise | | yes | yes | yes |
+| Charts of each exercise | last 90 days | all time | all time | all time |
+| Training analysis | | yes | yes | yes |
 | Supporter avatars | | yes | yes | yes |
 | Level card styles | | | yes | yes |
 | Workouts built with AI | 3 ever | 3 ever | 15 in 30 days | 30 in 30 days |
@@ -50,7 +51,8 @@ From `mobile/src/membership`:
 | What to list for a tier, or for this player | `featuresOf(tier)`, `tiersShownTo(membership)` |
 
 - Show nothing of Plus unless `membership.data?.shown`.
-- What is locked can be seen, with a button to `/plus`. Nothing pops up.
+- What is locked can be seen, with a button to `/plus`. Nothing pops up. A whole screen that is locked shows
+  `PartOfPlus` (`part-of-plus.tsx`) in its place.
 - Still handle a refusal: Plus can end while the screen is open.
 - Something new in Plus is a feature in `TIERS` in `plus.ts`. Until it is built it has `ready: false`, which
   shows it as `Coming`.

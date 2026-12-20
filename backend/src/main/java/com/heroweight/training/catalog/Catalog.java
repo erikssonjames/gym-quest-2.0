@@ -3,6 +3,7 @@ package com.heroweight.training.catalog;
 import com.heroweight.platform.ApiException;
 import com.heroweight.training.Equipment;
 import com.heroweight.training.ExerciseKind;
+import com.heroweight.training.Muscle;
 import com.heroweight.training.MuscleGroup;
 import com.heroweight.training.Skill;
 import java.math.BigDecimal;
@@ -28,6 +29,8 @@ public class Catalog {
      * @param maxWeightKg the most one set can weigh; for bodyweight exercises and holds, the most that can be added
      * @param maxReps the most reps one set can have, or null for a hold
      * @param maxSeconds the longest one hold can last, or null for anything else
+     * @param primaryMuscles what the exercise is done for, at least one
+     * @param secondaryMuscles what works along
      */
     public record Entry(
             UUID id,
@@ -40,6 +43,8 @@ public class Catalog {
             BigDecimal maxWeightKg,
             Integer maxReps,
             Integer maxSeconds,
+            List<Muscle> primaryMuscles,
+            List<Muscle> secondaryMuscles,
             boolean retired) {}
 
     private final ExerciseRepository exercises;
@@ -86,6 +91,8 @@ public class Catalog {
                 exercise.getMaxWeightKg(),
                 exercise.getMaxReps(),
                 exercise.getMaxSeconds(),
+                exercise.getPrimaryMuscles(),
+                exercise.getSecondaryMuscles(),
                 exercise.isRetired());
     }
 }

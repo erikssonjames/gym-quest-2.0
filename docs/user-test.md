@@ -52,7 +52,7 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `boss` | The admin. The review queue holds at least two of each kind | I |
 | `nils`, `oskar`, `viktor` | On the bench press and squat boards in Open. `nils` and `freja` follow each other | G, H, I |
 | `freja`, `maja`, `elin` | The same in Women | G, H, I |
-| `veteran` | Five months of training: a long history, a streak, badges, records, two plans, body weight told | B, C, G |
+| `veteran` | Five months of training: a long history, a streak, badges, records, two plans, body weight told | B, C, G, K |
 | `popular` | Public, with six followers and posts. One post has more than fifty comments | H |
 | `rookie` | Has never trained | B, C |
 | `almost` | One set of eight reps short of today's first quest | F1 |
@@ -79,8 +79,8 @@ count as typed in afterwards and pay half, which is a flow of its own (D5).
 | `unasked` | From before the age and the terms were asked about | A10 |
 | `outdated` | Agreed to terms that have changed since | A11 |
 | `leaving` | Asked for the account to be deleted three days ago | A9 |
-| `member` | Has Plus, the middle tier, for another month, and four months of training | K2, K5, K6 |
-| `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K6 |
+| `member` | Has Plus, the middle tier, for another month, and four months of training | K2, K5 to K7 |
+| `lapsed` | Had HeroWeight Plus until two days ago, and has used the three free tries of the AI | K3 to K7 |
 
 `newcomer@quest.test` has no account: it is for signing up.
 
@@ -411,28 +411,31 @@ yet. `Free` and `Plus` are listed with what is in each, and what is never sold.
 Nothing says Plus Lite or Plus Max.*
 
 **K2. With Plus.** As `member`, Profile. *The row says until when. The screen says `You have Plus` and
-the same day, and marks Plus as `Yours`. `Exercise history` there opens the personal records, and
-`Supporter avatars` and `Level card styles` open `Customize profile`.*
+the same day, and marks Plus as `Yours`. `Charts of all time` there opens the personal records,
+`Training analysis` the analysis, and `Supporter avatars` and `Level card styles` open `Customize profile`.*
 
 **K3. Plus that ended.** As `lapsed`, Profile. *The row and the screen say when it ended.*
 
 **K4. Giving it.** As `boss`, `Find a player`, `lapsed`, `HeroWeight Plus`.
 1. Choose `Plus Lite` and `Give 30 days`. *`Has Plus Lite`, until thirty days from now.* Again. *Sixty.*
-2. Sign in as `lapsed`. *The row on Profile says `HeroWeight Plus Lite` and the same day. `Personal records` has
-   its `History`, and `Build with AI` still has no tries. The Plus screen lists `Plus Lite` as `Yours`, and `Plus`.*
+2. Sign in as `lapsed`. *The row on Profile says `HeroWeight Plus Lite` and the same day. `Training analysis` on
+   Progress opens, and `Build with AI` still has no tries. The Plus screen lists `Plus Lite` as `Yours`, and `Plus`.*
 3. As `boss`, choose `Plus Max` and `Give 30 days`. *`Has Plus Max`.* As `lapsed`, `Build with AI`. *Thirty left.* The Plus
    screen. *`Plus Max` as `Yours`, in place of `Plus`.*
 4. As `boss`, `End it now`. *`Does not have Plus`, ended today.*
 
-**K5. Exercise history.**
-1. As `member`, Progress, `Personal records`, `History` under `Bench Press`. *A chart each of the heaviest
-   set, the estimated one-rep max and the volume, then every session.*
-2. Touch a chart and move along it. *The amount, the day and the change above it follow the finger.* Scroll the
-   screen with a finger that starts on a chart. *It scrolls.*
-3. Open the newest session, delete it and go back. *It is gone from the charts and the list.*
-4. `History` under `Plank`, and under `Pull-Up`. *One chart of the hold, one of the reps.*
-5. As `lapsed`, the same way. *`Part of HeroWeight Plus` on the row, and the screen leads to HeroWeight Plus.
-   No chart.*
+**K5. Charts of an exercise.**
+1. As `veteran`, who never had Plus, Progress, `Personal records`, `Charts and sessions` under `Bench Press`.
+   *A chart each of the heaviest set, the estimated one-rep max, the average working weight and the volume. A
+   line says which day they start on, 90 days with today.* `Show all` under `Sessions`. *Five months of them, and the
+   oldest opens.*
+2. Touch a chart and move along it. *The amount, the day and the change above it follow the finger.* `Open this
+   session`. *It is the one of that day.* Scroll the screen with a finger that starts on a chart. *It scrolls.*
+3. As `member`, the same way. *The charts go back four months.* Change between `90 days`, `1 year` and `All time`.
+   *They follow.*
+4. Open the newest session, delete it and go back. *It is gone from the charts and the list.*
+5. `Charts and sessions` under `Plank`, and under `Pull-Up`. *One chart of the hold, one of the reps.*
+6. As `lapsed`. *The charts of the last 90 days, like for anybody without Plus.*
 
 **K6. A workout built with AI.** Here a stand-in answers instead of the AI, and says so. Start the backend
 with `ANTHROPIC_API_KEY` set to try the real one.
@@ -448,6 +451,23 @@ with `ANTHROPIC_API_KEY` set to try the real one.
 7. Profile, `Your data`, `Workouts built with AI`, `Take it back`. *`Build with AI` asks again, and the last
    workout is gone.*
 8. As `lapsed`, `Build with AI`. *No tries left, and the way to HeroWeight Plus.* As `member`. *Fifteen.*
+
+**K7. Training analysis.** As `member`, Progress, `Training analysis`.
+1. *The last 30 days next to the 30 before them, with the dates in words. Every number has what it was and the
+   change.* Choose `Week`, `90 days`, `Year`. *Everything follows. The year says when your first session was,
+   and has no share of what was nothing.*
+2. `Other days`. Pick a first and a last day, then `Other days` to compare with. *The days in words are the ones
+   you picked. No day after today can be picked, and the last is never before the first.*
+3. Touch a day with training. *Its session is under the calendar, and opens.*
+4. Touch the chest, the thighs and the back. *The muscle has a ring. Under the body: its direct and indirect sets,
+   apart, what they were before, and the exercises.* `See every set`. *As many direct sets as it said.*
+5. Go through `Every muscle`. *The same numbers, without the picture.*
+6. An exercise at the bottom, `Bench Press`. *Its numbers, which way it is going and from how many sessions, how many
+   times your body weight, and every record with the day.* Then `Dip`. *`No new best in` so many sessions.*
+7. Open the newest session from the calendar, delete it and go back. *One session fewer, and its sets are gone
+   from the muscles.* Progress. *No level changed for looking; the deleted session's XP went with it.*
+8. `How it is counted`. *It explains every number on the screen, and what it does not say.*
+9. As `lapsed`, the same way. *`Part of HeroWeight Plus`, and the way to it.*
 
 ## What no flow reaches
 

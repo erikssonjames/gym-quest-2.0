@@ -117,7 +117,7 @@ class RecordsApiTests {
     }
 
     @Test
-    void theHistoryOfAnExerciseIsAMembersAndFollowsTheWorkoutsThatCount() {
+    void theHistoryOfAnExerciseFollowsTheWorkoutsThatCount() {
         String first = finish(
                 player,
                 minutesAgo(50),
@@ -128,11 +128,6 @@ class RecordsApiTests {
         String second = finish(player, minutesAgo(20), set("bench-press", 8, 65, null));
         await(() -> recordsOf(player, second).size() > 0);
 
-        Reply refused = history(player, "bench-press");
-        assertThat(refused.status()).isEqualTo(402);
-        assertThat(refused.code()).isEqualTo("membership_required");
-
-        givePlus(player);
         Reply reply = history(player, "bench-press");
         assertThat(reply.status()).isEqualTo(200);
         assertThat(reply.text("exerciseName")).isEqualTo("Bench Press");
@@ -167,7 +162,6 @@ class RecordsApiTests {
         String revoked = finish(player, minutesAgo(20), set("bench-press", 8, 60, null));
         SignedIn other = api.register(newEmail());
         finish(other, minutesAgo(30), set("bench-press", 8, 70, null));
-        givePlus(player);
         await(() -> history(player, "bench-press").status() == 200
                 && history(player, "bench-press").body().get("sessions").size() == 2);
 
@@ -717,15 +711,6 @@ class RecordsApiTests {
 
     private Reply history(SignedIn user, String slug) {
         return api.get("/api/v1/records/exercises/" + exercises.get(slug) + "/history", user.accessToken());
-    }
-
-    private void givePlus(SignedIn user) {
-        Reply given = api.put(
-                "/api/v1/admin/memberships/" + user.userId(),
-                // The smallest of the tiers has the history already.
-                Map.of("tier", "LITE", "until", Instant.now().plus(Duration.ofDays(30)).toString()),
-                reviewer().accessToken());
-        assertThat(given.status()).isEqualTo(200);
     }
 
     private JsonNode overview(SignedIn user) {

@@ -718,7 +718,10 @@ final class Cast {
     private void membership() {
         Player member = player("member", "Has HeroWeight Plus for another month, and four months of training to draw.");
         Player lapsed = player("lapsed", "Had HeroWeight Plus until the day before yesterday, and has used the free tries of the AI.");
-        stage.at(stage.daysAgo(125, 9, 0), member::signUp);
+        stage.at(stage.daysAgo(125, 9, 0), () -> {
+            member.signUp();
+            member.tellBodyweight(72);
+        });
         regular(member, 0.9, 120, 3, 3);
         stage.at(stage.daysAgo(45, 9, 0), lapsed::signUp);
         regular(lapsed, 0.9, 40, 4, 4);
@@ -743,6 +746,29 @@ final class Cast {
             return sessions.size() >= 10
                     && sessions.get(sessions.size() - 1).get("bests").get(0).get("value").asDouble()
                             > sessions.get(0).get("bests").get(0).get("value").asDouble();
+        });
+        promise("member has two months to compare, a muscle trained in both, and an exercise that stands still", () -> {
+            String period = "?from=" + stage.today.minusDays(29) + "&to=" + stage.today;
+            for (JsonNode muscle : member.get("/api/v1/records/analysis" + period).get("muscles")) {
+                if (muscle.get("muscle").asString().equals("CHEST")
+                        && (muscle.get("directSets").asInt() == 0
+                                || muscle.get("directSetsBefore").asInt() == 0)) {
+                    return false;
+                }
+            }
+            JsonNode bench = member.get(
+                    "/api/v1/records/exercises/" + exerciseIn(member, "Bench Press") + "/analysis" + period);
+            JsonNode dip =
+                    member.get("/api/v1/records/exercises/" + exerciseIn(member, "Dip") + "/analysis" + period);
+            return bench.has("timesBodyweight") && !bench.has("plateau") && dip.has("plateau");
+        });
+        promise("veteran has sessions from before the charts that everybody has", () -> {
+            Player veteran = players.get("veteran");
+            JsonNode history = veteran.get(
+                    "/api/v1/records/exercises/" + exerciseIn(veteran, "Bench Press") + "/history");
+            return history.has("chartsFrom")
+                    && !history.get("sessions").isEmpty()
+                    && !history.get("earlier").isEmpty();
         });
         promise("lapsed had Plus and no longer has it", () -> {
             JsonNode plus = lapsed.get("/api/v1/me/membership");

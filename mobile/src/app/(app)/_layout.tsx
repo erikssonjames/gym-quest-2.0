@@ -114,6 +114,9 @@ export default function AppLayout() {
           <Stack.Screen name="quests/[id]" />
           <Stack.Screen name="records" />
           <Stack.Screen name="records/[id]" />
+          <Stack.Screen name="analysis" />
+          <Stack.Screen name="analysis/[id]" />
+          <Stack.Screen name="analysis/muscles/[muscle]" />
           <Stack.Screen name="ranks" />
           <Stack.Screen name="leaderboards" />
           <Stack.Screen name="leaderboards/[id]" />

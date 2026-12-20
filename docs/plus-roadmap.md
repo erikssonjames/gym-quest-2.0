@@ -98,17 +98,21 @@ available to everyone who earned them.
 
 ## 3. Turn training history into useful answers
 
-- [ ] Extend the existing exercise history screen. Give free players 90 days of charts and keep
+Built, with what each number means in
+[decision 52](decisions/0052-training-analysis-counts-and-does-not-judge.md).
+
+- [x] Extend the existing exercise history screen. Give free players 90 days of charts and keep
   all raw sessions accessible. Test either side of the cutoff and after subscription expiry.
-- [ ] Let Plus players compare custom periods, inspect a point and open the contributing workout.
+- [x] Let Plus players compare custom periods, inspect a point and open the contributing workout.
   Start with volume, average working weight and estimated one-rep max. Explain formulas and units.
-- [ ] Add progression rates, personal record timelines, consistency calendars, session duration,
+- [x] Add progression rates, personal record timelines, consistency calendars, session duration,
   exercise frequency, strength relative to body weight with consent, and plateau indicators.
   Show how many comparable sessions support a trend. Label estimates and distinguish missing data from zero.
-- [ ] Verify edits, deletions, unit conversions, sparse history and comparisons against a zero baseline
+- [x] Verify edits, deletions, unit conversions, sparse history and comparisons against a zero baseline
   with fixed examples. Recalculate affected charts without changing anyone's earned progress.
+  A finished workout cannot be edited and weights are in kg only, so there is nothing to test for those two yet.
 
-**Muscle analysis.** Map each exercise to primary and secondary muscles. Document how indirect sets
+**Muscle analysis (built).** Map each exercise to primary and secondary muscles. Document how indirect sets
 count and show them separately. Calculate totals in the backend. Let players tap front and back diagrams
 to inspect contributing exercises, frequency and changes by week, month or custom range. For example,
 show 16 direct chest sets versus 12 previously, with a link to all 16 sets. Give the same information

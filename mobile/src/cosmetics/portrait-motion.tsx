@@ -1,4 +1,3 @@
-import { useLowPowerMode } from 'expo-battery';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useId, useState } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
@@ -24,6 +23,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
+import { useLowPowerMode } from './low-power';
 import type { Effect } from './portrait-effects';
 
 type Props = { effect: Effect; size: number };

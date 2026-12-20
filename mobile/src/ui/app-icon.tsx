@@ -7,6 +7,7 @@ import {
   BicepsFlexed,
   CalendarDays,
   Camera,
+  ChartColumn,
   ChartLine,
   Check,
   ChevronDown,
@@ -186,6 +187,8 @@ const ICONS = {
   personalRecord: Award,
   /** How something developed, as a line over time. */
   chart: ChartLine,
+  /** What all of the training comes to, one period next to another. */
+  analysis: ChartColumn,
   /** A leaderboard: players ranked by a set a reviewer has seen. */
   leaderboard: Crown,
 

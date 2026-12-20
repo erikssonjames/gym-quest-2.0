@@ -1,8 +1,11 @@
 // The ranks are data of the backend. The rules its tests run on are the ones in force.
 import rules from '../../../../backend/src/test/resources/progression/rules.json';
 
+import { MUSCLES } from '@/records/analysis';
+
 import { AVATARS, avatarOf } from './avatars';
 import { badgeColours } from './badges';
+import { BODY, BODY_OUTLINE, muscleAt, musclesOn, strengthOf } from './body';
 import { GLYPHS } from './glyphs';
 import { RANK_CARD_IDS, rankCard, starsAt } from './rank-cards';
 import { dullRankArt, grey, RANK_IDS, rankArt } from './ranks';
@@ -135,5 +138,40 @@ describe('avatars', () => {
     const users = Array.from({ length: 40 }, (_, index) => `019ab000-0000-7000-8000-0000000000${index + 10}`);
     expect(avatarOf(undefined, users[0])).toBe(avatarOf('an-avatar-of-next-year', users[0]));
     expect(new Set(users.map((user) => avatarOf(undefined, user).id)).size).toBeGreaterThan(5);
+  });
+});
+
+describe('the body', () => {
+  const muscles = [...musclesOn('front'), ...musclesOn('back')];
+
+  it('shows every muscle the analysis counts, on one side or both', () => {
+    const drawn = new Set(muscles.map((one) => one.muscle));
+    expect([...drawn].sort()).toEqual(Object.keys(MUSCLES).sort());
+  });
+
+  it('stays inside its box', () => {
+    for (const d of [...BODY_OUTLINE, ...muscles.map((one) => one.d)]) {
+      numbers(d).forEach((value, index) => {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(index % 2 === 0 ? BODY.width : BODY.height);
+      });
+    }
+  });
+
+  it('finds the muscle under a finger, on either half, and the one next to it', () => {
+    expect(muscleAt('front', 40, 46)).toBe('CHEST');
+    expect(muscleAt('front', 60, 46)).toBe('CHEST');
+    expect(muscleAt('back', 40, 120)).toBe('HAMSTRINGS');
+    // Just off the outer edge of the thigh.
+    expect(muscleAt('front', 29, 116)).toBe('QUADS');
+    expect(muscleAt('front', 50, 12)).toBeUndefined();
+    expect(muscleAt('front', 2, 2)).toBeUndefined();
+  });
+
+  it('is coloured by the muscle with the most sets', () => {
+    expect([0, 1, 5, 6, 11, 16, 20].map((sets) => strengthOf(sets, 20))).toEqual([
+      0, 1, 1, 2, 3, 4, 4,
+    ]);
+    expect(strengthOf(0, 0)).toBe(0);
   });
 });
