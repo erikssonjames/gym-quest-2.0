@@ -27,7 +27,9 @@ lookups. When rights lapse the next read shows the last standard choices, or def
 rights restores the old look unless a new one was equipped. Cached offline faces refresh on sync.
 
 The illustrated heads are bundled 512px WebP assets. Use a portrait with a central face and
-enough contrast at 32px. Card patterns use the existing SVG surface. The rank emblem and XP
+enough contrast at 32px. Each premium portrait includes a gold and enamel frame keyed to its light colour.
+The frame is decorative and has no separate entitlement. Premium cards use bundled WebP
+landscapes beneath the SVG foil edge and text scrim. Standard cards keep their vector art. The rank emblem and XP
 always come from progression. Thumbnails are static. Premium portraits animate on profile pages, in previews and during celebrations.
 The artwork stays still under SVG lighting and moving particles. The 200-unit paths in
 mobile/src/cosmetics/portrait-effects.ts follow the original crop of each illustration.

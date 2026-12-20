@@ -1,6 +1,17 @@
 import type { RankCard } from '@/ui/art/rank-cards';
 import { disc, sparkle } from '@/ui/art/shapes';
 
+const scenes: Record<string, number> = {
+  ancient: require('../../assets/cards/ancient.webp'),
+  aurora: require('../../assets/cards/aurora.webp'),
+  cyberpunk: require('../../assets/cards/cyberpunk.webp'),
+  frozen: require('../../assets/cards/frozen.webp'),
+  holographic: require('../../assets/cards/holographic.webp'),
+  molten: require('../../assets/cards/molten.webp'),
+  obsidian: require('../../assets/cards/obsidian.webp'),
+  supernova: require('../../assets/cards/supernova.webp'),
+};
+
 function surface(
   id: string,
   name: string,
@@ -12,8 +23,9 @@ function surface(
 ) {
   const look: RankCard = {
     surface: colours,
+    scene: premium ? scenes[id] : undefined,
     edge: [accent, colours[1]],
-    edgeWidth: premium ? 2 : 1,
+    edgeWidth: premium ? 3 : 1,
     text: '#ffffff',
     quiet: '#e2e8f0',
     bar: accent,
