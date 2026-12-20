@@ -73,6 +73,11 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   records. Direct and indirect sets are never added up, nothing done is 0 and nothing measured is missing,
   and it says what was done, never whether it was enough (`docs/decisions/0052`). An exercise added to the catalog
   names its muscles in the same migration.
+- A weekly report is the exception: `recap` stores one per player and week, as numbers and never sentences,
+  and writes it again when a session of the week changes. A week without a session has no report, and nothing
+  in one praises or scolds. What only members see is stored for everybody and left out when it is read
+  (`docs/decisions/0053`). A new number is a new field of `recap.weekly.Contents`, which reports already
+  written do not have.
 - A leaderboard is a row of `record_board` with its standard, added by migration. Whatever
   compares players asks `moderation.LeaderboardExclusions` who is left out.
 - Where the game counts in days or weeks it is the player's own, by

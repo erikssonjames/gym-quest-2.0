@@ -6,9 +6,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,25 +87,44 @@ public class PersonalRecords {
      */
     @Transactional(readOnly = true)
     public List<Broken> brokenBy(UUID userId, UUID workoutId) {
-        List<RecordedWorkout> counting = book.counting(userId);
-        int at = -1;
-        for (int i = 0; i < counting.size(); i++) {
-            if (counting.get(i).getId().equals(workoutId)) {
-                at = i;
+        return broken(book.counting(userId), Set.of(workoutId)).stream()
+                .map(BrokenIn::record)
+                .toList();
+    }
+
+    /**
+     * A record that was broken, and the workout that did it.
+     *
+     * @param record the record as it stood when these workouts were over, and what it was before them
+     */
+    public record BrokenIn(UUID workoutId, Broken record) {}
+
+    /**
+     * The records that some workouts, which follow each other, set together. One that was broken twice
+     * among them is told once, as the last of them left it.
+     *
+     * @param counting the workouts that count, the earliest first
+     * @param among the ones that are asked about
+     */
+    public static List<BrokenIn> broken(List<RecordedWorkout> counting, Set<UUID> among) {
+        Map<Key, Mark> standing = new HashMap<>();
+        Map<Key, BrokenIn> broken = new LinkedHashMap<>();
+        for (RecordedWorkout workout : counting) {
+            for (Mark mark : workout.marks()) {
+                Key key = new Key(mark.exerciseId(), mark.measure());
+                Mark held = standing.get(key);
+                if (held != null && !mark.beats(held)) {
+                    continue;
+                }
+                standing.put(key, mark);
+                if (held != null && among.contains(workout.getId())) {
+                    BrokenIn earlier = broken.get(key);
+                    BigDecimal previous = earlier == null ? held.value() : earlier.record().previous();
+                    broken.put(key, new BrokenIn(workout.getId(), new Broken(mark, previous)));
+                }
             }
         }
-        if (at < 0) {
-            return List.of();
-        }
-        Map<Key, Best> before = bests(counting.subList(0, at));
-        List<Broken> broken = new ArrayList<>();
-        for (Mark mark : counting.get(at).marks()) {
-            Best previous = before.get(new Key(mark.exerciseId(), mark.measure()));
-            if (previous != null && mark.beats(previous.mark())) {
-                broken.add(new Broken(mark, previous.mark().value()));
-            }
-        }
-        return broken;
+        return List.copyOf(broken.values());
     }
 
     /** The highest mark per exercise and measure. Of two that are level the earlier one stands. */

@@ -9,7 +9,7 @@ export type Tier = NonNullable<Membership['tier']>;
 
 type Feature = {
   /** What it is. A larger tier with more of the same has it under the same name. */
-  id: 'history' | 'analysis' | 'avatars' | 'ai' | 'cards';
+  id: 'history' | 'analysis' | 'reports' | 'avatars' | 'ai' | 'cards';
   icon: IconName;
   title: string;
   line: string;
@@ -39,6 +39,11 @@ export const FREE: Pick<Feature, 'icon' | 'title' | 'line'>[] = [
     icon: 'chart',
     title: `Charts of the last ${FREE_CHART_DAYS} days`,
     line: 'How each exercise goes, with every session behind it however old.',
+  },
+  {
+    icon: 'weeklyReport',
+    title: 'A report of every week',
+    line: 'What each week you trained came to, on the Monday after.',
   },
   {
     icon: 'quests',
@@ -81,6 +86,14 @@ export const TIERS: { tier: Tier; name: string; line: string; features: Feature[
         line: 'Compare any two periods, see which muscles you trained, and where an exercise is going.',
         ready: true,
         href: '/analysis',
+      },
+      {
+        id: 'reports',
+        icon: 'weeklyReport',
+        title: 'Weeks compared',
+        line: 'Each weekly report next to the week before and your average, with your strongest improvements and what is closest.',
+        ready: true,
+        href: '/reports',
       },
       {
         id: 'avatars',

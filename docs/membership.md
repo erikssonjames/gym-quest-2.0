@@ -19,6 +19,7 @@ Three rules hold for all of it:
 | On offer | yes | no | yes | no |
 | Charts of each exercise | last 90 days | all time | all time | all time |
 | Training analysis | | yes | yes | yes |
+| Weekly report | what the week came to | and next to the weeks before | the same | the same |
 | Supporter avatars | | yes | yes | yes |
 | Level card styles | | | yes | yes |
 | Workouts built with AI | 3 ever | 3 ever | 15 in 30 days | 30 in 30 days |

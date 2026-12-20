@@ -19,6 +19,7 @@ public class NotificationSettings extends AssignedIdEntity {
     private boolean comments;
     private boolean rewards;
     private boolean reviews;
+    private boolean reports;
     private Instant updatedAt;
 
     protected NotificationSettings() {}
@@ -30,15 +31,24 @@ public class NotificationSettings extends AssignedIdEntity {
         this.comments = true;
         this.rewards = true;
         this.reviews = true;
+        this.reports = true;
         this.updatedAt = now;
     }
 
-    public void update(boolean follows, boolean reactions, boolean comments, boolean rewards, boolean reviews, Instant now) {
+    public void update(
+            boolean follows,
+            boolean reactions,
+            boolean comments,
+            boolean rewards,
+            boolean reviews,
+            boolean reports,
+            Instant now) {
         this.follows = follows;
         this.reactions = reactions;
         this.comments = comments;
         this.rewards = rewards;
         this.reviews = reviews;
+        this.reports = reports;
         this.updatedAt = now;
     }
 
@@ -50,6 +60,7 @@ public class NotificationSettings extends AssignedIdEntity {
             case COMMENTS -> comments;
             case REWARDS -> rewards;
             case REVIEWS -> reviews;
+            case REPORTS -> reports;
         };
     }
 }

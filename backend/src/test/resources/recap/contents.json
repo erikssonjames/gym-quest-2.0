@@ -1,0 +1,63 @@
+{
+  "training": {
+    "firstWeek": "2026-10-05",
+    "averagesFrom": "2026-11-02",
+    "sessions": [
+      {"workoutId": "019b0000-0000-7000-8000-000000000001", "at": "2026-11-03T17:00:00Z", "day": "2026-11-03", "sets": 12, "minutes": 55}
+    ],
+    "counts": [
+      {"count": "SESSIONS", "value": 1, "lastWeek": 2, "average": 1.8},
+      {"count": "VOLUME", "value": 2880.0, "lastWeek": 0, "average": null}
+    ],
+    "records": [
+      {"workoutId": "019b0000-0000-7000-8000-000000000001", "exerciseId": "019b0000-0000-7000-8000-0000000000e1", "text": "Bench Press: 65 kg for 5 reps, up from 60 kg"}
+    ],
+    "improvements": [
+      {
+        "exerciseId": "019b0000-0000-7000-8000-0000000000e1",
+        "exerciseName": "Bench Press",
+        "kind": "WEIGHTS",
+        "measure": "ONE_REP_MAX",
+        "before": {"workoutId": "019b0000-0000-7000-8000-000000000002", "day": "2026-10-06", "value": 95},
+        "now": {"workoutId": "019b0000-0000-7000-8000-000000000001", "day": "2026-11-03", "value": 102},
+        "percent": 7.4,
+        "sessions": 9
+      }
+    ],
+    "muscles": [
+      {"muscle": "CHEST", "directSets": 8, "indirectSets": 0, "averageDirectSets": 6.5}
+    ],
+    "weeks": [
+      {"monday": "2026-10-26", "days": 2},
+      {"monday": "2026-11-02", "days": 1}
+    ],
+    "plateaus": [
+      {
+        "exerciseId": "019b0000-0000-7000-8000-0000000000e2",
+        "exerciseName": "Dip",
+        "kind": "BODYWEIGHT",
+        "measure": "REPS",
+        "best": {"workoutId": "019b0000-0000-7000-8000-000000000003", "day": "2026-10-13", "value": 12},
+        "sessions": 5
+      }
+    ]
+  },
+  "xp": {
+    "xp": 640,
+    "workoutXp": 540,
+    "questXp": 50,
+    "badgeXp": 50,
+    "before": {"level": 11, "rankId": "iron", "rankName": "Iron", "xpToNext": 300},
+    "after": {"level": 12, "rankId": "iron", "rankName": "Iron", "xpToNext": 420},
+    "skills": [
+      {"skill": "PUSH", "levelBefore": 6, "level": 7, "xp": 400, "xpToNext": 120}
+    ]
+  },
+  "rewards": {
+    "quests": [{"questId": "weekly-train-3", "title": "Train three times", "xp": 50}],
+    "badges": [{"badgeId": "frequent-lifter", "name": "Frequent Lifter", "tier": 2, "xp": 50}],
+    "next": [
+      {"badgeId": "frequent-lifter", "name": "Frequent Lifter", "metric": "WORKOUTS", "tier": 3, "progress": 21, "target": 25}
+    ]
+  }
+}

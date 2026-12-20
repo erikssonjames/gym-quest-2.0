@@ -148,7 +148,7 @@ public class ExerciseAnalysis {
     }
 
     /** What an exercise is about, and so what its direction is read from. */
-    private static Measure followed(ExerciseKind kind) {
+    static Measure followed(ExerciseKind kind) {
         return switch (kind) {
             case WEIGHTS -> Measure.ONE_REP_MAX;
             case BODYWEIGHT -> Measure.REPS;

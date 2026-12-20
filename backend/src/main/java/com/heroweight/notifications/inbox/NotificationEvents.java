@@ -10,12 +10,14 @@ import com.heroweight.notifications.push.PushDevices;
 import com.heroweight.platform.LogKeys;
 import com.heroweight.quests.RewardEarned;
 import com.heroweight.quests.RewardKind;
+import com.heroweight.recap.WeeklyReportReady;
 import com.heroweight.social.ContentRemoved;
 import com.heroweight.social.FollowRequested;
 import com.heroweight.social.FollowStarted;
 import com.heroweight.social.PostCommented;
 import com.heroweight.social.PostReacted;
 import com.heroweight.social.ReportAnswered;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -28,7 +30,7 @@ import org.springframework.stereotype.Component;
 /**
  * What players are told about, and in which words. Every notification follows an event of the
  * module the thing happened in: somebody followed, reacted or commented, a badge tier was reached,
- * a reviewer decided or sanctioned, a report was answered.
+ * a reviewer decided or sanctioned, a report was answered, the report of a week is there.
  *
  * <p>Each of these can be heard twice and tells the player once: a notification names what it is
  * about, and the inbox keeps one per name.
@@ -40,6 +42,8 @@ class NotificationEvents {
 
     /** As much of a comment or a headline as a notification quotes. */
     private static final int QUOTED = 80;
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH);
 
     private final Inbox inbox;
     private final PushDevices devices;
@@ -124,6 +128,26 @@ class NotificationEvents {
                     null,
                     "reward:" + event.rewardId()));
         }
+    }
+
+    /** What the week was, and nothing about what it was not. */
+    @ApplicationModuleListener
+    void on(WeeklyReportReady event) {
+        String sessions = event.sessions() == 1 ? "1 session" : event.sessions() + " sessions";
+        String text = String.format(
+                Locale.ENGLISH,
+                "Your week of %s is ready to read: %s and %,d XP.",
+                event.week().format(DAY),
+                sessions,
+                event.xp());
+        as(event.userId(), () -> inbox.tell(
+                event.userId(),
+                NotificationKind.WEEKLY_REPORT,
+                null,
+                text,
+                Target.WEEKLY_REPORT,
+                event.reportId(),
+                "weekly-report:" + event.reportId()));
     }
 
     @ApplicationModuleListener

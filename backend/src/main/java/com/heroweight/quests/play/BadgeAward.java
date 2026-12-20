@@ -44,4 +44,12 @@ public class BadgeAward extends AssignedIdEntity {
     public int getTier() {
         return tier;
     }
+
+    public int getXp() {
+        return xp;
+    }
+
+    public Instant getAwardedAt() {
+        return awardedAt;
+    }
 }

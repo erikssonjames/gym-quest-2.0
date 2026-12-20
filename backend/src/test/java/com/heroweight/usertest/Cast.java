@@ -53,6 +53,10 @@ final class Cast {
             throw new IllegalStateException("It is too soon after midnight, here or in UTC: some of the players have"
                     + " trained today already. Try again an hour into the day.");
         }
+        if (stage.today.getDayOfWeek() == DayOfWeek.MONDAY && stage.now.isBefore(stage.on(stage.today, 8, 5))) {
+            throw new IllegalStateException("It is too early on a Monday: the reports of last week are written at"
+                    + " eight. Try again after that.");
+        }
         boss = boss();
         crowd();
         veteran();
@@ -66,6 +70,7 @@ final class Cast {
         accounts();
         membership();
         plusShowcase();
+        weeklyReports();
     }
 
     List<Player> players() {
@@ -797,6 +802,66 @@ final class Cast {
         promise("lapsed has no free try of the AI left", () -> {
             JsonNode coach = lapsed.get("/api/v1/coach");
             return coach.get("available").asBoolean() && coach.get("triesLeft").asInt() == 0;
+        });
+    }
+
+    /**
+     * The reports of the weeks, written on every Monday morning as the service does, and the players the
+     * script reads them with: a member, a player who had Plus, and one whose first week just ended.
+     */
+    private void weeklyReports() {
+        LocalDate thisMonday = stage.today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        for (int weeks = 26; weeks >= 0; weeks--) {
+            var morning = stage.on(thisMonday.minusWeeks(weeks), 8, 5);
+            if (!morning.isAfter(stage.now)) {
+                stage.at(morning, stage::writeReports);
+            }
+        }
+        // What changed a week after its Monday (a sanction, a deleted session) is written again a minute later.
+        stage.at(stage.minutesAgo(1), stage::writeReports);
+
+        Player starter = player("starter", "Trained for the first time last week, and once this week.");
+        LocalDate lastMonday = thisMonday.minusWeeks(1);
+        stage.at(stage.on(lastMonday, 9, 0), starter::signUp);
+        for (int day : List.of(1, 3, 5)) {
+            int session = day;
+            stage.at(stage.on(lastMonday.plusDays(day), 18, minuteOf(starter)), () -> starter.train(
+                    ordinary(session, 0.8)));
+        }
+        stage.at(stage.minutesAgo(30), () -> starter.train(ordinary(7, 0.8)));
+
+        promise("starter has the report of a first week, and the next one on its way", () -> {
+            JsonNode archive = starter.get("/api/v1/weekly-reports");
+            JsonNode reports = archive.get("reports");
+            return reports.size() == 1
+                    && reports.get(0).get("sessions").asInt() == 3
+                    && starter.get("/api/v1/weekly-reports/" + reports.get(0).get("id").asString())
+                            .get("first")
+                            .asBoolean()
+                    && archive.get("coming").get("from").asString().equals(thisMonday.toString());
+        });
+        Player member = players.get("member");
+        promise("member has a report of every week, the last of them next to the weeks before", () -> {
+            JsonNode reports = member.get("/api/v1/weekly-reports").get("reports");
+            JsonNode latest = member.get("/api/v1/weekly-reports/" + reports.get(0).get("id").asString());
+            JsonNode insights = latest.get("insights");
+            return reports.size() >= 15
+                    && reports.get(0).get("from").asString().equals(lastMonday.toString())
+                    && insights.get("comparisons").get(0).has("average")
+                    && insights.get("weeks").size() == 8
+                    && (!insights.get("improvements").isEmpty() || !insights.get("plateaus").isEmpty());
+        });
+        Player lapsed = players.get("lapsed");
+        promise("lapsed has reports, and none of what they are compared with", () -> {
+            JsonNode reports = lapsed.get("/api/v1/weekly-reports").get("reports");
+            return reports.size() >= 4
+                    && !lapsed.get("/api/v1/weekly-reports/" + reports.get(0).get("id").asString())
+                            .has("insights");
+        });
+        Player rookie = players.get("rookie");
+        promise("rookie has no report, and none on its way", () -> {
+            JsonNode archive = rookie.get("/api/v1/weekly-reports");
+            return archive.get("reports").isEmpty() && !archive.has("coming");
         });
     }
 

@@ -117,7 +117,8 @@ final class ExportPlan {
             rows("pushDevices", "push_device", "user_id", "t.created_at, t.id"),
             rows("membership", "membership", "id", "t.id", "granted_by"),
             rows("aiConsent", "coach_consent", "id", "t.id"),
-            rows("aiWorkouts", "coach_draft", "user_id", "t.created_at, t.id"));
+            rows("aiWorkouts", "coach_draft", "user_id", "t.created_at, t.id"),
+            rows("weeklyReports", "weekly_report", "user_id", "t.week"));
 
     /**
      * The columns that name an account and are in no part, each with why: the row is about what

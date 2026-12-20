@@ -14,6 +14,10 @@ describe('notificationHref', () => {
       pathname: '/sessions/[id]',
       params: { id: 'workout-1' },
     });
+    expect(notificationHref('WEEKLY_REPORT', 'report-1')).toEqual({
+      pathname: '/reports/[id]',
+      params: { id: 'report-1' },
+    });
   });
 
   it('opens a screen of its own for the rest', () => {
@@ -37,6 +41,7 @@ describe('notificationIcon', () => {
     expect(notificationIcon('COMMENT')).toBe('comment');
     expect(notificationIcon('BADGE')).toBe('xp');
     expect(notificationIcon('SANCTION')).toBe('standing');
+    expect(notificationIcon('WEEKLY_REPORT')).toBe('weeklyReport');
   });
 });
 
@@ -48,6 +53,7 @@ describe('PUSH_GROUPS', () => {
       'comments',
       'rewards',
       'reviews',
+      'reports',
     ]);
   });
 });
