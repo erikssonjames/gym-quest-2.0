@@ -28,7 +28,11 @@ rights restores the old look unless a new one was equipped. Cached offline faces
 
 The illustrated heads are bundled 512px WebP assets. Use a portrait with a central face and
 enough contrast at 32px. Card patterns use the existing SVG surface. The rank emblem and XP
-always come from progression. Thumbnails are static. Only the preview and full cards use effects.
+always come from progression. Thumbnails are static. Premium portraits animate on profile pages, in previews and during celebrations.
+The artwork stays still under SVG lighting and moving particles. The 200-unit paths in
+mobile/src/cosmetics/portrait-effects.ts follow the original crop of each illustration.
+Reduced motion, low power mode, screen blur and a backgrounded app pause the effects.
+Portrait effects are omitted from PNG exports. Rebuild native clients to include expo-battery.
 
 ## Release checks on real devices
 

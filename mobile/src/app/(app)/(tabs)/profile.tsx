@@ -67,7 +67,7 @@ export default function ProfileScreen() {
             className="active:opacity-80">
             <View className="flex-row items-center gap-4">
               <View>
-                <PlayerAvatar player={user} size={72} rank={progression.data?.rank.id} />
+                <PlayerAvatar animated player={user} size={72} rank={progression.data?.rank.id} />
               </View>
               <View className="min-w-0 flex-1 gap-0.5">
                 <Text variant="heading" numberOfLines={1}>

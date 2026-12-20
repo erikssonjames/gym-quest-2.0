@@ -45,7 +45,7 @@ export default function PictureScreen() {
       />
 
       <View className="items-center">
-        <PlayerAvatar player={user} size={128} />
+        <PlayerAvatar animated player={user} size={128} />
       </View>
 
       <ErrorNotice error={pick.error ?? remove.error} />

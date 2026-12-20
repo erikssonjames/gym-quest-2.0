@@ -1,6 +1,8 @@
 import { apiBaseUrl } from '@/api/context';
 import { portraitFor } from '@/cosmetics/catalog';
 import type { components } from '@/api/schema';
+import { effects } from '@/cosmetics/portrait-effects';
+import { PortraitMotion } from '@/cosmetics/portrait-motion';
 import { avatarOf } from '@/ui/art/avatars';
 import { Avatar } from '@/ui/avatar';
 
@@ -10,6 +12,8 @@ type PlayerAvatarProps = {
   /** The player. One kept on the phone from before there were faces has none. */
   player: { id: string; face?: Face };
   size?: number;
+  /** Opt in only on detail screens and celebrations. */
+  animated?: boolean;
   /** The rank to show on the corner, where the row does not show it otherwise. */
   rank?: string;
 };
@@ -20,12 +24,14 @@ export function pictureAddress(pictureId: string): string {
 }
 
 /** A player's face: their own picture, the avatar they chose, or the one their id picks. */
-export function PlayerAvatar({ player, size, rank }: PlayerAvatarProps) {
+export function PlayerAvatar({ player, size = 40, rank, animated = false }: PlayerAvatarProps) {
   const { face } = player;
+  const effect = animated && face?.avatar && !face.pictureId ? effects[face.avatar] : undefined;
   return (
     <Avatar
       drawing={avatarOf(face?.avatar, player.id)}
       portrait={portraitFor(face?.avatar)?.source}
+      overlay={effect && <PortraitMotion key={face?.avatar} effect={effect} size={size} />}
       picture={face?.pictureId ? pictureAddress(face.pictureId) : undefined}
       size={size}
       rank={rank}

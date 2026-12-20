@@ -66,7 +66,7 @@ export function LevelUpWatcher({ userId }: { userId: string }) {
 
   return (
     <LevelUpModal
-      portrait={me.data && <PlayerAvatar player={me.data} size={56} />}
+      portrait={me.data && <PlayerAvatar animated player={me.data} size={56} />}
       visible={celebrate !== undefined && due === celebrate}
       level={celebrate ?? 0}
       totalXp={data?.totalXp ?? 0}
