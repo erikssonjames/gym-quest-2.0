@@ -2,6 +2,7 @@ import { apiBaseUrl } from '@/api/context';
 import { portraitFor } from '@/cosmetics/catalog';
 import type { components } from '@/api/schema';
 import { effects } from '@/cosmetics/portrait-effects';
+import { PortraitFrame } from '@/cosmetics/portrait-frame';
 import { PortraitMotion } from '@/cosmetics/portrait-motion';
 import { avatarOf } from '@/ui/art/avatars';
 import { Avatar } from '@/ui/avatar';
@@ -26,12 +27,19 @@ export function pictureAddress(pictureId: string): string {
 /** A player's face: their own picture, the avatar they chose, or the one their id picks. */
 export function PlayerAvatar({ player, size = 40, rank, animated = false }: PlayerAvatarProps) {
   const { face } = player;
-  const effect = animated && face?.avatar && !face.pictureId ? effects[face.avatar] : undefined;
+  const effect = face?.avatar && !face.pictureId ? effects[face.avatar] : undefined;
   return (
     <Avatar
       drawing={avatarOf(face?.avatar, player.id)}
       portrait={portraitFor(face?.avatar)?.source}
-      overlay={effect && <PortraitMotion key={face?.avatar} effect={effect} size={size} />}
+      overlay={
+        effect && (
+          <>
+            {animated && <PortraitMotion key={face?.avatar} effect={effect} size={size} />}
+            <PortraitFrame color={effect.color} size={size} />
+          </>
+        )
+      }
       picture={face?.pictureId ? pictureAddress(face.pictureId) : undefined}
       size={size}
       rank={rank}

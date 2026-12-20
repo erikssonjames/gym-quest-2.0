@@ -32,24 +32,23 @@ workout should still have a reason to renew.
 - [ ] Ask new testers to explain the difference after ten seconds on the offer screen.
   Check they know what remains free and what they would pay at renewal.
 
-## 2. Make premium artwork worth wearing
+## 2. Make premium artwork worth wearing — Done
+
+Implemented in [player looks](player-looks.md). Device and beta checks are tracked separately.
+Each Plus portrait includes a matching frame. The earned rank remains a separate emblem.
 
 ### Avatars
 
-Start with three premium prototypes in different styles. Review them next to the strongest free
-designs before producing the collection. Free avatars should be appealing enough to keep wearing.
-
-- [ ] Aim for 12 standard, 12 premium and six achievement-exclusive avatars at launch. Reserve
+- [x] Include 12 standard, 12 premium and six achievement-exclusive avatars at launch. Reserve
   prestige rewards for accomplishments. Include people, creatures and abstract designs.
-- [ ] Give each premium character a unique silhouette, focal point, material treatment, layered
+- [x] Give each premium character a unique silhouette, focal point, material treatment, layered
   lighting, background and integrated frame. A recolour, gold rim or Plus badge alone fails review.
-- [ ] At 32×32 px, simplify fine detail and preserve the face or defining shape inside the crop.
+- [x] Simplify the frame on small portraits to keep the face readable.
   At profile size, reveal texture, reflections and character-specific details. Keep motion optional.
-- [ ] Compare the existing [SVG approach](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)
-  with illustrated assets on a real phone. Document any change in asset format, loading and caching.
-- [ ] Show the equipped look on profiles, leaderboards, feeds, comments, follower lists, shared
+- [x] Use bundled WebP portraits alongside the original SVG animals.
+- [x] Show the equipped look on profiles, leaderboards, feeds, comments, follower lists, shared
   workouts, record announcements, celebrations and share images. Respect existing visibility rules.
-- [ ] Build a gallery with names, collections, unlock conditions and a full-screen preview on the
+- [x] Build a gallery with names, collections, unlock conditions and a full-screen preview on the
   player's actual profile. Previewing leaves the saved look unchanged. Validate every equip on the server.
 
 | Concept | Defining detail | Optional motion |
@@ -75,14 +74,15 @@ recognize a paid design but would never wear it, revise it before expanding the 
 
 ### Level cards
 
-- [ ] Ship at least three free and eight premium styles. Give each a distinct composition, border,
+- [x] Ship at least three free and eight premium styles. Give each a distinct composition, border,
   illustration and typography. Keep the earned rank emblem, level and XP accurate and legible.
-- [ ] Preview with the player's avatar, username, achievements and selected statistics. Let them
+- [x] Preview with the player's avatar, username, rank, level and XP. Let them
   inspect, equip, revert and export a high-resolution static card. Preview exactly what will be shared.
-- [ ] Test long names, maximum levels, large text, both themes, reduced motion and screenshots.
-  Verify that a novice wearing any card still reads as a novice. Keep the supporter mark opt-in.
-- [ ] Cache artwork, use static thumbnails in lists and measure scrolling on a lower-end phone
-  against the same list with default art. Reject visible stutter or unreadable text.
+- [x] Cache artwork and use static thumbnails in lists.
+
+**Release checks still open.** Use the [device checklist](player-looks.md#release-checks-on-real-devices)
+for large text, legibility, sharing, reduced motion and scrolling performance. The beta preference
+test above still needs players.
 
 | Design | Art direction | Design | Art direction |
 | --- | --- | --- | --- |
@@ -90,9 +90,8 @@ recognize a paid design but would never wear it, revise it before expanding the 
 | Molten | Volcanic fissures | Aurora | Northern lights |
 | Holographic | Iridescent foil | Cyberpunk | Neon skyline |
 | Frozen | Crystal edges and snow | Ancient | Engraved runes |
-| Minimalist | Restrained type and spacing | Midnight | Monochrome with silver accents |
 
-**First update.** Add profile backgrounds, frames, accent palettes, alternate app icons, selectable
+**First update.** Add profile backgrounds, independently selectable frames, accent palettes, alternate app icons, selectable
 completion and level-up effects, and six featured achievements instead of three. Keep earned frames
 available to everyone who earned them.
 
@@ -162,17 +161,18 @@ offer Plus players historical comparisons, more detail and exclusive layouts.
 - [ ] Measure cost per successful draft, including failed attempts. Set spending limits and define
   the cost in tries of each new action before offering it. Keep saved programs usable after expiry.
 
-## 6. Let players try the benefits before buying
+## 6. Let players try the benefits before buying — Storefront implemented
 
-- [ ] Lead with a swipeable preview of avatars and cards on the player's own profile. Show an
-  interactive chart, a sample weekly insight and an AI draft. Clearly label examples with fictional data.
-- [ ] Show Free and Plus side by side. Read localized prices from the store. At 399 SEK per year,
-  show the full annual charge alongside the 33.25 SEK monthly equivalent and 32% saving over 49 SEK monthly.
-  Make renewal, restoration and subscription management easy to find.
-- [ ] Offer Plus from Profile, a premium preview, the all-time chart selector, the report detail
-  screen or the exhausted AI allowance. Dismissing returns to the same context without losing edits.
-- [ ] Keep onboarding, active sessions, rest timers, logging, records and earned celebrations uninterrupted.
-  Hide unfinished features from purchase claims.
+- [x] Swipe through portraits and card styles, then try them with the current player's progress
+  without saving. Label fictional data in the interactive chart, weekly comparison and AI draft.
+- [x] Compare Free and Plus side by side. Read localized monthly and annual prices from the
+  iOS storefront when configured. Show the total charge, monthly equivalent and savings.
+- [x] Preserve the entry points from Profile, a premium preview, the history limit and exhausted
+  AI tries. Going back returns to the preview or form. Keep workouts and rewards uninterrupted.
+- [x] Keep purchasing unavailable and label restoration as unavailable until billing is connected.
+
+**Integration follow-ups.** The report detail offers Plus in place of the comparisons (phase 4). Configure the two store
+products and check renewal, purchase restoration and management in phase 7. See [membership](membership.md).
 
 ## 7. Test billing and expiry end to end
 

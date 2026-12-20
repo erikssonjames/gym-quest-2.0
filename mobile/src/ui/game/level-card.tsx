@@ -1,3 +1,5 @@
+import { Image } from 'expo-image';
+import { CardMotion } from '@/cosmetics/card-motion';
 import { styleFor } from '@/cosmetics/styles';
 import { useEffect, useId } from 'react';
 import { View } from 'react-native';
@@ -50,6 +52,8 @@ type LevelCardProps = {
   /** Sweeps a shine across the bar: a payout just moved it. */
   shine?: boolean;
   cardStyle?: string;
+  identity?: React.ReactNode;
+  still?: boolean;
 };
 
 /**
@@ -70,6 +74,8 @@ function LevelCard({
   xpForLevel,
   shine = false,
   cardStyle,
+  identity,
+  still = false,
 }: LevelCardProps) {
   const look = styleFor(cardStyle).look ?? rankCard(rank.id, level);
   const remaining = Math.max(0, xpForLevel - xpIntoLevel);
@@ -79,15 +85,29 @@ function LevelCard({
   return (
     <Card
       className={look ? 'overflow-hidden border-0' : 'overflow-hidden border-xp'}
-      style={look && { padding: 18 }}>
-      {look ? <RankSurface look={look} /> : <PlainGradient />}
+      style={
+        look && {
+          padding: 18,
+          paddingBottom: look.scene ? 30 : 18,
+          paddingTop: look.scene ? (identity ? 110 : 86) : 18,
+        }
+      }>
+      {look ? (
+        <RankSurface look={still ? { ...look, sheen: false } : look} banner={identity ? 172 : 135} />
+      ) : (
+        <PlainGradient />
+      )}
+      {identity}
       <View className="flex-row items-center gap-3">
         <RankEmblem rank={rank.id} size={look ? 68 : 56} />
         <View className="min-w-0 flex-1">
           <Text variant="label" style={quiet} numberOfLines={1}>
             {rank.name}
           </Text>
-          <Text variant="title" className="text-[28px] leading-[34px]" style={main}>
+          <Text
+            variant="title"
+            className="text-[28px] leading-[34px]"
+            style={[main, look?.scene ? { fontWeight: '900', letterSpacing: -1 } : undefined]}>
             Level {formatNumber(level)}
           </Text>
         </View>
@@ -203,7 +223,7 @@ function useSvgId(name: string): string {
  * What the card of a rank is made of, behind its content: the surface, the pattern and the edge.
  * Place it first in something with `rounded-lg overflow-hidden`.
  */
-function RankSurface({ look }: { look: RankCard }) {
+function RankSurface({ look, banner }: { look: RankCard; banner?: number }) {
   const surface = useSvgId('surface');
   const edge = useSvgId('edge');
   const last = look.surface.length - 1;
@@ -217,24 +237,75 @@ function RankSurface({ look }: { look: RankCard }) {
             ))}
           </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${surface})`} />
+        <Rect width="100%" height="100%" fill={look.scene ? '#030815' : `url(#${surface})`} />
       </Svg>
-      <Svg
-        width="100%"
-        height="100%"
-        style={{ position: 'absolute' }}
-        viewBox={`0 0 ${CARD_BOX.width} ${CARD_BOX.height}`}
-        preserveAspectRatio="xMaxYMid slice">
-        {look.pattern.map((shape, index) => (
-          <Path key={index} d={shape.d} fill={shape.fill} opacity={shape.opacity} />
-        ))}
-      </Svg>
-      {look.sheen && <Sheen />}
+      {look.scene ? (
+        <>
+          <View
+            style={{
+              position: 'absolute',
+              width: '100%',
+              height: banner ?? '100%',
+              overflow: 'hidden',
+              backgroundColor: '#030815',
+            }}>
+            <Image
+              source={look.scene.source}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              style={{ position: 'absolute', width: '100%', height: '100%' }}
+            />
+            {look.sheen && <CardMotion key={look.scene.id} scene={look.scene.id} />}
+            <Svg width="100%" height="100%" style={{ position: 'absolute' }}>
+              <Defs>
+                <LinearGradient id={surface + 'shade'} x1="0%" x2="0%" y1="0%" y2="100%">
+                  <Stop offset="0" stopColor="#030815" stopOpacity={0.04} />
+                  <Stop offset="0.43" stopColor="#030815" stopOpacity={0.09} />
+                  <Stop offset="0.74" stopColor="#030815" stopOpacity={0.78} />
+                  <Stop offset="1" stopColor="#030815" stopOpacity={1} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${surface}shade)`} />
+            </Svg>
+          </View>
+        </>
+      ) : (
+        <Svg
+          width="100%"
+          height="100%"
+          style={{ position: 'absolute' }}
+          viewBox={`0 0 ${CARD_BOX.width} ${CARD_BOX.height}`}
+          preserveAspectRatio="xMaxYMid slice">
+          {look.pattern.map((shape, index) => (
+            <Path key={index} d={shape.d} fill={shape.fill} opacity={shape.opacity} />
+          ))}
+        </Svg>
+      )}
+      {!look.scene && look.sheen && <Sheen />}
+      {look.scene && (
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 360 160"
+          preserveAspectRatio="none"
+          style={{ position: 'absolute' }}>
+          <Path
+            d="M10 28V12L16 6H68L76 9H104 M350 28V12L344 6H292L284 9H256 M10 132V148L16 154H68L76 151H104 M350 132V148L344 154H292L284 151H256"
+            fill="none"
+            stroke={look.bar}
+            strokeWidth={1}
+          />
+          <Path d="M169 3L180 6L191 3L180 11Z M169 157L180 154L191 157L180 149Z" fill={look.bar} />
+        </Svg>
+      )}
       <Svg width="100%" height="100%" style={{ position: 'absolute' }}>
         <Defs>
           <LinearGradient id={edge} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={look.edge[0]} />
-            <Stop offset="1" stopColor={look.edge[1]} />
+            {(look.scene ? [look.edge[0], '#fff8d9', look.edge[1], look.bar, '#fff5ce'] : look.edge).map(
+              (colour, i, stops) => (
+                <Stop key={i} offset={i / (stops.length - 1)} stopColor={colour} />
+              )
+            )}
           </LinearGradient>
         </Defs>
         {/* Half of the line falls outside the card, so it is drawn twice as thick. */}
