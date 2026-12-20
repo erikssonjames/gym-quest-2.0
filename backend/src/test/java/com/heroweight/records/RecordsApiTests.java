@@ -117,6 +117,71 @@ class RecordsApiTests {
     }
 
     @Test
+    void theHistoryOfAnExerciseIsAMembersAndFollowsTheWorkoutsThatCount() {
+        String first = finish(
+                player,
+                minutesAgo(50),
+                set("bench-press", 8, 60, null),
+                set("bench-press", 5, 65, null),
+                set("pull-up", 10, null, null),
+                set("plank", null, null, 60));
+        String second = finish(player, minutesAgo(20), set("bench-press", 8, 65, null));
+        await(() -> recordsOf(player, second).size() > 0);
+
+        Reply refused = history(player, "bench-press");
+        assertThat(refused.status()).isEqualTo(402);
+        assertThat(refused.code()).isEqualTo("membership_required");
+
+        givePlus(player);
+        Reply reply = history(player, "bench-press");
+        assertThat(reply.status()).isEqualTo(200);
+        assertThat(reply.text("exerciseName")).isEqualTo("Bench Press");
+        assertThat(reply.text("kind")).isEqualTo("WEIGHTS");
+        JsonNode sessions = reply.body().get("sessions");
+        assertThat(sessions).extracting(session -> session.get("workoutId").asString())
+                .containsExactly(first, second);
+        JsonNode earliest = sessions.get(0);
+        assertThat(earliest.get("sets").asInt()).isEqualTo(2);
+        // 60 × 8 + 65 × 5, and nothing of the other exercises.
+        assertThat(earliest.get("volumeKg").asDouble()).isEqualTo(805);
+        assertThat(earliest.get("bests")).extracting(best -> best.get("measure").asString())
+                .containsExactly("WEIGHT", "ONE_REP_MAX");
+        assertThat(earliest.get("bests").get(0).get("value").asDouble()).isEqualTo(65);
+        assertThat(earliest.get("bests").get(0).get("reps").asInt()).isEqualTo(5);
+
+        // Sets without weight have no volume.
+        JsonNode plank = history(player, "plank").body().get("sessions").get(0);
+        assertThat(plank.get("volumeKg").asDouble()).isZero();
+        assertThat(plank.get("bests").get(0).get("value").asDouble()).isEqualTo(60);
+
+        // A deleted workout goes from it, like its records do.
+        assertThat(api.delete("/api/v1/workouts/" + first, player.accessToken()).status()).isEqualTo(204);
+        await(() -> history(player, "bench-press").body().get("sessions").size() == 1);
+        assertThat(history(player, "plank").code()).isEqualTo("exercise_not_done");
+        assertThat(history(player, "back-squat").code()).isEqualTo("exercise_not_done");
+    }
+
+    @Test
+    void theHistoryLeavesOutWhatWasTakenBackAndWhatAnotherPlayerDid() {
+        String counts = finish(player, minutesAgo(50), set("bench-press", 8, 60, null));
+        String revoked = finish(player, minutesAgo(20), set("bench-press", 8, 60, null));
+        SignedIn other = api.register(newEmail());
+        finish(other, minutesAgo(30), set("bench-press", 8, 70, null));
+        givePlus(player);
+        await(() -> history(player, "bench-press").status() == 200
+                && history(player, "bench-press").body().get("sessions").size() == 2);
+
+        assertThat(book.revoke(UUID.fromString(player.userId()), UUID.fromString(revoked))).isTrue();
+
+        assertThat(history(player, "bench-press").body().get("sessions"))
+                .extracting(session -> session.get("workoutId").asString())
+                .containsExactly(counts);
+        assertThat(api.get("/api/v1/records/exercises/" + exercises.get("bench-press") + "/history", null)
+                        .status())
+                .isEqualTo(401);
+    }
+
+    @Test
     void aRecordIsTheBestSetAmongTheWorkoutsThatCount() {
         String first = finish(
                 player,
@@ -648,6 +713,18 @@ class RecordsApiTests {
         Reply records = api.get("/api/v1/records/workouts/" + workoutId, user.accessToken());
         assertThat(records.status()).isEqualTo(200);
         return records.body();
+    }
+
+    private Reply history(SignedIn user, String slug) {
+        return api.get("/api/v1/records/exercises/" + exercises.get(slug) + "/history", user.accessToken());
+    }
+
+    private void givePlus(SignedIn user) {
+        Reply given = api.put(
+                "/api/v1/admin/memberships/" + user.userId(),
+                Map.of("until", Instant.now().plus(Duration.ofDays(30)).toString()),
+                reviewer().accessToken());
+        assertThat(given.status()).isEqualTo(200);
     }
 
     private JsonNode overview(SignedIn user) {

@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 import { formatFullDate } from '@/lib/format';
 import type { IconName } from '@/ui/app-icon';
 
@@ -9,6 +11,8 @@ type Feature = {
   line: string;
   /** Whether it is in this build. What is not says so on the screen, and promises no date. */
   ready: boolean;
+  /** Where a member finds it. */
+  href?: Href;
 };
 
 /**
@@ -26,7 +30,8 @@ export const PLUS_FEATURES: Feature[] = [
     icon: 'chart',
     title: 'Exercise history',
     line: 'See how each exercise has developed, session by session.',
-    ready: false,
+    ready: true,
+    href: '/records',
   },
   {
     icon: 'picture',

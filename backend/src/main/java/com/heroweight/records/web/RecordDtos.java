@@ -7,6 +7,7 @@ import com.heroweight.records.Measure;
 import com.heroweight.records.leaderboard.Leaderboards;
 import com.heroweight.records.leaderboard.RecordSubmission;
 import com.heroweight.records.leaderboard.RecordSubmissionStatus;
+import com.heroweight.records.personal.ExerciseHistory;
 import com.heroweight.records.personal.Mark;
 import com.heroweight.records.personal.PersonalRecords;
 import com.heroweight.training.ExerciseKind;
@@ -53,6 +54,55 @@ final class RecordDtos {
                             .map(best -> PersonalRecordResponse.of(best, against))
                             .toList(),
                     boardId);
+        }
+    }
+
+    @Schema(name = "ExerciseHistory", description = "How one exercise of the player has developed.")
+    record ExerciseHistoryResponse(
+            @NotNull UUID exerciseId,
+            @Schema(description = "The name the exercise had when the player last did it.") @NotNull String exerciseName,
+            @NotNull ExerciseKind kind,
+            @Schema(description = "At least one, the earliest first.") @NotNull List<HistorySessionResponse> sessions) {
+
+        static ExerciseHistoryResponse of(ExerciseHistory.OfExercise history) {
+            return new ExerciseHistoryResponse(
+                    history.exerciseId(),
+                    history.exerciseName(),
+                    history.kind(),
+                    history.sessions().stream().map(HistorySessionResponse::of).toList());
+        }
+    }
+
+    @Schema(name = "HistorySession", description = "What one workout had of the exercise.")
+    record HistorySessionResponse(
+            @NotNull UUID workoutId,
+            @Schema(description = "When the workout counted as done.") @NotNull Instant at,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int sets,
+            @Schema(description = "The weight of every set times its reps. 0 for sets without weight.") @NotNull
+                    BigDecimal volumeKg,
+            @Schema(description = "Its best set by each measure it has one for.") @NotNull
+                    List<HistoryMarkResponse> bests) {
+
+        static HistorySessionResponse of(ExerciseHistory.Session session) {
+            return new HistorySessionResponse(
+                    session.workoutId(),
+                    session.at(),
+                    session.sets(),
+                    session.volumeKg(),
+                    session.marks().stream().map(HistoryMarkResponse::of).toList());
+        }
+    }
+
+    @Schema(name = "HistoryMark", description = "The best set of the exercise in one workout, by one measure.")
+    record HistoryMarkResponse(
+            @Schema(description = MEASURES) @NotNull Measure measure,
+            @Schema(description = "What the measure ranks by: kilograms, reps or seconds.") @NotNull BigDecimal value,
+            @Schema(description = "The reps of the set it is from. Missing for a hold.") Integer reps,
+            @Schema(description = "The weight of that set, or the weight added. Missing when there was none.")
+                    BigDecimal weightKg) {
+
+        static HistoryMarkResponse of(Mark mark) {
+            return new HistoryMarkResponse(mark.measure(), mark.value(), mark.reps(), mark.weightKg());
         }
     }
 

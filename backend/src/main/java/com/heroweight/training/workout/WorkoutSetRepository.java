@@ -1,5 +1,6 @@
 package com.heroweight.training.workout;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -26,6 +27,27 @@ public interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
             order by s.exercise_id, s.position
             """)
     List<WorkoutSet> findLastOfEveryExercise(UUID userId);
+
+    /** One exercise of one workout, summed up. */
+    interface Sum {
+        UUID getWorkoutId();
+
+        int getSets();
+
+        BigDecimal getVolumeKg();
+    }
+
+    /** What every finished workout of the user had of this exercise. One without it is left out. */
+    @Query(nativeQuery = true, value = """
+            select s.workout_id as "workoutId",
+                   count(*) as "sets",
+                   coalesce(sum(s.weight_kg * s.reps), 0) as "volumeKg"
+            from workout_set s
+            join workout w on w.id = s.workout_id
+            where w.user_id = :userId and w.finished_at is not null and s.exercise_id = :exerciseId
+            group by s.workout_id
+            """)
+    List<Sum> sumUpByWorkout(UUID userId, UUID exerciseId);
 
     @Modifying
     @Query("delete from WorkoutSet s where s.workoutId in :workoutIds")

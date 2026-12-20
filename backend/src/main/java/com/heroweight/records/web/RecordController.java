@@ -2,9 +2,12 @@ package com.heroweight.records.web;
 
 import com.heroweight.identity.CurrentUser;
 import com.heroweight.identity.UserDirectory;
+import com.heroweight.membership.Memberships;
 import com.heroweight.records.leaderboard.BoardCatalog;
 import com.heroweight.records.leaderboard.RecordBoard;
+import com.heroweight.records.personal.ExerciseHistory;
 import com.heroweight.records.personal.PersonalRecords;
+import com.heroweight.records.web.RecordDtos.ExerciseHistoryResponse;
 import com.heroweight.records.web.RecordDtos.ExerciseRecordsResponse;
 import com.heroweight.records.web.RecordDtos.WorkoutRecordResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,11 +34,20 @@ class RecordController {
     private final PersonalRecords records;
     private final BoardCatalog boards;
     private final UserDirectory users;
+    private final ExerciseHistory history;
+    private final Memberships memberships;
 
-    RecordController(PersonalRecords records, BoardCatalog boards, UserDirectory users) {
+    RecordController(
+            PersonalRecords records,
+            BoardCatalog boards,
+            UserDirectory users,
+            ExerciseHistory history,
+            Memberships memberships) {
         this.records = records;
         this.boards = boards;
         this.users = users;
+        this.history = history;
+        this.memberships = memberships;
     }
 
     @GetMapping
@@ -55,6 +67,18 @@ class RecordController {
                 .map(exercise ->
                         ExerciseRecordsResponse.of(exercise, boardOf.get(exercise.exerciseId()), bodyweightKg))
                 .toList();
+    }
+
+    @GetMapping("/exercises/{exerciseId}/history")
+    @Operation(
+            operationId = "getExerciseHistory",
+            summary = "How one exercise has developed, workout by workout",
+            description = "A part of HeroWeight Plus: `membership_required` (402) without it. The workouts are "
+                    + "the ones that count, as for a record, the earliest first. `exercise_not_done` when none "
+                    + "of them has the exercise.")
+    ExerciseHistoryResponse history(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID exerciseId) {
+        memberships.require(caller.userId());
+        return ExerciseHistoryResponse.of(history.of(caller.userId(), exerciseId));
     }
 
     @GetMapping("/workouts/{workoutId}")

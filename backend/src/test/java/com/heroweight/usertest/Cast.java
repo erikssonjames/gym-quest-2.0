@@ -716,20 +716,37 @@ final class Cast {
     }
 
     private void membership() {
-        Player member = player("member", "Has HeroWeight Plus for another month.");
+        Player member = player("member", "Has HeroWeight Plus for another month, and four months of training to draw.");
         Player lapsed = player("lapsed", "Had HeroWeight Plus until the day before yesterday.");
-        for (Player player : List.of(member, lapsed)) {
-            stage.at(stage.daysAgo(45, 9, 0), player::signUp);
-            regular(player, 0.9, 40, 4, 4);
-        }
+        stage.at(stage.daysAgo(125, 9, 0), member::signUp);
+        regular(member, 0.9, 120, 3, 3);
+        stage.at(stage.daysAgo(45, 9, 0), lapsed::signUp);
+        regular(lapsed, 0.9, 40, 4, 4);
         stage.at(stage.daysAgo(32, 10, 0), () -> {
             boss.givePlus(member, stage.daysAgo(-30, 12, 0));
             boss.givePlus(lapsed, stage.daysAgo(2, 12, 0));
         });
         promise("member has Plus", () -> member.get("/api/v1/me/membership").get("active").asBoolean());
+        promise("member has a long history in an exercise that got heavier", () -> {
+            JsonNode sessions = member.get("/api/v1/records/exercises/" + exerciseIn(member, "Bench Press") + "/history")
+                    .get("sessions");
+            return sessions.size() >= 10
+                    && sessions.get(sessions.size() - 1).get("bests").get(0).get("value").asDouble()
+                            > sessions.get(0).get("bests").get(0).get("value").asDouble();
+        });
         promise("lapsed had Plus and no longer has it", () -> {
             JsonNode plus = lapsed.get("/api/v1/me/membership");
             return !plus.get("active").asBoolean() && plus.has("until");
         });
+    }
+
+    /** The id of an exercise the player has a record in. */
+    private static String exerciseIn(Player player, String name) {
+        for (JsonNode exercise : player.get("/api/v1/records")) {
+            if (exercise.get("exerciseName").asString().equals(name)) {
+                return exercise.get("exerciseId").asString();
+            }
+        }
+        throw new AssertionError("no record in " + name);
     }
 }

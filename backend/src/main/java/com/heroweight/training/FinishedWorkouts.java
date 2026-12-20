@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,13 @@ public class FinishedWorkouts {
             BigDecimal volumeKg,
             List<Exercise> exercises) {}
 
+    /**
+     * What one workout had of one exercise.
+     *
+     * @param volumeKg the weight of every set times its reps; zero for sets without weight
+     */
+    public record Work(int sets, BigDecimal volumeKg) {}
+
     private final WorkoutRepository workouts;
     private final WorkoutSetRepository sets;
     private final Catalog catalog;
@@ -60,6 +68,14 @@ public class FinishedWorkouts {
                 .filter(workout -> workout.getUserId().equals(userId))
                 .filter(Workout::isFinished)
                 .map(this::outline);
+    }
+
+    /** How much of this exercise each finished workout of the player had, by the workout's id. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Work> workOn(UUID userId, UUID exerciseId) {
+        return sets.sumUpByWorkout(userId, exerciseId).stream()
+                .collect(Collectors.toMap(
+                        WorkoutSetRepository.Sum::getWorkoutId, sum -> new Work(sum.getSets(), sum.getVolumeKg())));
     }
 
     private Outline outline(Workout workout) {

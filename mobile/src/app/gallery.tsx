@@ -28,6 +28,7 @@ import {
   SkillRow,
   XpRow,
 } from '@/ui/game/rows';
+import { LineChart } from '@/ui/line-chart';
 import { ListRow, Stat } from '@/ui/list-row';
 import { NoteList } from '@/ui/note-list';
 import { ProgressBar } from '@/ui/progress-bar';
@@ -271,6 +272,8 @@ export default function GalleryScreen() {
           <RecordRow icon="exerciseHold" title="Longest hold" detail="Today" amount="1 min 35 s" href="/gallery" />
         </Card>
       </Section>
+
+      <ChartOverTime />
 
       <Section label="Leaderboard">
         <Card size="flush">
@@ -526,4 +529,37 @@ function RewardMoments() {
 
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * 86_400_000);
+}
+
+/** Uneven days, as training has them: a point stands where its day is. */
+const LIFTS = [
+  [0, 60],
+  [3, 60],
+  [7, 62.5],
+  [10, 65],
+  [31, 60],
+  [35, 65],
+  [38, 67.5],
+  [45, 70],
+].map(([day, value]) => ({ at: Date.UTC(2026, 9, 1 + day), value }));
+
+function ChartOverTime() {
+  const [selected, setSelected] = useState(LIFTS.length - 1);
+  return (
+    <Section label="Over time">
+      <Card>
+        <Text variant="stat">{LIFTS[selected].value} kg</Text>
+        <LineChart
+          points={LIFTS}
+          unit="kg"
+          formatTick={(value) => `${value} kg`}
+          from="1 Oct"
+          to="15 Nov"
+          selected={selected}
+          onSelect={setSelected}
+          label="Heaviest set: 60 kg on 1 Oct, 70 kg on 15 Nov."
+        />
+      </Card>
+    </Section>
+  );
 }
