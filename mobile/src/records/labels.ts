@@ -135,12 +135,18 @@ export function brokenRecordView(record: WorkoutRecord): RecordView {
  * A lift next to the lifter: `1.5× body weight`. The backend sends the multiple only for a lift,
  * and only when the player chose to tell what they weigh.
  */
-export function timesBodyweight(record: PersonalRecord): string | undefined {
+export function timesBodyweight(record: { timesBodyweight?: number }): string | undefined {
   return record.timesBodyweight === undefined ? undefined : `${record.timesBodyweight}× body weight`;
 }
 
+/**
+ * A record as a row: the player's own, or one on somebody's profile, which never sets a lift against
+ * what its player weighs.
+ */
+type ShownRecord = Pick<PersonalRecord, 'measure' | 'value' | 'achievedAt' | 'timesBodyweight'> & LoggedSet;
+
 /** One of a player's records of an exercise, as a row under that exercise. */
-export function recordView(record: PersonalRecord, kind: Kind, now: Date = new Date()): RecordView {
+export function recordView(record: ShownRecord, kind: Kind, now: Date = new Date()): RecordView {
   return {
     icon: kindIcon(kind),
     title: measureName(record.measure, kind),

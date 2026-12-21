@@ -13,7 +13,7 @@ import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
 import { ListRow } from '@/ui/list-row';
-import { Screen, ScreenHeader } from '@/ui/screen';
+import { Screen, TopBar } from '@/ui/screen';
 import { EmptyState } from '@/ui/states';
 import { Text } from '@/ui/text';
 
@@ -26,8 +26,7 @@ export default function WorkoutsScreen() {
   const coach = useCoach();
 
   return (
-    <Screen>
-      <ScreenHeader title="Workouts" />
+    <Screen header={<TopBar title="Workouts" />}>
 
       <Button
         onPress={() => {

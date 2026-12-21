@@ -4,3 +4,5 @@
  */
 export const SOCIAL = ['social'] as const;
 export const FEED = [...SOCIAL, 'feed'] as const;
+/** The game side of every player's profile, the reader's own among them. */
+export const PROFILES = [...SOCIAL, 'players', 'progress'] as const;

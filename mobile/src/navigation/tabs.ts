@@ -5,15 +5,14 @@ import { useUnread } from '@/unread/use-unread';
 type Tab = { route: string; title: string; icon: IconName };
 
 /**
- * The five main areas. Feed sits in the middle, between what the player does and what it earned
- * them. An iPhone draws its own tab bar (`(tabs)/_layout.ios.tsx`) and everything else the app's
+ * The four main areas: what the player does (Train, Workouts), the others (Feed), and themself
+ * (Profile), where everything they have reached is, with what is only theirs. An iPhone draws its own tab bar (`(tabs)/_layout.ios.tsx`) and everything else the app's
  * (`(tabs)/_layout.tsx`); what is on the bar is the same, and comes from here.
  */
 export const TABS = [
   { route: 'index', title: 'Train', icon: 'train' },
   { route: 'workouts', title: 'Workouts', icon: 'workouts' },
   { route: 'feed', title: 'Feed', icon: 'feed' },
-  { route: 'progress', title: 'Progress', icon: 'progress' },
   { route: 'profile', title: 'Profile', icon: 'profile' },
 ] as const satisfies readonly Tab[];
 
@@ -42,7 +41,11 @@ export function useTabMarks(): Partial<Record<TabRoute, TabMark>> {
         : unread.posts
           ? { spoken: 'new posts' }
           : undefined,
-    progress: unread.progress ? { spoken: 'new progress' } : undefined,
-    profile: unread.standing ? { spoken: 'something to read about your account' } : undefined,
+    // What went up is shown on the profile, with everything else the player has reached.
+    profile: unread.standing
+      ? { spoken: 'something to read about your account' }
+      : unread.progress
+        ? { spoken: 'new progress' }
+        : undefined,
   };
 }

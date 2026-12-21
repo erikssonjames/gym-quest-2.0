@@ -58,12 +58,12 @@ export default function AnalysisScreen() {
     );
   }
   if (!membership.data.shown) {
-    return <Redirect href="/progress" />;
+    return <Redirect href="/profile" />;
   }
   if (!active || hasCode(analysis.error, 'membership_required')) {
     return (
       <Screen>
-        <ScreenHeader title="Training analysis" backTo="/progress" />
+        <ScreenHeader title="Training analysis" backTo="/profile" />
         <PartOfPlus
           icon="analysis"
           what="Training analysis"
@@ -78,7 +78,7 @@ export default function AnalysisScreen() {
       <ScreenHeader
         title="Training analysis"
         subtitle={analysis.data && describeCompare(analysis.data)}
-        backTo="/progress"
+        backTo="/profile"
       />
       <PeriodPicker value={picked} onChange={setPicked} />
       {analysis.data ? (

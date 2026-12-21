@@ -16,7 +16,7 @@ import { Divider } from '@/ui/divider';
 import { ErrorNotice } from '@/ui/error-notice';
 import { StreakChip } from '@/ui/game/chips';
 import { ListRow } from '@/ui/list-row';
-import { Screen, ScreenHeader, Section } from '@/ui/screen';
+import { Screen, Section, TopBar } from '@/ui/screen';
 import { SessionList } from '@/ui/session-list';
 import { Text } from '@/ui/text';
 
@@ -37,12 +37,14 @@ export default function TrainScreen() {
   const quests = useQuests();
 
   return (
-    <Screen>
-      <ScreenHeader
-        title="Train"
-        subtitle={formatLongDate(new Date())}
-        accessory={quests.data && <StreakChip weeks={quests.data.streakWeeks} />}
-      />
+    <Screen
+      header={
+        <TopBar
+          title="Train"
+          subtitle={formatLongDate(new Date())}
+          actions={quests.data && <StreakChip weeks={quests.data.streakWeeks} />}
+        />
+      }>
 
       <PlayerLevelCard />
 

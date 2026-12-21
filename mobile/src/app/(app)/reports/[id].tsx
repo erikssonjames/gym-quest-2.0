@@ -236,7 +236,7 @@ function Rewards({ report }: { report: WeeklyReport }) {
           <Fragment key={`badge:${badge.badgeId}:${badge.tier}`}>
             {(index > 0 || report.quests.length > 0) && <Divider />}
             <ListRow
-              href="/progress"
+              href="/profile"
               leading={<IconTile name="rank" tone="xp" />}
               title={`${badge.name}, tier ${formatNumber(badge.tier)}`}
               subtitle={formatXpAmount(badge.xp)}

@@ -50,7 +50,7 @@ in a test that modules only touch each other's public API.
 | `quests` | Quests and badges as data, which quests a day and a week have, what counts towards them, claims, videos handed in for skill quests |
 | `media` | Videos: upload in parts, the check, how long each is kept |
 | `records` | The best set of every exercise of every workout, personal records and the training analysis worked out from them, leaderboards with their standards, videos handed in for a place on one, the division a player competes in |
-| `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report |
+| `social` | Who follows whom, private accounts and blocks, the feed with its reactions and comments, what players report, and a player's profile put together from what progression, quests and records hand out |
 | `notifications` | What players are told, which of it is pushed, the phones it is pushed to |
 | `recap` | The weekly report: one stored per player and week, written on the Monday after and again when a session of the week changes |
 | `membership` | HeroWeight Plus: who has which tier, and until when. Knows nothing about what is in it |
@@ -297,7 +297,7 @@ generated from that document.
 
 ## Mobile
 
-Expo with Expo Router. Signed in, the app is five tabs (Train, Workouts, Feed, Progress, Profile) inside a
+Expo with Expo Router. Signed in, the app is four tabs (Train, Workouts, Feed, Profile) inside a
 stack, so a screen such as Account opens over the tab bar. TanStack Query holds server state; the answers the app needs without a connection (account,
 catalog, plans, history, levels) are also kept on the phone and restored at launch
 (`src/api/persistence.ts`). TanStack Form handles forms.
@@ -340,7 +340,7 @@ handing it in.
 
 Quests are the backend's (`src/quests`). The app shows the board it is sent: the streak and
 today's quests on Train, every quest with its claim on `/quests`, a skill quest with its video on
-`/quests/[id]`, the badges on Progress. It asks again a moment after a workout was sent or a quest
+`/quests/[id]`, the badges on the profile. It asks again a moment after a workout was sent or a quest
 claimed, as it does for XP. The one thing the phone keeps itself is a video picked for a skill
 quest or a leaderboard and not handed in yet (`src/media/video-drafts.ts`): the ids it will be sent
 under and where the file is, so an upload that was cut off goes on where it stopped. The app also tells the
@@ -374,7 +374,11 @@ without saving it. `Your data` takes the agreement back.
 
 Other players are the backend's (`src/social`). The Feed tab shows the posts it is sent, each in
 the backend's own sentences, with the reader's reaction and the way to the comments. A player's
-page (`/players/[id]`) is their name, level and rank, the follow button and their posts; a post
+profile (`social/player-profile.tsx`) is the same screen at `/players/[id]` and on the Profile tab, where
+the player's own settings are behind a gear (`/settings`): their level card, the follow button, and
+`Progress` (skills, streak, badges, latest records, from `GET /api/v1/players/{id}/progress`; on the player's
+own, also held XP and the ways to records, weekly reports, analysis and leaderboards) or `Posts`
+([decision 54](decisions/0054-a-profile-shows-the-game-to-everybody.md)); a post
 with its comments is `/posts/[id]`. None of it is kept on the phone. Who sees what is decided by
 the backend on every request, so the app never hides anything itself.
 

@@ -45,7 +45,7 @@ export default function ReviewsScreen() {
       <ScreenHeader
         title="Review queue"
         subtitle="What waits for a person to decide. The oldest comes first."
-        backTo="/profile"
+        backTo="/settings"
       />
 
       <ErrorNotice error={decide.error} />

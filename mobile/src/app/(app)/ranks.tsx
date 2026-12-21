@@ -34,7 +34,7 @@ export default function RanksScreen() {
       <ScreenHeader
         title="Ranks"
         subtitle={`Your overall level decides your rank. You are level ${formatNumber(level)}.`}
-        backTo="/progress"
+        backTo="/profile"
       />
 
       <Card size="flush">

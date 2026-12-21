@@ -10,7 +10,7 @@ wrong. The reasoning is in decisions [31](decisions/0031-the-service-checks-its-
 
 | What | Where |
 |---|---|
-| Is the data in order, did the jobs run, is anything waiting | The app: Profile, Admin, **Operations** (`/admin/operations`). The same as JSON: `GET /api/v1/admin/operations` |
+| Is the data in order, did the jobs run, is anything waiting | The app: Profile, Settings, Admin, **Operations** (`/admin/operations`). The same as JSON: `GET /api/v1/admin/operations` |
 | An alert | Your inbox. Alertmanager mails every `warning` and `critical` alert of the cluster |
 | Traffic, response times, memory, backups | Grafana, dashboard **HeroWeight** (`https://grafana.jameseriksson.com`) |
 | The exception behind an error | GlitchTip, `https://glitchtip.jameseriksson.com`, projects `heroweight-api` and `heroweight-app` |
@@ -206,11 +206,11 @@ to answer; none of these takes more than minutes.
 
 | Somebody asks | Do |
 |---|---|
-| For a copy of their data | Point them to Profile, Your data, `Download your data`. A banned account can do it too. For somebody who cannot sign in: reset the password with them first; do not mail a file to an address that is not the account's |
-| To delete their account, and cannot use the app | Check the mail comes from the account's address. Find them under Profile, Admin, Players, and `Delete in 30 days`: they get the same email with the date as if they had done it themselves |
+| For a copy of their data | Point them to Profile, Settings, Your data, `Download your data`. A banned account can do it too. For somebody who cannot sign in: reset the password with them first; do not mail a file to an address that is not the account's |
+| To delete their account, and cannot use the app | Check the mail comes from the account's address. Find them under Profile, Settings, Admin, Players, and `Delete in 30 days`: they get the same email with the date as if they had done it themselves |
 | To have it erased at once | The same, with `Erase now`. It is gone after that night's `account-cleanup` (03:20 UTC) |
 | To correct something | Names are theirs to change in the app. A finished workout cannot be changed, only deleted, by them |
-| To stop a use they object to | Body weight: Profile, Your data, `Remove`. Pushes: Privacy and notifications. Anything else is a question to answer in writing |
+| To stop a use they object to | Body weight: Profile, Settings, Your data, `Remove`. Pushes: Privacy and notifications. Anything else is a question to answer in writing |
 
 **An account of somebody under 16** is erased at once, whoever reports it: the player's page,
 `Erase now`. No sanction, no appeal: it is not a ban.
@@ -265,7 +265,7 @@ for user in User.objects.filter(is_superuser=True):
 "
 ```
 
-**Trying it.** In a development build of the app, Profile, Development, `Crash trial` fails on
+**Trying it.** In a development build of the app, Profile, Settings, Development, `Crash trial` fails on
 purpose in two ways. With `EXPO_PUBLIC_SENTRY_DSN` set, both show up in `heroweight-app` within
 seconds, tagged with the reference the crash screen showed.
 

@@ -32,7 +32,7 @@ export default function ReportsScreen() {
       <ScreenHeader
         title="Weekly reports"
         subtitle="What each week you trained came to, written on the Monday after."
-        backTo="/progress"
+        backTo="/profile"
       />
 
       {coming && (

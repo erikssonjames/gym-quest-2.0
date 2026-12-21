@@ -68,7 +68,7 @@ export default function VideoTrialScreen() {
       <ScreenHeader
         title="Video upload trial"
         subtitle="Sends a video through the real pipeline. Development builds only."
-        backTo="/profile"
+        backTo="/settings"
       />
 
       <Card>

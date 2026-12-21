@@ -14,7 +14,7 @@ const BAR_HEIGHT = 56;
  * The tab bar on Android and in the browser; an iPhone has the system's own (`_layout.ios.tsx`).
  * Its fill and top edge come from the navigation theme set in the root layout (`surface` and
  * `border`); the active tab is `primary` and the others `textMuted`. Every screen in a tab hides
- * the navigator's header and starts with its own `ScreenHeader`. A tab with something the player
+ * the navigator's header and starts with its own `TopBar`. A tab with something the player
  * has not seen carries a mark: a number for what waits for them, a dot for what is new.
  */
 export default function TabsLayout() {

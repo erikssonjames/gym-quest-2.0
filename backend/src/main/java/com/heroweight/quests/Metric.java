@@ -1,4 +1,4 @@
-package com.heroweight.quests.catalog;
+package com.heroweight.quests;
 
 /**
  * What a quest or a badge counts. Every one of them is counted from the sets of assessed workouts.

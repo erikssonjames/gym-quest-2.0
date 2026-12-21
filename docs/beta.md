@@ -123,7 +123,7 @@ EEA first.
 
 - It is a beta: things break, and numbers of the game may be rebalanced. XP already earned is
   not taken away by a rebalance, because the ledger keeps what was paid.
-- Where to say what is wrong: `Write to us` under Profile, Your data, with the reference an
+- Where to say what is wrong: `Write to us` under Profile, Settings, Your data, with the reference an
   error shows.
 - The privacy policy and the terms apply as they are. A tester's data is a player's data.
 

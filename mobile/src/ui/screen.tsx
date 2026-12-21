@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { forwardRef, type ComponentProps, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
@@ -18,6 +19,11 @@ type ScreenProps = {
   bar?: React.ReactNode;
   /** Stays at the bottom, under what scrolls: something to know that must not move the rest. */
   footer?: React.ReactNode;
+  /**
+   * A `TopBar`, which stays at the top while the rest scrolls under it. A tab has one in the place
+   * of a `ScreenHeader`, so that its name takes one thin line and what the tab is for starts high.
+   */
+  header?: React.ReactNode;
 };
 
 /**
@@ -25,8 +31,24 @@ type ScreenProps = {
  * stays reachable when the keyboard is up. One column, capped at 560px on wide displays, with the
  * design system's gap between sections.
  */
-function Screen({ children, centered = false, bar, footer }: ScreenProps) {
+function Screen({ children, centered = false, bar, footer, header }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  if (header) {
+    return (
+      <View className="flex-1 bg-background">
+        <View style={{ paddingTop: insets.top }}>
+          <View className="w-full max-w-[560px] self-center px-4">{header}</View>
+        </View>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 32 }}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets>
+          <View className="w-full max-w-[560px] gap-6 self-center px-4">{children}</View>
+        </ScrollView>
+      </View>
+    );
+  }
   if (bar) {
     return (
       <View className="flex-1 bg-background">
@@ -102,6 +124,74 @@ function ScreenHeader({ title, subtitle, backTo, accessory }: ScreenHeaderProps)
   );
 }
 
+type TopBarProps = {
+  title: string;
+  /** One short line under the title: the date on Train. */
+  subtitle?: string;
+  /** Shows a back arrow in front of the title. It returns to the previous screen, or to this route. */
+  backTo?: Href;
+  /** At the right end, centred on the title: `BarButton`s, or one chip. */
+  actions?: React.ReactNode;
+};
+
+/**
+ * The top of a tab, and of a profile: one thin row with the name of the screen and the things to do
+ * from it, which stays put while the screen scrolls. Goes into `Screen`'s `header`.
+ */
+function TopBar({ title, subtitle, backTo, actions }: TopBarProps) {
+  return (
+    <View className="min-h-12 flex-row items-center gap-1 py-1">
+      {backTo && (
+        <BarButton
+          icon="back"
+          label="Back"
+          className="-ml-2"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(backTo))}
+        />
+      )}
+      <View className="min-w-0 flex-1">
+        <Text variant="barTitle" role="heading" aria-level={1} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle && (
+          <Text variant="muted" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        )}
+      </View>
+      {actions && <View className="flex-row items-center gap-1">{actions}</View>}
+    </View>
+  );
+}
+
+type BarButtonProps = {
+  icon: IconName;
+  /** What it does, for a screen reader: the icon says it to the eye. */
+  label: string;
+  onPress?: () => void;
+  /** A mark on its corner: an `UnreadDot` or an `UnreadCount`. */
+  mark?: React.ReactNode;
+  className?: string;
+};
+
+/**
+ * An icon in a `TopBar`, without a button's fill: 24px in a 40px round target. To open a screen,
+ * wrap it in a `Link` with `asChild`.
+ */
+const BarButton = forwardRef<
+  ComponentRef<typeof Button>,
+  BarButtonProps & Omit<ComponentProps<typeof Button>, 'children'>
+>(
+  function BarButton({ icon, label, mark, className, ...props }, ref) {
+    return (
+      <Button ref={ref} variant="ghost" size="bar" aria-label={label} className={className} {...props}>
+        <ButtonIcon as={iconFor(icon)} />
+        {mark}
+      </Button>
+    );
+  }
+);
+
 const SECTION_ICON = {
   neutral: 'text-muted-foreground',
   primary: 'text-primary',
@@ -152,4 +242,4 @@ function Loading({ label }: { label: string }) {
   );
 }
 
-export { Loading, Screen, ScreenHeader, Section };
+export { BarButton, Loading, Screen, ScreenHeader, Section, TopBar };

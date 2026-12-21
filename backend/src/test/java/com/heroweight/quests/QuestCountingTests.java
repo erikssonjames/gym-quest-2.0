@@ -3,7 +3,6 @@ package com.heroweight.quests;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.heroweight.quests.catalog.Metric;
 import com.heroweight.quests.catalog.Periods;
 import com.heroweight.quests.catalog.QuestKind;
 import com.heroweight.quests.play.Done;

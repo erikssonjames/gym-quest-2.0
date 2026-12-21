@@ -32,7 +32,7 @@ export default function RecordsScreen() {
       <ScreenHeader
         title="Personal records"
         subtitle="Your best set of every exercise."
-        backTo="/progress"
+        backTo="/profile"
       />
 
       {records.data.length === 0 && (

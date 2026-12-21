@@ -10,6 +10,8 @@ export const textStyle = tva({
     variant: {
       /** One per screen: its name. */
       title: 'text-[32px] leading-[38px] font-extrabold tracking-[-0.6px]',
+      /** The name of a tab, in its `TopBar`: as small as it can be and still say where you are. */
+      barTitle: 'text-[22px] leading-7 font-extrabold tracking-[-0.4px]',
       /** The one headline of a hero card or a dialog. */
       heading: 'text-[18px] leading-6 font-bold tracking-[-0.2px]',
       /** The title of a row or a card. */

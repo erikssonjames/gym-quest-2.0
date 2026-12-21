@@ -1,250 +1,145 @@
 import { Link } from 'expo-router';
-import { Pressable, View } from 'react-native';
 
-import { ApiError, apiBaseUrl } from '@/api/client';
-import { appVersion } from '@/api/context';
-import { useMeta } from '@/api/meta';
 import { useMe } from '@/auth/api';
-import { formatCount } from '@/lib/format';
-import { reportingEnabled } from '@/lib/reporting';
+import { formatCount, formatNumber } from '@/lib/format';
 import { useMembership } from '@/membership/api';
-import { membershipLine, tierName } from '@/membership/plus';
-import { useSanctions } from '@/moderation/api';
 import { useProgression } from '@/progression/api';
-import { PlayerAvatar } from '@/social/player-avatar';
+import { useBadges } from '@/quests/api';
+import { useTierMoment } from '@/quests/tier-moment';
+import { useRecords } from '@/records/api';
+import { PlayerProfile } from '@/social/player-profile';
 import { IconTile } from '@/ui/app-icon';
-import { Button, ButtonText } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
+import { RewardEarned } from '@/ui/game/reward';
+import { HeldXpRow } from '@/ui/game/rows';
 import { ListRow } from '@/ui/list-row';
-import { Screen, ScreenHeader, Section } from '@/ui/screen';
+import { BarButton, Section } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { UnreadDot } from '@/ui/unread';
-import { useStandingNews } from '@/unread/use-unread';
+import { useSeeing } from '@/unread/seen';
+import { useProgressMark, useStandingNews } from '@/unread/use-unread';
 
 /**
- * Profile: who the player is, the way to their own page and their account, and which builds are
- * talking. A player a reviewer decided something about finds the way to it here, at the top until
- * they have read it, and an admin the way to the review
- * queue.
+ * Profile: the player's own profile, the same as anybody else sees it, with the way to customize it
+ * and, behind the gear, the settings. Its `Progress` part also has what is only the player's: what is
+ * held of their XP, and the ways to their records, weekly reports, training analysis and the
+ * leaderboards. A player a reviewer decided something about finds the way to it here, at the top
+ * until they have read it. What went up (a level, a skill, a badge's tier, a record) is marked on this
+ * tab until it is opened, and a badge whose tier the player has not seen yet gets its earned moment at
+ * the top, the first time the screen is in front.
  */
 export default function ProfileScreen() {
   const me = useMe();
-  const meta = useMeta();
-  const sanctions = useSanctions();
-  const progression = useProgression();
-  const membership = useMembership();
-  const inPlace = (sanctions.data ?? []).filter((sanction) => !sanction.liftedAt).length;
   const unread = useStandingNews();
+  const badges = useBadges();
   const user = me.data;
+  const reached = useTierMoment(user?.id, badges.data);
+  useSeeing('progress', user?.id, useProgressMark());
   if (!user) {
     return null; // the layout above only renders the tabs once the account has loaded
   }
-  const name = user.displayName ?? user.username ?? '';
 
   return (
-    <Screen>
-      <ScreenHeader title="Profile" />
-
-      {unread && (
-        <Card size="flush" className="overflow-hidden border-2 border-unread">
-          <ListRow
-            href="/standing"
-            leading={<IconTile name="standing" tone="danger" />}
-            title="Something was decided about your account"
-            titleLines={2}
-            subtitle="Read what, and why. You have not opened it yet."
-            trailing={<UnreadDot />}
+    <PlayerProfile
+      id={user.id}
+      actions={
+        <Link href="/settings" asChild>
+          <BarButton
+            icon="settings"
+            label="Settings"
+            mark={unread && <UnreadDot className="absolute right-1 top-1" />}
           />
+        </Link>
+      }
+      ownProgress={<OwnProgress />}
+      top={
+        <>
+          {unread && (
+            <Card size="flush" className="overflow-hidden border-2 border-unread">
+              <ListRow
+                href="/standing"
+                leading={<IconTile name="standing" tone="danger" />}
+                title="Something was decided about your account"
+                titleLines={2}
+                subtitle="Read what, and why. You have not opened it yet."
+                trailing={<UnreadDot />}
+              />
+            </Card>
+          )}
+          {reached && reached.tierXp !== undefined && (
+            <RewardEarned
+              key={`${reached.id}:${reached.tier}`}
+              label={`Tier ${formatNumber(reached.tier)} unlocked`}
+              xp={reached.tierXp}>
+              <Text variant="muted">{reached.name}</Text>
+            </RewardEarned>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+/** What only the player sees of their own progress: held XP, and the ways into their training. */
+function OwnProgress() {
+  const progression = useProgression();
+  const records = useRecords();
+  const membership = useMembership();
+  const heldXp = progression.data?.heldXp ?? 0;
+
+  return (
+    <>
+      {heldXp > 0 && (
+        <Card size="flush">
+          <HeldXpRow detail="Waits for a reviewer. Not part of your levels yet." xp={heldXp} />
         </Card>
       )}
-
-      <Card>
-        <Link href="/picture" asChild>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Change your picture, avatar or level card"
-            className="active:opacity-80">
-            <View className="flex-row items-center gap-4">
-              <View>
-                <PlayerAvatar animated player={user} size={72} rank={progression.data?.rank.id} />
-              </View>
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text variant="heading" numberOfLines={1}>
-                  {name}
-                </Text>
-                <Text variant="muted">@{user.username}</Text>
-                <Text variant="muted" className="font-semibold text-primary">
-                  Customize profile
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-        </Link>
-      </Card>
-
-      <Section label="Other players">
+      <Section label="Your training" icon="personalRecord" tone="record">
         <Card size="flush">
           <ListRow
-            href={{ pathname: '/players/[id]', params: { id: user.id } }}
-            leading={<IconTile name="players" tone="primary" />}
-            title="Your page"
-            subtitle="Your posts, as others see them, and who follows you"
+            href="/records"
+            leading={<IconTile name="personalRecord" tone="record" />}
+            title="Personal records"
+            subtitle={
+              records.data
+                ? records.data.length > 0
+                  ? `Your best in ${formatCount(records.data.length, 'exercise')}`
+                  : 'Your best set of every exercise'
+                : undefined
+            }
           />
           <Divider />
           <ListRow
-            href="/social-settings"
-            leading={<IconTile name="privacy" />}
-            title="Privacy and notifications"
-            subtitle="Who sees you, and what is sent to your phone"
+            href="/reports"
+            leading={<IconTile name="weeklyReport" tone="record" />}
+            title="Weekly reports"
+            subtitle="What each week you trained came to"
           />
-        </Card>
-      </Section>
-
-      <Section label="Account">
-        <Card size="flush">
-          <ListRow
-            href="/account"
-            leading={<IconTile name="profile" tone="primary" />}
-            title="Account"
-            subtitle="Profile, sign-in and devices"
-          />
-          <Divider />
-          <ListRow
-            href="/your-data"
-            leading={<IconTile name="yourData" />}
-            title="Your data"
-            subtitle="A copy of it, your body weight, the privacy policy and the terms"
-          />
-          {/* Out of sight until Plus is on offer, except for somebody who has it. */}
           {membership.data?.shown && (
             <>
               <Divider />
               <ListRow
-                href="/plus"
-                leading={
-                  <IconTile
-                    name="membership"
-                    tone={membership.data.active ? 'primary' : 'neutral'}
-                  />
-                }
-                title={`HeroWeight ${membership.data.active ? tierName(membership.data.tier) : 'Plus'}`}
-                subtitle={membershipLine(membership.data) ?? 'What is in it'}
-              />
-            </>
-          )}
-          {/* Nearly nobody has anything here, and then there is nothing to show the way to. */}
-          {sanctions.data && sanctions.data.length > 0 && (
-            <>
-              <Divider />
-              <ListRow
-                href="/standing"
-                leading={<IconTile name="standing" tone={unread ? 'danger' : 'neutral'} />}
-                trailing={unread ? <UnreadDot /> : undefined}
-                title="Account standing"
+                href="/analysis"
+                leading={<IconTile name="analysis" tone="record" />}
+                title="Training analysis"
                 subtitle={
-                  inPlace > 0
-                    ? `${formatCount(inPlace, 'sanction')} in place`
-                    : 'Nothing in place any more'
+                  membership.data.active
+                    ? 'Periods, muscles and where it is going'
+                    : 'Part of HeroWeight Plus'
                 }
               />
             </>
           )}
-        </Card>
-      </Section>
-
-      {user.roles.includes('ADMIN') && (
-        <Section label="Admin">
-          <Card size="flush">
-            <ListRow
-              href="/admin/reviews"
-              leading={<IconTile name="review" tone="primary" />}
-              title="Review queue"
-              subtitle="Held XP, appeals, videos and reports that wait for a decision"
-            />
-            <Divider />
-            <ListRow
-              href="/admin/players"
-              leading={<IconTile name="players" tone="primary" />}
-              title="Players"
-              subtitle="Sessions, trust and sanctions of one player"
-            />
-            <Divider />
-            <ListRow
-              href="/admin/operations"
-              leading={<IconTile name="operations" tone="primary" />}
-              title="Operations"
-              subtitle="Data health, jobs and what is waiting"
-            />
-          </Card>
-        </Section>
-      )}
-
-      <Section label="About">
-        <Card size="flush">
-          <ListRow
-            leading={<IconTile name="appVersion" />}
-            title="App"
-            subtitle={`Version ${appVersion}`}
-          />
           <Divider />
           <ListRow
-            leading={<IconTile name="server" />}
-            title="Server"
-            subtitle={
-              meta.data
-                ? `Version ${meta.data.version} · ${meta.data.commit}`
-                : meta.isError
-                  ? 'Unreachable'
-                  : 'Connecting…'
-            }
+            href="/leaderboards"
+            leading={<IconTile name="leaderboard" tone="record" />}
+            title="Leaderboards"
+            subtitle="Sets a reviewer has seen on video"
           />
         </Card>
-        {meta.isError && (
-          <View className="gap-2">
-            <Text variant="muted" className="px-1">
-              {meta.error.message}
-              {meta.error instanceof ApiError && meta.error.requestId
-                ? ` · Reference: ${meta.error.requestId}`
-                : ''}
-            </Text>
-            <Button variant="secondary" onPress={() => meta.refetch()}>
-              <ButtonText>Try again</ButtonText>
-            </Button>
-          </View>
-        )}
       </Section>
-
-      {__DEV__ && (
-        <Section label="Development">
-          <Card size="flush">
-            <ListRow
-              href="/gallery"
-              leading={<IconTile name="gallery" />}
-              title="Component gallery"
-              subtitle={apiBaseUrl}
-            />
-            <Divider />
-            <ListRow
-              href="/video-trial"
-              leading={<IconTile name="video" />}
-              title="Video upload trial"
-              subtitle="Sends a video through the real pipeline"
-            />
-            <Divider />
-            <ListRow
-              href="/crash-trial"
-              leading={<IconTile name="error" />}
-              title="Crash trial"
-              subtitle={
-                reportingEnabled
-                  ? 'Fails on purpose, to see the report arrive'
-                  : 'Fails on purpose. Not reported: no DSN is set'
-              }
-            />
-          </Card>
-        </Section>
-      )}
-    </Screen>
+    </>
   );
 }

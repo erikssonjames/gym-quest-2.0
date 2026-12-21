@@ -52,7 +52,7 @@ export default function OperationsScreen() {
       <ScreenHeader
         title="Operations"
         subtitle="How the service itself is doing. Nothing here is repaired by itself."
-        backTo="/profile"
+        backTo="/settings"
       />
 
       <Card>

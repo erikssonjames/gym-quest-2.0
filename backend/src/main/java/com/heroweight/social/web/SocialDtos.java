@@ -1,19 +1,28 @@
 package com.heroweight.social.web;
 
 import com.heroweight.identity.Face;
+import com.heroweight.progression.PlayerLevels;
+import com.heroweight.quests.Metric;
+import com.heroweight.quests.PlayerBadges;
+import com.heroweight.records.Measure;
+import com.heroweight.records.PlayerRecords;
 import com.heroweight.social.ReactionKind;
 import com.heroweight.social.feed.Feed;
 import com.heroweight.social.feed.Post;
 import com.heroweight.social.feed.PostKind;
 import com.heroweight.social.graph.Graph;
 import com.heroweight.social.graph.Players;
+import com.heroweight.social.profile.Profiles;
 import com.heroweight.social.report.ReportReason;
 import com.heroweight.social.ReportSubject;
+import com.heroweight.training.ExerciseKind;
+import com.heroweight.training.Skill;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -281,4 +290,133 @@ final class SocialDtos {
             @NotNull ReportReason reason,
             @Schema(description = "What the reporter has to say about it. A reviewer reads it.") @Size(max = 500)
                     String note) {}
+
+    @Schema(
+            name = "ProfileProgress",
+            description = "The game side of a player's profile, as anybody may see it: levels, skills, streak, "
+                    + "badges and the latest records. Never what is held of their XP, never what they weigh.")
+    record ProfileProgressResponse(
+            @Schema(description = "The overall level, from all XP.", requiredMode = RequiredMode.REQUIRED) int level,
+            @Schema(description = "Everything the player has earned.", requiredMode = RequiredMode.REQUIRED)
+                    long totalXp,
+            @Schema(description = "XP earned since reaching `level`.", requiredMode = RequiredMode.REQUIRED)
+                    long xpIntoLevel,
+            @Schema(description = "XP between `level` and the next one.", requiredMode = RequiredMode.REQUIRED)
+                    long xpForLevel,
+            @NotNull ProfileRankResponse rank,
+            @Schema(description = "The rank after this one. Missing at the highest rank.") ProfileRankResponse nextRank,
+            @Schema(description = "The levels of all skills added up.", requiredMode = RequiredMode.REQUIRED)
+                    int totalLevel,
+            @Schema(description = "Every skill, in a fixed order.") @NotNull List<ProfileSkillResponse> skills,
+            @Schema(
+                            description = "The weeks in a row the player trained, up to this one, by their own calendar.",
+                            requiredMode = RequiredMode.REQUIRED)
+                    int streakWeeks,
+            @Schema(description = "Every badge in play, in the order badges are listed, also those without a tier.")
+                    @NotNull
+                    List<ProfileBadgeResponse> badges,
+            @Schema(description = "The exercises with the latest records, the latest first. A few at most.") @NotNull
+                    List<ProfileRecordsResponse> records) {
+
+        static ProfileProgressResponse of(Profiles.Progress progress) {
+            PlayerLevels.Standing standing = progress.standing();
+            return new ProfileProgressResponse(
+                    standing.level(),
+                    standing.totalXp(),
+                    standing.xpIntoLevel(),
+                    standing.xpForLevel(),
+                    ProfileRankResponse.of(standing.rank()),
+                    standing.nextRank() == null ? null : ProfileRankResponse.of(standing.nextRank()),
+                    standing.totalLevel(),
+                    standing.skills().stream()
+                            .map(skill -> new ProfileSkillResponse(
+                                    skill.skill(), skill.level(), skill.xp(), skill.xpIntoLevel(), skill.xpForLevel()))
+                            .toList(),
+                    progress.badges().streakWeeks(),
+                    progress.badges().badges().stream()
+                            .map(ProfileBadgeResponse::of)
+                            .toList(),
+                    progress.records().stream().map(ProfileRecordsResponse::of).toList());
+        }
+    }
+
+    @Schema(name = "ProfileRank", description = "A rank, and the level it begins at.")
+    record ProfileRankResponse(
+            @Schema(description = "A stable name, for the app to pick the artwork by.") @NotNull String id,
+            @NotNull String name,
+            @Schema(description = "The overall level it begins at.", requiredMode = RequiredMode.REQUIRED) int level) {
+
+        static ProfileRankResponse of(PlayerLevels.RankShown rank) {
+            return new ProfileRankResponse(rank.id(), rank.name(), rank.level());
+        }
+    }
+
+    @Schema(name = "ProfileSkill", description = "Where a player stands in one skill.")
+    record ProfileSkillResponse(
+            @NotNull Skill skill,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int level,
+            @Schema(description = "XP earned in this skill.", requiredMode = RequiredMode.REQUIRED) long xp,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long xpIntoLevel,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long xpForLevel) {}
+
+    @Schema(name = "ProfileBadge", description = "One badge as a player stands in it.")
+    record ProfileBadgeResponse(
+            @Schema(description = "A name, such as `frequent-lifter`.") @NotNull String id,
+            @NotNull String name,
+            @Schema(description = "What it counts, in a sentence.") @NotNull String detail,
+            @Schema(description = "What it counts, for the app to pick an icon and a unit by.") @NotNull Metric metric,
+            @Schema(description = "The highest tier the player holds. 0 before the first.", requiredMode = RequiredMode.REQUIRED)
+                    int tier,
+            @Schema(description = "How many tiers it has.", requiredMode = RequiredMode.REQUIRED) int tiers,
+            @Schema(description = "What it counts, as it stands now.", requiredMode = RequiredMode.REQUIRED)
+                    long progress,
+            @Schema(description = "What the next tier takes. Missing when the player holds the last one.") Long target) {
+
+        static ProfileBadgeResponse of(PlayerBadges.Shown badge) {
+            return new ProfileBadgeResponse(
+                    badge.id(),
+                    badge.name(),
+                    badge.detail(),
+                    badge.metric(),
+                    badge.tier(),
+                    badge.tiers(),
+                    badge.progress(),
+                    badge.target());
+        }
+    }
+
+    @Schema(name = "ProfileRecords", description = "A player's records in one exercise.")
+    record ProfileRecordsResponse(
+            @NotNull UUID exerciseId,
+            @Schema(description = "The name the exercise had when the player last did it.") @NotNull String exerciseName,
+            @NotNull ExerciseKind kind,
+            @Schema(description = "One per measure the player has a set for.") @NotNull List<ProfileRecordResponse> records) {
+
+        static ProfileRecordsResponse of(PlayerRecords.OfExercise exercise) {
+            return new ProfileRecordsResponse(
+                    exercise.exerciseId(),
+                    exercise.exerciseName(),
+                    exercise.kind(),
+                    exercise.bests().stream()
+                            .map(best -> new ProfileRecordResponse(
+                                    best.measure(),
+                                    best.value(),
+                                    best.reps(),
+                                    best.weightKg(),
+                                    best.seconds(),
+                                    best.achievedAt()))
+                            .toList());
+        }
+    }
+
+    @Schema(name = "ProfileRecord", description = "A player's best set of an exercise by one measure.")
+    record ProfileRecordResponse(
+            @Schema(description = "WEIGHT, ONE_REP_MAX, REPS or SECONDS, as for a personal record.") @NotNull
+                    Measure measure,
+            @Schema(description = "What the measure ranks by: kilograms, reps or seconds.") @NotNull BigDecimal value,
+            @Schema(description = "The reps of the set it is from. Missing for a hold.") Integer reps,
+            @Schema(description = "The weight of that set, or the weight added. Missing when there was none.")
+                    BigDecimal weightKg,
+            @Schema(description = "How long that set was held. Missing for anything but a hold.") Integer seconds,
+            @Schema(description = "When the workout it is from counted as done.") @NotNull Instant achievedAt) {}
 }
