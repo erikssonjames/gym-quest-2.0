@@ -2558,6 +2558,38 @@
         "tags" : [ "social" ]
       }
     },
+    "/api/v1/players/{userId}/progress" : {
+      "get" : {
+        "description" : "Their levels, skills, streak, badges and latest records. Everybody may see them, also of a private account. `player_not_found` as for the page; `account_private` for a player the reader has blocked.",
+        "operationId" : "getPlayerProgress",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileProgress"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "accessToken" : [ ]
+        } ],
+        "summary" : "The game side of a player's profile",
+        "tags" : [ "social" ]
+      }
+    },
     "/api/v1/progression" : {
       "get" : {
         "description" : "A finished workout is paid a moment after it was stored, so its XP can be missing from an answer given right after the workout was sent.",
@@ -5628,6 +5660,222 @@
           }
         },
         "required" : [ "author", "comments", "headline", "id", "kind", "lines", "mine", "occurredAt", "reactions" ]
+      },
+      "ProfileBadge" : {
+        "type" : "object",
+        "description" : "One badge as a player stands in it.",
+        "properties" : {
+          "detail" : {
+            "type" : "string",
+            "description" : "What it counts, in a sentence."
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "A name, such as `frequent-lifter`."
+          },
+          "metric" : {
+            "type" : "string",
+            "description" : "What it counts, for the app to pick an icon and a unit by.",
+            "enum" : [ "WORKOUTS", "SETS", "REPS", "HOLD_SECONDS", "TRAINING_DAYS", "SKILLS_TRAINED", "STREAK_WEEKS" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "progress" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What it counts, as it stands now."
+          },
+          "target" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "What the next tier takes. Missing when the player holds the last one."
+          },
+          "tier" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The highest tier the player holds. 0 before the first."
+          },
+          "tiers" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many tiers it has."
+          }
+        },
+        "required" : [ "detail", "id", "metric", "name", "progress", "tier", "tiers" ]
+      },
+      "ProfileProgress" : {
+        "type" : "object",
+        "description" : "The game side of a player's profile, as anybody may see it: levels, skills, streak, badges and the latest records. Never what is held of their XP, never what they weigh.",
+        "properties" : {
+          "badges" : {
+            "type" : "array",
+            "description" : "Every badge in play, in the order badges are listed, also those without a tier.",
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileBadge"
+            }
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The overall level, from all XP."
+          },
+          "nextRank" : {
+            "$ref" : "#/components/schemas/ProfileRank",
+            "description" : "The rank after this one. Missing at the highest rank."
+          },
+          "rank" : {
+            "$ref" : "#/components/schemas/ProfileRank"
+          },
+          "records" : {
+            "type" : "array",
+            "description" : "The exercises with the latest records, the latest first. A few at most.",
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileRecords"
+            }
+          },
+          "skills" : {
+            "type" : "array",
+            "description" : "Every skill, in a fixed order.",
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileSkill"
+            }
+          },
+          "streakWeeks" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The weeks in a row the player trained, up to this one, by their own calendar."
+          },
+          "totalLevel" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The levels of all skills added up."
+          },
+          "totalXp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Everything the player has earned."
+          },
+          "xpForLevel" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP between `level` and the next one."
+          },
+          "xpIntoLevel" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP earned since reaching `level`."
+          }
+        },
+        "required" : [ "badges", "level", "rank", "records", "skills", "streakWeeks", "totalLevel", "totalXp", "xpForLevel", "xpIntoLevel" ]
+      },
+      "ProfileRank" : {
+        "type" : "object",
+        "description" : "A rank, and the level it begins at.",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "description" : "A stable name, for the app to pick the artwork by."
+          },
+          "level" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The overall level it begins at."
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "level", "name" ]
+      },
+      "ProfileRecord" : {
+        "type" : "object",
+        "description" : "A player's best set of an exercise by one measure.",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the workout it is from counted as done."
+          },
+          "measure" : {
+            "type" : "string",
+            "description" : "WEIGHT, ONE_REP_MAX, REPS or SECONDS, as for a personal record.",
+            "enum" : [ "WEIGHT", "ONE_REP_MAX", "REPS", "SECONDS" ]
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The reps of the set it is from. Missing for a hold."
+          },
+          "seconds" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How long that set was held. Missing for anything but a hold."
+          },
+          "value" : {
+            "type" : "number",
+            "description" : "What the measure ranks by: kilograms, reps or seconds."
+          },
+          "weightKg" : {
+            "type" : "number",
+            "description" : "The weight of that set, or the weight added. Missing when there was none."
+          }
+        },
+        "required" : [ "achievedAt", "measure", "value" ]
+      },
+      "ProfileRecords" : {
+        "type" : "object",
+        "description" : "A player's records in one exercise.",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "exerciseName" : {
+            "type" : "string",
+            "description" : "The name the exercise had when the player last did it."
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WEIGHTS", "BODYWEIGHT", "HOLD" ]
+          },
+          "records" : {
+            "type" : "array",
+            "description" : "One per measure the player has a set for.",
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileRecord"
+            }
+          }
+        },
+        "required" : [ "exerciseId", "exerciseName", "kind", "records" ]
+      },
+      "ProfileSkill" : {
+        "type" : "object",
+        "description" : "Where a player stands in one skill.",
+        "properties" : {
+          "level" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skill" : {
+            "type" : "string",
+            "enum" : [ "PUSH", "PULL", "LEGS", "CORE" ]
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "XP earned in this skill."
+          },
+          "xpForLevel" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "xpIntoLevel" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "level", "skill", "xp", "xpForLevel", "xpIntoLevel" ]
       },
       "Progression" : {
         "type" : "object",

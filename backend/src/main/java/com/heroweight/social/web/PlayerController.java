@@ -4,9 +4,11 @@ import com.heroweight.identity.CurrentUser;
 import com.heroweight.social.feed.Feed;
 import com.heroweight.social.graph.Graph;
 import com.heroweight.social.graph.Players;
+import com.heroweight.social.profile.Profiles;
 import com.heroweight.social.web.SocialDtos.FeedPageResponse;
 import com.heroweight.social.web.SocialDtos.PlayerCardResponse;
 import com.heroweight.social.web.SocialDtos.PlayerPageResponse;
+import com.heroweight.social.web.SocialDtos.ProfileProgressResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -34,11 +36,13 @@ class PlayerController {
     private final Players players;
     private final Graph graph;
     private final Feed feed;
+    private final Profiles profiles;
 
-    PlayerController(Players players, Graph graph, Feed feed) {
+    PlayerController(Players players, Graph graph, Feed feed, Profiles profiles) {
         this.players = players;
         this.graph = graph;
         this.feed = feed;
+        this.profiles = profiles;
     }
 
     @GetMapping
@@ -64,6 +68,17 @@ class PlayerController {
                     + "for a player who is not there, who is banned, or who has blocked the reader.")
     PlayerPageResponse page(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID userId) {
         return PlayerPageResponse.of(players.page(caller.userId(), userId));
+    }
+
+    @GetMapping("/{userId}/progress")
+    @Operation(
+            operationId = "getPlayerProgress",
+            summary = "The game side of a player's profile",
+            description = "Their levels, skills, streak, badges and latest records. Everybody may see them, also "
+                    + "of a private account. `player_not_found` as for the page; `account_private` for a player "
+                    + "the reader has blocked.")
+    ProfileProgressResponse progress(@AuthenticationPrincipal CurrentUser caller, @PathVariable UUID userId) {
+        return ProfileProgressResponse.of(profiles.of(caller.userId(), userId));
     }
 
     @GetMapping("/{userId}/posts")

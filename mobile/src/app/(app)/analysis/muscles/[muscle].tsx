@@ -41,12 +41,12 @@ export default function MuscleSetsScreen() {
     );
   }
   if (!membership.data.shown) {
-    return <Redirect href="/progress" />;
+    return <Redirect href="/profile" />;
   }
   if (!active || hasCode(sets.error, 'membership_required')) {
     return (
       <Screen>
-        <ScreenHeader title={muscleName(muscle)} backTo="/progress" />
+        <ScreenHeader title={muscleName(muscle)} backTo="/profile" />
         <PartOfPlus
           icon="analysis"
           what="Training analysis"

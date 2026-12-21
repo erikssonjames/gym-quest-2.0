@@ -1,6 +1,6 @@
 package com.heroweight.quests.web;
 
-import com.heroweight.quests.catalog.Metric;
+import com.heroweight.quests.Metric;
 import com.heroweight.quests.catalog.QuestKind;
 import com.heroweight.quests.play.Badges;
 import com.heroweight.quests.play.QuestSubmission;

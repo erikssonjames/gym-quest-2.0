@@ -22,7 +22,7 @@ describe('notificationHref', () => {
 
   it('opens a screen of its own for the rest', () => {
     expect(notificationHref('FOLLOW_REQUESTS', undefined)).toBe('/follow-requests');
-    expect(notificationHref('BADGES', undefined)).toBe('/progress');
+    expect(notificationHref('BADGES', undefined)).toBe('/profile');
     expect(notificationHref('QUESTS', undefined)).toBe('/quests');
     expect(notificationHref('LEADERBOARDS', undefined)).toBe('/leaderboards');
     expect(notificationHref('STANDING', undefined)).toBe('/standing');

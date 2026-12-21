@@ -30,7 +30,7 @@ export default function StandingScreen() {
       <ScreenHeader
         title="Account standing"
         subtitle="What a reviewer decided about your account, and why."
-        backTo="/profile"
+        backTo="/settings"
       />
 
       {sanctions.data.length === 0 && (

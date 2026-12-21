@@ -26,7 +26,7 @@ export default function CrashTrialScreen() {
             ? 'Both failures are reported.'
             : 'Nothing is reported: this build has no EXPO_PUBLIC_SENTRY_DSN.'
         }
-        backTo="/profile"
+        backTo="/settings"
       />
       <Card>
         <Text>Fail while drawing. The crash screen takes over, with a way to try again.</Text>

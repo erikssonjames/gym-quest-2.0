@@ -57,6 +57,7 @@ import {
   Scale,
   Search,
   Server,
+  Settings,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -121,6 +122,8 @@ const ICONS = {
   showPassword: Eye,
   hidePassword: EyeOff,
   profile: UserRound,
+  // The way from the profile to the account, privacy and everything else about the app.
+  settings: Settings,
   phone: Smartphone,
   computer: Monitor,
   signOut: LogOut,

@@ -93,7 +93,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   only while it is evidence (`docs/decisions/0023`).
 - Who may see whom is asked when something is read, from `social.graph.Graph`: never copy a post
   to a follower or cache what a reader may read (`docs/decisions/0027`). Privacy covers the feed
-  and the lists of followers; names, levels and leaderboards are everybody's.
+  and the lists of followers; names, levels and leaderboards are everybody's, and so is the game side of a
+  profile (`social.profile.Profiles`: skills, streak, badges, latest records), which each module hands out
+  through a public service of its own and never with held XP or body weight (`docs/decisions/0054`).
 - Something gets onto the feed by an event of the module that owns it, which says in words what
   happened; `social.feed.Posting` keeps the sentence. What stops holding is a row of
   `feed_withheld`, never a deleted post (`docs/decisions/0028`).
@@ -181,7 +183,7 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   what is on it, and the tab bar compares that with what is there now.
 - The tab bar is two files: the system's own on an iPhone (`(tabs)/_layout.ios.tsx`, glass from iOS 26)
   and the app's everywhere else (`(tabs)/_layout.tsx`). What is on it is in
-  `mobile/src/navigation/tabs.ts`. The iPhone's draws all five tabs at the start, so what a tab does
+  `mobile/src/navigation/tabs.ts`. The iPhone's draws all four tabs at the start, so what a tab does
   on being looked at asks `useIsFocused` (`docs/decisions/0043`).
 - A player is shown by `PlayerAvatar`, never by a letter or an icon. A picture is drawn again by the
   backend before it is kept, and can be read by anybody who has its id (`docs/decisions/0039`).

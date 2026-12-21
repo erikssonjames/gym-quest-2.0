@@ -1,18 +1,16 @@
 import { Link, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
-import { View } from 'react-native';
 
 import { useMe } from '@/auth/api';
 import { formatCount, formatNumber } from '@/lib/format';
 import { useUnreadNotifications } from '@/notifications/api';
 import { useFeed, useLatestPosts, useSocialSettings } from '@/social/api';
 import { PostCard } from '@/social/post-card';
-import { iconFor, IconTile } from '@/ui/app-icon';
-import { Button, ButtonIcon } from '@/ui/button';
+import { IconTile } from '@/ui/app-icon';
 import { Card } from '@/ui/card';
 import { Divider } from '@/ui/divider';
 import { ListRow } from '@/ui/list-row';
-import { Loading, Screen, ScreenHeader } from '@/ui/screen';
+import { BarButton, Loading, Screen, TopBar } from '@/ui/screen';
 import { EmptyState, ErrorState } from '@/ui/states';
 import { SubmitButton } from '@/ui/submit-button';
 import { UnreadCount } from '@/ui/unread';
@@ -22,7 +20,8 @@ import { useSeeing } from '@/unread/seen';
 /**
  * Feed: what the people the player follows have done, and what the player did, the newest first.
  * Milestones post themselves; a session is only here when its player shared it. In the header are
- * the ways to other players and to what the player was told. What is on screen counts as seen.
+ * the ways to the leaderboards, to other players and to what the player was told. What is on screen
+ * counts as seen.
  */
 export default function FeedScreen() {
   const feed = useFeed();
@@ -42,30 +41,36 @@ export default function FeedScreen() {
   }
 
   return (
-    <Screen>
-      <ScreenHeader
-        title="Feed"
-        accessory={
-          <View className="flex-row gap-2">
-            <Link href="/players" asChild>
-              <Button variant="secondary" size="icon" aria-label="Find players">
-                <ButtonIcon as={iconFor('follow')} />
-              </Button>
-            </Link>
-            <Link href="/notifications" asChild>
-              <Button
-                variant="secondary"
-                size="icon"
-                aria-label={
-                  unread > 0 ? `Notifications, ${formatNumber(unread)} unread` : 'Notifications'
-                }>
-                <ButtonIcon as={iconFor('notifications')} />
-                <UnreadCount count={unread} className="absolute right-1.5 top-1.5" />
-              </Button>
-            </Link>
-          </View>
-        }
-      />
+    <Screen
+      header={
+        <TopBar
+          title="Feed"
+          actions={
+            <>
+              <Link href="/leaderboards" asChild>
+                <BarButton icon="leaderboard" label="Leaderboards" />
+              </Link>
+              <Link href="/players" asChild>
+                <BarButton icon="follow" label="Find players" />
+              </Link>
+              <Link href="/notifications" asChild>
+                <BarButton
+                  icon="notifications"
+                  label={
+                    unread > 0 ? `Notifications, ${formatNumber(unread)} unread` : 'Notifications'
+                  }
+                  mark={
+                    <UnreadCount
+                      count={unread}
+                      className="absolute -right-0.5 -top-0.5 border-2 border-background"
+                    />
+                  }
+                />
+              </Link>
+            </>
+          }
+        />
+      }>
 
       {requests > 0 && (
         <Card size="flush">

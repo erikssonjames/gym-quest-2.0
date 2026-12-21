@@ -7,7 +7,7 @@ import type { components } from '@/api/schema';
 import { CHECKS } from '@/integrity/api';
 import { BADGES, QUESTS } from '@/quests/keys';
 import { LEADERBOARDS, RECORDS } from '@/records/keys';
-import { FEED } from '@/social/keys';
+import { FEED, PROFILES } from '@/social/keys';
 
 /**
  * What the app asks the backend about XP, levels and ranks. Levels are worked out by the backend:
@@ -89,6 +89,7 @@ export function refreshProgressionSoon(): void {
       queryClient.invalidateQueries({ queryKey: RECORDS });
       queryClient.invalidateQueries({ queryKey: LEADERBOARDS });
       queryClient.invalidateQueries({ queryKey: FEED });
+      queryClient.invalidateQueries({ queryKey: PROFILES });
     }, delay)
   );
 }

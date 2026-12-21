@@ -52,7 +52,10 @@ and bars `rounded-full`. Buttons and inputs are `h-13` (52px); list rows are at 
 
 ## Rules for screens
 
-- Wrap a screen in `Screen`, start it with a `ScreenHeader`, and group the rest in `Section`s.
+- Wrap a screen in `Screen`, start it with a `ScreenHeader`, and group the rest in `Section`s. A tab,
+  and a player's profile, has a `TopBar` in `Screen`'s `header` instead: one thin row that stays at
+  the top, with the name in `barTitle` (22px) and what to do from there as `BarButton`s, icons without
+  a fill, centred on the title. What the screen is for starts right under it.
 - Text goes through `Text` with a `variant`. A screen does not set a font size or weight.
 - A colour comes from a token class. No hex values and no Tailwind palette colours (`bg-red-500`).
 - An icon is asked for by meaning: `<AppIcon name="email" />`, `<IconTile name="phone" />`. Add the
@@ -150,7 +153,7 @@ Added as the game's art, not (yet) in the design system artifact
 ([decision 30](decisions/0030-the-art-is-drawn-from-numbers-in-the-app.md)):
 
 - `RankEmblem` (`game/rank-emblem.tsx`) takes the rank's `id` and a `size`. It leads a row at
-  40, stands at 48 on Progress and in the list of ranks, at 56 beside a player's name, and at 144
+  40, stands at 48 on a profile and in the list of ranks, at 56 beside a player's name, and at 144
   on the level-up screen. It is the one thing in the app with colours of its own: bronze is
   bronze in both themes. It never gets a tile behind it and never glows by itself.
 - `BadgeEmblem` (`game/badge-emblem.tsx`) takes the badge's `icon`, its `tier` and its

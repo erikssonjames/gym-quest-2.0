@@ -25,7 +25,8 @@ const UIButton = createButton({
   Spinner: ActivityIndicator,
   Icon: StyledUIIcon,
 });
-// HeroWeight: a button is 52px tall with radius-md and fills the width it is given. Pressed drops to
+// HeroWeight: a button is 52px tall with radius-md and fills the width it is given. `bar` is the
+// 40px round icon of a `TopBar` (`BarButton` in `screen.tsx`). Pressed drops to
 // 80% opacity and disabled to 50%. `reward` is for claiming a reward and nothing else.
 const buttonStyle = tva({
   base: 'flex-row items-center justify-center gap-2 rounded-md data-[active=true]:opacity-80 data-[disabled=true]:opacity-50 data-[focus-visible=true]:web:outline-none data-[focus-visible=true]:web:ring-2 data-[focus-visible=true]:web:ring-ring',
@@ -44,6 +45,7 @@ const buttonStyle = tva({
       sm: 'h-10 px-3',
       inline: 'px-0 py-1',
       icon: 'h-13 w-13',
+      bar: 'h-10 w-10 rounded-full',
     },
   },
 });
@@ -64,6 +66,7 @@ const buttonTextStyle = tva({
       sm: 'text-[13px] leading-[18px]',
       inline: '',
       icon: '',
+      bar: '',
     },
   },
 });
@@ -76,6 +79,7 @@ const buttonSpinnerStyle = tva({
       sm: '',
       inline: '',
       icon: '',
+      bar: '',
     },
   },
 });
@@ -97,6 +101,7 @@ const buttonIconStyle = tva({
       sm: 'h-4 w-4',
       inline: 'h-4 w-4',
       icon: '',
+      bar: 'h-6 w-6',
     },
   },
 });

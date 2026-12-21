@@ -140,7 +140,7 @@ function Consent() {
         label="I agree to this being sent to Anthropic"
         error={attempted && !checked ? 'Agree to have workouts built with AI' : undefined}>
         <Text>
-          I agree to this being sent to Anthropic. I can take it back at any time under Profile, Your data.
+          I agree to this being sent to Anthropic. I can take it back at any time under Profile, Settings, Your data.
         </Text>
       </CheckRow>
       <ErrorNotice error={agree.error} />

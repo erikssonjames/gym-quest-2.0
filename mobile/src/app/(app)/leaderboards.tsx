@@ -47,7 +47,7 @@ export default function LeaderboardsScreen() {
       <ScreenHeader
         title="Leaderboards"
         subtitle="A set gets on a leaderboard when a reviewer has seen it on video."
-        backTo="/progress"
+        backTo="/profile"
       />
 
       {leftOut && (

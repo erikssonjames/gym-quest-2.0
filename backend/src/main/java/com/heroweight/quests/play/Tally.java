@@ -1,6 +1,6 @@
 package com.heroweight.quests.play;
 
-import com.heroweight.quests.catalog.Metric;
+import com.heroweight.quests.Metric;
 import com.heroweight.quests.catalog.Periods;
 import com.heroweight.quests.catalog.QuestKind;
 import com.heroweight.training.Skill;

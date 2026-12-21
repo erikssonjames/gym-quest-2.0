@@ -5,7 +5,7 @@ import { unwrap } from '@/api/errors';
 import { queryClient } from '@/api/query-client';
 import type { components } from '@/api/schema';
 
-import { FEED, SOCIAL } from './keys';
+import { FEED, PROFILES, SOCIAL } from './keys';
 
 /**
  * What the app asks the backend about other players: the feed, the people a player follows and is
@@ -23,6 +23,7 @@ export type Comment = components['schemas']['Comment'];
 export type CommentPage = components['schemas']['CommentPage'];
 export type PlayerCard = components['schemas']['PlayerCard'];
 export type PlayerPage = components['schemas']['PlayerPage'];
+export type ProfileProgress = components['schemas']['ProfileProgress'];
 export type Relation = PlayerCard['relation'];
 export type FollowRequest = components['schemas']['FollowRequest'];
 export type SocialSettings = components['schemas']['SocialSettings'];
@@ -220,6 +221,19 @@ export function usePlayerPage(userId: string, enabled: boolean = true) {
     queryKey: pageKey(userId),
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/players/{userId}', { params: { path: { userId } } })),
+    enabled,
+  });
+}
+
+/**
+ * The game side of a player's profile: levels, skills, streak, badges and the latest records. Anybody
+ * may see it, also of a private account; only a block hides it, so it is not asked for then.
+ */
+export function usePlayerProgress(userId: string, enabled: boolean = true) {
+  return useQuery({
+    queryKey: [...PROFILES, userId],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/players/{userId}/progress', { params: { path: { userId } } })),
     enabled,
   });
 }

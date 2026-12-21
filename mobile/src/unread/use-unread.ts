@@ -12,7 +12,7 @@ import { useLatestPosts, useSocialSettings } from '@/social/api';
 import { feedNews, progressMark, progressNews, standingMark, standingNews } from './news';
 import { markSeen, useSeen } from './seen';
 
-/** How far the player has come, as the mark the Progress screen leaves. */
+/** How far the player has come, as the mark their own profile leaves. */
 export function useProgressMark(): string | undefined {
   const progression = useProgression();
   const badges = useBadges();
@@ -35,8 +35,8 @@ export function useStandingNews(): boolean {
 
 /**
  * What waits behind each tab: rewards to claim on Train, what the player was told and new posts on
- * Feed, what went up on Progress, and a decision about the account on Profile. A number is things
- * that want something from the player; everything else is just new.
+ * Feed, and on Profile what went up and a decision about the account. A number is things that want
+ * something from the player; everything else is just new.
  */
 export function useUnread() {
   const userId = useMe().data?.id;

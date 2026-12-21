@@ -44,7 +44,7 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Account" backTo="/profile" />
+      <ScreenHeader title="Account" backTo="/settings" />
       <ProfileSection user={user} />
       <SignInSection user={user} />
       <DevicesSection />

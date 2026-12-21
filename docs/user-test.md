@@ -40,7 +40,7 @@ Open <http://localhost:8084>, at the width of a phone.
   `EXPO_PUBLIC_API_URL=http://<that address>:8090`. Not tried yet.
 
 Flows in one area are written to be walked in order. The order matters where a player is used
-twice; a flow says so. `Sign in as` means: sign out (Profile, Account) and sign in.
+twice; a flow says so. `Sign in as` means: sign out (Profile, Settings, Account) and sign in.
 
 Up to four sets can be tapped in quickly. Five or more sets logged within seconds of each other
 count as typed in afterwards and pay half, which is a flow of its own (D5).
@@ -116,10 +116,10 @@ for 15 minutes: try it on `outdated` only after A11.
 2. Use the code from the email and set a new password. *`Password changed`; the old one no longer
    works, the new one does.* Remember it: `rookie` is used again in A6 to A8, B, C and H.
 
-**A6. The profile.** As `rookie`, Profile, `Account`. Change the username and the display name.
+**A6. The profile.** As `rookie`, Profile, Settings, `Account`. Change the username and the display name.
 *`Saved`, and Profile shows them.* Sign in uses the email, so the player is still found.
 
-**A6b. Picture and avatar.** As `rookie`, Profile, `Change picture`.
+**A6b. Picture and avatar.** As `rookie`, Profile, `Customize profile`.
 1. Choose an avatar. *It shows at the top at once, and on Profile.*
 2. Choose a photo that is not square. *The middle of it, round, on Profile, the feed and the boards.*
 3. Take the photo down. *The avatar is back.* Try a file that is no picture. *Refused, with the reason.*
@@ -144,7 +144,7 @@ can be reached.*
 **A11. The terms changed.** Sign in as `outdated`. *`The terms have changed`, without a date of
 birth.* Continue without agreeing, then agree.
 
-**A12. Your data.** As `veteran`, Profile, `Your data`.
+**A12. Your data.** As `veteran`, Profile, Settings, `Your data`.
 1. Open the privacy policy, the terms and `Deleting your account`. *Each opens.*
 2. `Download your data`. *One file, with the sessions, XP and the body weight in it.*
 3. `Write to us`. *The email program, or a hint where to write.*
@@ -152,13 +152,14 @@ birth.* Continue without agreeing, then agree.
 
 ## B. The shell
 
-**B1. Every tab**, as `veteran` and then as `rookie`: Train, Workouts, Feed, Progress, Profile.
-*With `rookie` every list says what will be there, and nothing looks broken or still loading.*
+**B1. Every tab**, as `veteran` and then as `rookie`: Train, Workouts, Feed, Profile.
+*With `rookie` every list says what will be there, and nothing looks broken or still loading. The name
+of each tab is one thin line at the top, level with its icons, and stays there while the tab scrolls.*
 
 **B1b. What is unread.** As `excluded`, look at the tab bar. *A number on Train for the rewards to
 claim and on Feed for the notifications, and a dot on Profile for the account standing.* Open
-Profile. *The decision is at the top, marked.* Read it and come back. *The dot and the marks are
-gone, also after a reload.* Claim rewards until a level is reached. *A dot on Progress, until it is
+Profile. *The decision is at the top, marked, and the gear has a dot too.* Read it and come back. *The dot and the marks are
+gone, also after a reload.* Claim rewards until a level is reached. *A dot on Profile, until it is
 opened.* As somebody who follows a player who has posted since: *a dot on Feed.*
 
 **B1c. The iPhone's own tab bar.** Only on an iPhone, with iOS 26 for the glass. Repeat B1 and B1b,
@@ -228,18 +229,18 @@ much lower.*
 
 ## D. Progression
 
-Open Progress once after signing in, before training. A moment plays when the phone sees a
+Open Profile once after signing in, before training. A moment plays when the phone sees a
 number change, so it has to have seen the old one. Do not claim a quest first: its XP is enough
 to reach the level.
 
 **D1. A level.** As `levelup`: four sets of ten push-ups, finish. *The XP counts up, then the level
 moment, once. Going back and forth does not bring it again.*
 
-**D2. A rank.** As `rankup`, the same. *`Iron reached`, with its emblem.* Progress, then the rank.
+**D2. A rank.** As `rankup`, the same. *`Iron reached`, with its emblem.* Profile, then the rank.
 *`Ranks` lists them all, with yours marked and
-the ones ahead of you grey. The level card on Train and Progress has the look of the new rank.*
+the ones ahead of you grey. The level card on Train and Profile has the look of the new rank.*
 
-**D3. Skills.** Still `rankup`, Progress. *Push has grown by the push-ups, the other three have
+**D3. Skills.** Still `rankup`, Profile. *Push has grown by the push-ups, the other three have
 not.*
 
 **D4. The day's limit.** As `maxedout`, three sets. *No XP, and the session says the day's limit is
@@ -252,15 +253,15 @@ screen says to tick each set as you do it.* Finish.
 ## E. Integrity and standing
 
 **E1. A session is held.** As `heavy`, four sets of bench press, 120 kg for 8. *The session says its
-XP is held, and Progress shows the held amount on its own line. The level has not moved.*
+XP is held, and Profile shows the held amount on its own line, at the top of `Progress`. The level has not moved.*
 Afterwards decide it in I2 and come back. *Paid, with a notification.*
 
 **E2. Trust counts.** As `distrusted`, three sets of 85 kg for 8. *Held.* Others are paid for the
 same jump.
 
-**E3. Held for a while.** As `waiting`, Progress. *600 XP held.* Open both sessions from Train.
+**E3. Held for a while.** As `waiting`, Profile. *600 XP held.* Open both sessions from Train.
 
-**E4. XP taken back.** As `reversed`, Profile, `Account standing`. *What happened, why, and the
+**E4. XP taken back.** As `reversed`, Profile, Settings, `Account standing`. *What happened, why, and the
 session it is about.* Send an empty appeal, then a real one. *The empty one is refused; the real
 one shows as waiting and cannot be sent twice.*
 
@@ -283,10 +284,10 @@ does the tab.* Press it.
 3. Claim `Train today` or whatever is first today, then delete the session called `Today`. *The
    reward goes with it: the total is lower, and the quest is open again.*
 
-**F3. A badge's tier.** As `tiershort`, open Progress, then train one set. *Back on Progress
-`Frequent Lifter` reaches tier 2, with a moment that plays once.*
+**F3. A badge's tier.** As `tiershort`, open Profile, then train one set. *Back on Profile
+`Frequent Lifter` reaches tier 2, with a moment that plays once at the top.*
 
-**F4. The streak.** As `streaker`, Progress. *Five weeks, not six.* Train one set. *Six.*
+**F4. The streak.** As `streaker`, Profile. *Five weeks, not six.* Train one set. *Six.*
 
 **F5. A skill quest waits.** As `filmer`, `All quests`, `Skill quests`. *Two are waiting for a
 reviewer, and a second video cannot be handed in.* After I3 come back. *The accepted one can be
@@ -299,7 +300,7 @@ test video and `Hand in`. *It uploads, is checked, and waits for a reviewer.*
 
 **G1. A new record.** As `nils`, bench press 1 set of 115 kg for 1. *`New record` on the session.*
 
-**G2. Personal records.** As `veteran`, Progress, `Personal records`. *The best of every exercise,
+**G2. Personal records.** As `veteran`, Profile, `Personal records`. *The best of every exercise,
 and the estimated one-rep max as a multiple of the body weight. Without a body weight (A12) the
 multiple is gone.*
 
@@ -348,6 +349,18 @@ when a reviewer has decided (I5).*
 are gone for both.* Unblock under `Privacy and notifications`. *They see each other again, and
 nobody follows anybody by itself.*
 
+**H8b. A profile.** As `nils`, open `oskar` from the feed or `Find a player`, and then your own Profile tab.
+*The same screen both times: the name in the top bar; the picture with followers, following and the week
+streak beside it; the rank and level under it; one button; and `Progress` and `Posts` to switch between, in
+the upper half of the screen.* `Progress`: *the level card, the rank, the total level, the skills,
+the latest records and every badge, the held ones first.* As `rookie`, open `hermit`, the private account of H2.
+*`Progress` shows everything; `Posts` says the account is private.* Back as `nils`, your own: *`Customize profile` in place of
+`Follow`; above the rest of `Progress`, held XP when there is any and `Your training` (personal records, weekly
+reports, the analysis with Plus, leaderboards); the rank opens the ranks; no report or block at the foot.* Four
+tabs, no Progress. Feed has `Leaderboards` in its header.
+The gear opens Settings. *Privacy, account, your data, Plus and the rest are there, and Back returns to Profile.*
+Check both themes.
+
 **H9. Notifications.** As `notified`, the bell on Feed. *Ten, one of every kind, and the number
 goes away.* Press each one. *It opens what it is about.* `Your week of …` opens the report of last week.
 
@@ -360,7 +373,7 @@ goes away.* Press each one. *It opens what it is about.* `Your week of …` open
 
 ## I. Reviewing, as `boss`
 
-**I1. The queue.** Profile, `Review queue`. *Eleven to begin with, the oldest first, at least two
+**I1. The queue.** Profile, Settings, `Review queue`. *Eleven to begin with, the oldest first, at least two
 of every kind.*
 
 **I2. Held XP.** The two of `waiting`: pay one, turn the other down. *As `waiting`: one paid and one
@@ -392,12 +405,12 @@ picture down`. *Asked first. As `maja`: told, and shown by an avatar.*
 `Erase now`. *An email to `viktor`; both are signed out and cannot be found.* Sign in as
 `viktor`. *`Welcome back`.*
 
-**I9. Operations.** Profile, `Operations`. *Everything in order.* `Run the checks now`. *Still in
+**I9. Operations.** Profile, Settings, `Operations`. *Everything in order.* `Run the checks now`. *Still in
 order, after everything above.* Anything else is a finding, and the most serious kind.
 
 ## J. When something breaks
 
-**J1. The crash screen.** Profile, `Crash trial` (development builds only), `Fail to draw`.
+**J1. The crash screen.** Profile, Settings, `Crash trial` (development builds only), `Fail to draw`.
 *`Something went wrong`, and `Try again` brings the app back.*
 
 **J2. The backend is gone.** `docker compose stop user-test-backend`, then use the app. *Every screen
@@ -408,26 +421,26 @@ says it cannot reach HeroWeight. Nothing that was logged is lost.* Start it agai
 
 It is shown to everybody here, and in production to nobody yet but those who were given it.
 
-**K1. What it is.** As `veteran`, Profile, `HeroWeight Plus`. *You do not have it, and it cannot be bought
+**K1. What it is.** As `veteran`, Profile, Settings, `HeroWeight Plus`. *You do not have it, and it cannot be bought
 yet. `Free` and `Plus` are listed with what is in each, and what is never sold.
 Nothing says Plus Lite or Plus Max.*
 
-**K2. With Plus.** As `member`, Profile. *The row says until when. The screen says `You have Plus` and
+**K2. With Plus.** As `member`, Profile, Settings. *The row says until when. The screen says `You have Plus` and
 the same day, and marks Plus as `Yours`. `Charts of all time` there opens the personal records,
 `Training analysis` the analysis, and `Supporter avatars` and `Level card styles` open `Customize profile`.*
 
-**K3. Plus that ended.** As `lapsed`, Profile. *The row and the screen say when it ended.*
+**K3. Plus that ended.** As `lapsed`, Profile, Settings. *The row and the screen say when it ended.*
 
 **K4. Giving it.** As `boss`, `Find a player`, `lapsed`, `HeroWeight Plus`.
 1. Choose `Plus Lite` and `Give 30 days`. *`Has Plus Lite`, until thirty days from now.* Again. *Sixty.*
-2. Sign in as `lapsed`. *The row on Profile says `HeroWeight Plus Lite` and the same day. `Training analysis` on
-   Progress opens, and `Build with AI` still has no tries. The Plus screen lists `Plus Lite` as `Yours`, and `Plus`.*
+2. Sign in as `lapsed`. *The row in Settings says `HeroWeight Plus Lite` and the same day. `Training analysis` on
+   Profile opens, and `Build with AI` still has no tries. The Plus screen lists `Plus Lite` as `Yours`, and `Plus`.*
 3. As `boss`, choose `Plus Max` and `Give 30 days`. *`Has Plus Max`.* As `lapsed`, `Build with AI`. *Thirty left.* The Plus
    screen. *`Plus Max` as `Yours`, in place of `Plus`.*
 4. As `boss`, `End it now`. *`Does not have Plus`, ended today.*
 
 **K5. Charts of an exercise.**
-1. As `veteran`, who never had Plus, Progress, `Personal records`, `Charts and sessions` under `Bench Press`.
+1. As `veteran`, who never had Plus, Profile, `Personal records`, `Charts and sessions` under `Bench Press`.
    *A chart each of the heaviest set, the estimated one-rep max, the average working weight and the volume. A
    line says which day they start on, 90 days with today.* `Show all` under `Sessions`. *Five months of them, and the
    oldest opens.*
@@ -450,11 +463,11 @@ with `ANTHROPIC_API_KEY` set to try the real one.
 5. Build one and leave the screen while it works. Come back. *It is there.*
 6. Write `no answer` as the wish, and then `decline`. *The first says to try again, the second to say it in
    another way. Neither costs a try.*
-7. Profile, `Your data`, `Workouts built with AI`, `Take it back`. *`Build with AI` asks again, and the last
+7. Profile, Settings, `Your data`, `Workouts built with AI`, `Take it back`. *`Build with AI` asks again, and the last
    workout is gone.*
 8. As `lapsed`, `Build with AI`. *No tries left, and the way to HeroWeight Plus.* As `member`. *Fifteen.*
 
-**K7. Training analysis.** As `member`, Progress, `Training analysis`.
+**K7. Training analysis.** As `member`, Profile, `Training analysis`.
 1. *The last 30 days next to the 30 before them, with the dates in words. Every number has what it was and the
    change.* Choose `Week`, `90 days`, `Year`. *Everything follows. The year says when your first session was,
    and has no share of what was nothing.*
@@ -467,13 +480,13 @@ with `ANTHROPIC_API_KEY` set to try the real one.
 6. An exercise at the bottom, `Bench Press`. *Its numbers, which way it is going and from how many sessions, how many
    times your body weight, and every record with the day.* Then `Dip`. *`No new best in` so many sessions.*
 7. Open the newest session from the calendar, delete it and go back. *One session fewer, and its sets are gone
-   from the muscles.* Progress. *No level changed for looking; the deleted session's XP went with it.*
+   from the muscles.* Profile. *No level changed for looking; the deleted session's XP went with it.*
 8. `How it is counted`. *It explains every number on the screen, and what it does not say.*
 9. As `lapsed`, the same way. *`Part of HeroWeight Plus`, and the way to it.*
 
 **K8. Weekly reports.** Reports are written on Monday morning for the week before; a week without a
 session has none.
-1. As `starter`, Progress, `Weekly reports`. *One report, of last week, and when the next one comes.* Open it.
+1. As `starter`, Profile, `Weekly reports`. *One report, of last week, and when the next one comes.* Open it.
    *Three sessions, the time, the sets, the XP and the level. It says this is the first week and from which Monday
    on it is compared with the weeks before. Nothing praises and nothing scolds.* Each session opens.
 2. As `member`, the same way. *A report of every week trained, the latest first.* Open the newest.

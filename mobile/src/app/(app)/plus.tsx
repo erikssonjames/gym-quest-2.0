@@ -85,14 +85,14 @@ export default function PlusScreen() {
       <Loading label="Loading HeroWeight Plus" />
     );
   }
-  if (!membership.data.shown) return <Redirect href="/profile" />;
+  if (!membership.data.shown) return <Redirect href="/settings" />;
   const { active, tier, until } = membership.data;
   const benefits = active && tier ? featuresOf(tier).filter((f) => f.ready && f.href) : [];
   return (
     <Screen>
       <ScreenHeader
         title="HeroWeight Plus"
-        backTo="/profile"
+        backTo="/settings"
         subtitle={
           active
             ? [`You have ${tierName(tier)}`, membershipLine(membership.data)].filter(Boolean).join(' · ')

@@ -37,7 +37,7 @@ export default function YourDataScreen() {
       <ScreenHeader
         title="Your data"
         subtitle="What HeroWeight keeps about you is yours to see, to take with you and to have erased."
-        backTo="/profile"
+        backTo="/settings"
       />
 
       <CopySection />

@@ -111,8 +111,13 @@ export function earlierQuestView(quest: Quest, now: Date = new Date()): QuestVie
   return { ...view, progressLabel: joinMeta(when, view.progressLabel) };
 }
 
-/** A badge as the badge row takes it. Progress is towards the next tier. */
-export function badgeView(badge: Badge): BadgeView {
+/**
+ * A badge as the badge row takes it. Progress is towards the next tier. Takes the player's own badges
+ * and those on somebody's profile, which leave out what a tier pays.
+ */
+export function badgeView(
+  badge: Pick<Badge, 'id' | 'name' | 'metric' | 'tier' | 'tiers' | 'progress' | 'target'>
+): BadgeView {
   const maxed = badge.target === undefined;
   return {
     icon: BADGE_ICONS[badge.id] ?? metricIcon(badge.metric),

@@ -91,7 +91,7 @@ prepares.
 
 - **Screenshots**, in the light theme, from a phone or a simulator at the sizes the stores ask
   for: Train with today's quests and the streak; a session being logged; the earned moment after
-  a session; Progress with the rank emblem and the skills; a leaderboard; the feed.
+  a session; the profile with the level card, the rank emblem and the skills; a leaderboard; the feed.
 - **App icon:** from `pnpm brand`.
 - **Feature graphic** (Google Play, 1024 by 500): the mark on `primary`, with the rank emblems
   from `pnpm art` in a row.
@@ -130,7 +130,7 @@ Both stores ask. This is the answer, and each line is something a reviewer can f
 - Reports are looked at within 24 hours. What breaks the terms is removed and the account can
   be banned.
 - A video is only shown to other players after a reviewer has accepted it.
-- Contact: Profile, Your data, `Write to us`, and the support page.
+- Contact: Profile, Settings, Your data, `Write to us`, and the support page.
 
 ## App privacy (App Store) and Data safety (Google Play)
 
@@ -161,7 +161,7 @@ Cloudflare, Resend, Expo and Anthropic handle data for us and are service provid
 
 Third-party AI (App Store guideline 5.1.2(i)): a workout built with AI sends the request and which
 exercises were done lately, with how many sets, to Anthropic. The app says so and asks before the first
-time, and the player takes it back under Profile, Your data. No name, id, weight or body weight is sent
+time, and the player takes it back under Profile, Settings, Your data. No name, id, weight or body weight is sent
 ([decision 48](decisions/0048-the-ai-proposes-a-workout-and-is-told-little.md)).
 
 iOS: `ios.config.usesNonExemptEncryption` is `false` in `app.json`. The app encrypts nothing
@@ -186,10 +186,10 @@ itself; it uses HTTPS.
 > accepted it. The terms forbid objectionable content (section 4) and are agreed to at sign-up.
 >
 > The camera and microphone are used for one thing: recording a video of a lift to hand in as
-> proof. See Progress, Leaderboards, any board. The photo library is used to choose such a video,
-> and to choose a profile picture: Profile, Change picture.
+> proof. See Feed, Leaderboards, any board. The photo library is used to choose such a video,
+> and to choose a profile picture: Profile, Customize profile.
 >
-> Account deletion: Profile, Account, Delete account.
+> Account deletion: Profile, Settings, Account, Delete account.
 
 The prepared account does not exist yet. Section 13 makes prepared players; one of them is the
 reviewer's. Do not write its password into this file.

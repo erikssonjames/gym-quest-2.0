@@ -35,7 +35,7 @@ export function notificationHref(target: string, targetId: string | undefined): 
     case 'FOLLOW_REQUESTS':
       return '/follow-requests';
     case 'BADGES':
-      return '/progress';
+      return '/profile';
     case 'QUESTS':
       return '/quests';
     case 'LEADERBOARDS':

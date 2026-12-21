@@ -65,7 +65,7 @@ export default function SocialSettingsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Privacy and notifications" backTo="/profile" />
+      <ScreenHeader title="Privacy and notifications" backTo="/settings" />
 
       <Section label="Your account">
         <ErrorNotice error={privacy.error} />

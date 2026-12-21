@@ -1,5 +1,6 @@
 package com.heroweight.quests.catalog;
 
+import com.heroweight.quests.Metric;
 import com.heroweight.training.Skill;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

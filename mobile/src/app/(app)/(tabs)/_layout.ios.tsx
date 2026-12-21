@@ -15,7 +15,6 @@ const SYMBOLS: Record<TabRoute, SystemSymbol> = {
   index: { default: 'dumbbell', selected: 'dumbbell.fill' },
   workouts: { default: 'list.bullet.clipboard', selected: 'list.bullet.clipboard.fill' },
   feed: { default: 'newspaper', selected: 'newspaper.fill' },
-  progress: { default: 'trophy', selected: 'trophy.fill' },
   profile: { default: 'person', selected: 'person.fill' },
 };
 

@@ -57,8 +57,9 @@ type LevelCardProps = {
 };
 
 /**
- * The hero of the Train and Progress screens: the player's rank and level, how far it is to the
- * next of both, and the XP bar. Place it first, directly under the `ScreenHeader`, one per screen.
+ * The hero of the Train screen and of a player's profile: the player's rank and level, how far it is to the
+ * next of both, and the XP bar. On Train it comes first, directly under the top bar; on a profile it
+ * opens `Progress`. One per screen.
  * The streak is not in it: that lives in the header as a `StreakChip`.
  *
  * The card grows with the player. A new player has a plain one; from the second rank on it is made

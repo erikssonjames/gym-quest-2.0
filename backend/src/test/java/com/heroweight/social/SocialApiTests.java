@@ -751,6 +751,62 @@ class SocialApiTests {
     }
 
     @Test
+    void aProfileShowsTheGameToEverybodyAlsoOfAPrivateAccount() {
+        assertThat(api.put("/api/v1/social/settings", Map.of("privateAccount", true), ada.accessToken())
+                        .status())
+                .isEqualTo(200);
+        finish(
+                ada,
+                minutesAgo(30),
+                "Push day",
+                sets("bench-press", 4, 8, 60),
+                sets("overhead-press", 4, 8, 30),
+                sets("back-squat", 4, 8, 80),
+                sets("barbell-row", 4, 8, 50));
+        await(() -> progressOf(ada, ada).get("records").size() == 3
+                && progressOf(ada, ada).get("level").asInt() > 1);
+
+        // A stranger sees the levels, the badges and the latest records, though not the posts.
+        assertThat(api.get("/api/v1/players/" + ada.userId() + "/posts", ben.accessToken()).code())
+                .isEqualTo("account_private");
+        JsonNode seen = progressOf(ben, ada);
+        assertThat(seen.get("level").asInt()).isEqualTo(page(ben, ada).get("level").asInt());
+        assertThat(seen.get("totalXp").asLong()).isPositive();
+        assertThat(seen.get("rank").get("id").asString()).isEqualTo("novice");
+        assertThat(seen.get("skills")).hasSize(4);
+        assertThat(seen.get("totalLevel").asInt()).isGreaterThan(4);
+        assertThat(seen.get("streakWeeks").asInt()).isNotNegative();
+        assertThat(seen.get("badges")).isNotEmpty();
+        JsonNode workouts = null;
+        for (JsonNode badge : seen.get("badges")) {
+            if (badge.get("metric").asString().equals("WORKOUTS")) {
+                workouts = badge;
+            }
+        }
+        assertThat(workouts).isNotNull();
+        assertThat(workouts.get("progress").asInt()).isEqualTo(1);
+        // Three exercises at most, the latest first, each with its best sets.
+        assertThat(seen.get("records")).hasSize(3);
+        assertThat(seen.get("records").get(0).get("records")).isNotEmpty();
+        // What is held, what a tier pays and what the player weighs are theirs alone.
+        assertThat(seen.has("heldXp")).isFalse();
+        assertThat(seen.get("badges").get(0).has("xp")).isFalse();
+        assertThat(seen.get("records").get(0).get("records").get(0).has("timesBodyweight"))
+                .isFalse();
+
+        // A block hides it both ways: the blocked find nobody, the one who blocked sees nothing.
+        SignedIn cleo = api.register(newEmail());
+        assertThat(api.put("/api/v1/players/" + cleo.userId() + "/block", null, ada.accessToken()).status())
+                .isEqualTo(204);
+        assertThat(api.get("/api/v1/players/" + ada.userId() + "/progress", cleo.accessToken()).code())
+                .isEqualTo("player_not_found");
+        assertThat(api.get("/api/v1/players/" + cleo.userId() + "/progress", ada.accessToken()).code())
+                .isEqualTo("account_private");
+        assertThat(api.get("/api/v1/players/" + Ids.newId() + "/progress", ada.accessToken()).code())
+                .isEqualTo("player_not_found");
+    }
+
+    @Test
     void aBannedPlayerIsShownToNobody() {
         SignedIn reviewer = reviewer();
         follow(ben, ada);
@@ -897,6 +953,12 @@ class SocialApiTests {
             }
         }
         return told;
+    }
+
+    private JsonNode progressOf(SignedIn reader, SignedIn player) {
+        Reply reply = api.get("/api/v1/players/" + player.userId() + "/progress", reader.accessToken());
+        assertThat(reply.status()).isEqualTo(200);
+        return reply.body();
     }
 
     private JsonNode page(SignedIn reader, SignedIn player) {

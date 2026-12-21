@@ -1365,6 +1365,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/players/{userId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The game side of a player's profile
+         * @description Their levels, skills, streak, badges and latest records. Everybody may see them, also of a private account. `player_not_found` as for the page; `account_private` for a player the reader has blocked.
+         */
+        get: operations["getPlayerProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/progression": {
         parameters: {
             query?: never;
@@ -3004,6 +3024,146 @@ export interface components {
              * @description What the reward paid. Only with REWARD.
              */
             xp?: number;
+        };
+        /** @description One badge as a player stands in it. */
+        ProfileBadge: {
+            /** @description What it counts, in a sentence. */
+            detail: string;
+            /** @description A name, such as `frequent-lifter`. */
+            id: string;
+            /**
+             * @description What it counts, for the app to pick an icon and a unit by.
+             * @enum {string}
+             */
+            metric: "WORKOUTS" | "SETS" | "REPS" | "HOLD_SECONDS" | "TRAINING_DAYS" | "SKILLS_TRAINED" | "STREAK_WEEKS";
+            name: string;
+            /**
+             * Format: int64
+             * @description What it counts, as it stands now.
+             */
+            progress: number;
+            /**
+             * Format: int64
+             * @description What the next tier takes. Missing when the player holds the last one.
+             */
+            target?: number;
+            /**
+             * Format: int32
+             * @description The highest tier the player holds. 0 before the first.
+             */
+            tier: number;
+            /**
+             * Format: int32
+             * @description How many tiers it has.
+             */
+            tiers: number;
+        };
+        /** @description The game side of a player's profile, as anybody may see it: levels, skills, streak, badges and the latest records. Never what is held of their XP, never what they weigh. */
+        ProfileProgress: {
+            /** @description Every badge in play, in the order badges are listed, also those without a tier. */
+            badges: components["schemas"]["ProfileBadge"][];
+            /**
+             * Format: int32
+             * @description The overall level, from all XP.
+             */
+            level: number;
+            /** @description The rank after this one. Missing at the highest rank. */
+            nextRank?: components["schemas"]["ProfileRank"];
+            rank: components["schemas"]["ProfileRank"];
+            /** @description The exercises with the latest records, the latest first. A few at most. */
+            records: components["schemas"]["ProfileRecords"][];
+            /** @description Every skill, in a fixed order. */
+            skills: components["schemas"]["ProfileSkill"][];
+            /**
+             * Format: int32
+             * @description The weeks in a row the player trained, up to this one, by their own calendar.
+             */
+            streakWeeks: number;
+            /**
+             * Format: int32
+             * @description The levels of all skills added up.
+             */
+            totalLevel: number;
+            /**
+             * Format: int64
+             * @description Everything the player has earned.
+             */
+            totalXp: number;
+            /**
+             * Format: int64
+             * @description XP between `level` and the next one.
+             */
+            xpForLevel: number;
+            /**
+             * Format: int64
+             * @description XP earned since reaching `level`.
+             */
+            xpIntoLevel: number;
+        };
+        /** @description A rank, and the level it begins at. */
+        ProfileRank: {
+            /** @description A stable name, for the app to pick the artwork by. */
+            id: string;
+            /**
+             * Format: int32
+             * @description The overall level it begins at.
+             */
+            level: number;
+            name: string;
+        };
+        /** @description A player's best set of an exercise by one measure. */
+        ProfileRecord: {
+            /**
+             * Format: date-time
+             * @description When the workout it is from counted as done.
+             */
+            achievedAt: string;
+            /**
+             * @description WEIGHT, ONE_REP_MAX, REPS or SECONDS, as for a personal record.
+             * @enum {string}
+             */
+            measure: "WEIGHT" | "ONE_REP_MAX" | "REPS" | "SECONDS";
+            /**
+             * Format: int32
+             * @description The reps of the set it is from. Missing for a hold.
+             */
+            reps?: number;
+            /**
+             * Format: int32
+             * @description How long that set was held. Missing for anything but a hold.
+             */
+            seconds?: number;
+            /** @description What the measure ranks by: kilograms, reps or seconds. */
+            value: number;
+            /** @description The weight of that set, or the weight added. Missing when there was none. */
+            weightKg?: number;
+        };
+        /** @description A player's records in one exercise. */
+        ProfileRecords: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description The name the exercise had when the player last did it. */
+            exerciseName: string;
+            /** @enum {string} */
+            kind: "WEIGHTS" | "BODYWEIGHT" | "HOLD";
+            /** @description One per measure the player has a set for. */
+            records: components["schemas"]["ProfileRecord"][];
+        };
+        /** @description Where a player stands in one skill. */
+        ProfileSkill: {
+            /** Format: int32 */
+            level: number;
+            /** @enum {string} */
+            skill: "PUSH" | "PULL" | "LEGS" | "CORE";
+            /**
+             * Format: int64
+             * @description XP earned in this skill.
+             */
+            xp: number;
+            /** Format: int64 */
+            xpForLevel: number;
+            /** Format: int64 */
+            xpIntoLevel: number;
         };
         /** @description Where the player stands. Levels are worked out by the backend; the app shows them as they are and never computes one. */
         Progression: {
@@ -6060,6 +6220,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+        };
+    };
+    getPlayerProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileProgress"];
                 };
             };
         };
