@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 import { Platform } from 'react-native';
 
-import { appVersion, clientSessionId } from '@/api/context';
+import { appUpdate, appVersion, clientSessionId } from '@/api/context';
 
 /**
  * Crash reports. An error nothing caught, on the phone or in the browser, is sent to GlitchTip on
@@ -39,6 +39,7 @@ export function startReporting() {
   });
   Sentry.setTag('clientSessionId', clientSessionId);
   Sentry.setTag('appVersion', appVersion);
+  Sentry.setTag('appUpdate', appUpdate ?? 'build');
   Sentry.setTag('platform', Platform.OS);
 }
 

@@ -236,7 +236,8 @@ number on a page and its setting no longer agree.
 ## Crash reports
 
 GlitchTip takes the reports of the backend (`SENTRY_DSN` on the API's deployment) and of the
-app (`EXPO_PUBLIC_SENTRY_DSN` when the app is built). The organization `heroweight` and the two
+app (`EXPO_PUBLIC_SENTRY_DSN`, which `mobile/eas.json` gives to `preview` and `production` builds and to
+updates over the air). The organization `heroweight` and the two
 projects were made from GlitchTip's Django shell, since nobody can sign up:
 
 ```

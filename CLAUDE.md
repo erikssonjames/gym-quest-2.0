@@ -44,6 +44,7 @@ pnpm api:generate                  # regenerate src/api/schema.d.ts from api/ope
 pnpm lint && pnpm typecheck && pnpm test
 pnpm start                         # dev server; `pnpm web` for the browser
 pnpm brand                         # redraw the app icon, splash and favicon from scripts/render-brand.mjs
+pnpm ota "What it fixes"           # send JavaScript to installed apps of this version (--dry-run sends nothing)
 pnpm art                           # draw every emblem and icon to art-preview/, to look at
 ```
 
@@ -153,6 +154,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   Anything new that is sent to it goes into the consent in the app, the privacy policy and the store listing.
 - A line is logged at ERROR only when a person should look at it: each one is a report in
   GlitchTip and an alert (`docs/decisions/0033`). A request that was refused is not an error.
+- An over-the-air update reaches the builds with the same `version` in `app.json`, so anything native (a package with
+  native code, a plugin, a permission, the SDK) raises it. Send one only with `pnpm ota`, never with `eas update`,
+  which leaves out the variables of `eas.json` (`docs/decisions/0055`).
 - The app talks to the crash reporter in one place, `mobile/src/lib/reporting.ts`. Only errors
   are sent, with the account's id and nothing else about a person.
 - Errors leave the API as problem documents carrying `requestId`. The app shows that id to the user.

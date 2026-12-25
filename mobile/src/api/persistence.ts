@@ -42,10 +42,17 @@ function isKept(query: Query): boolean {
   return root !== 'me' || rest.length === 0;
 }
 
+/**
+ * Raise this in an over-the-air update that reads the stored answers differently: such an update keeps the
+ * app's version. It is not raised otherwise, because somebody who opens the app in a gym without a
+ * connection then has nothing to show.
+ */
+const KEPT_FORMAT = 1;
+
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   persister: createAsyncStoragePersister({ storage: AsyncStorage, key: 'heroweight.query-cache' }),
   maxAge: CACHE_LIFETIME_MS,
   // A new build may read the stored answers differently, so it starts with none.
-  buster: appVersion,
+  buster: `${appVersion}/${KEPT_FORMAT}`,
   dehydrateOptions: { shouldDehydrateQuery: isKept },
 };

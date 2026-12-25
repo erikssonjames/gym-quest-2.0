@@ -1,8 +1,7 @@
 # The beta
 
 How HeroWeight gets from "runs in the browser on a developer machine" to "in the stores", in three
-steps that each have a way in and a way out. Nothing here has been run yet: there is no Apple or
-Google developer account behind the app, and no build.
+steps that each have a way in and a way out. The first iPhone builds for the store were made on 2026-12-25.
 
 ## iPhone first
 
@@ -44,11 +43,10 @@ Things only the owner of the accounts can do, each needed by something a section
       testers for 14 days before it may publish to production.
 - [ ] **Whether you are a trader,** which Apple asks before an app can be sold or given away in the
       EU. A trader's address, phone number and email are shown on the App Store.
-- [ ] **The EAS project made anew** as `@erikssonjames/heroweight`. The one made on 2026-12-19 has the
-      app's former name, and EAS refuses a build whose `slug` is not the project's. Its id is still in
-      `app.json` (`extra.eas.projectId`): take it out and run `eas init`. That also writes settings of
-      the plugins into `app.json` (`android.permissions`, `extra.router`): take them out again,
-      because they are worked out at every build.
+- [x] **The EAS project made anew** as `@erikssonjames/heroweight`, on 2026-12-25. Its id is in `app.json`
+      (`extra.eas.projectId`). Should `eas init` be run again: it also writes settings of the plugins into
+      `app.json` (`android.permissions`, `extra.router`). Take them out, because they are worked out at
+      every build.
 - [ ] **Push credentials** from `eas credentials`: an APNs key, and for Android later an FCM key
       and `google-services.json`. Then `PUSH_ENABLED=true` in `apps/heroweight`.
 - [ ] **Two R2 buckets:** one for videos (sections 6 to 8: `MEDIA_S3_*`, and CORS on the bucket),
@@ -75,7 +73,7 @@ Things only the owner of the accounts can do, each needed by something a section
 
 ## Building
 
-`mobile/eas.json` has three profiles, and none has been run:
+`mobile/eas.json` has three profiles. Only `production` has been run:
 
 - `development`: a development build, the one that replaces Expo Go. It is what push and the
   native half of the crash reporter are tried on. `expo-dev-client` is installed for it, so
@@ -92,6 +90,31 @@ npx eas-cli@latest build --profile preview --platform ios
 npx eas-cli@latest build --profile production --platform ios
 npx eas-cli@latest submit --profile production --platform ios       # to TestFlight
 ```
+
+Raise `version` in `app.json` before every build for the store: EAS only raises the build number.
+
+## Updates over the air
+
+A fix that is only JavaScript or pictures can go to phones that already have the app, without a build and
+without the store ([decision 55](decisions/0055-fixes-reach-the-app-over-the-air.md)). From `mobile/`, with
+everything committed:
+
+```
+pnpm ota "What it fixes" --dry-run             # makes the bundle and checks it, sends nothing
+pnpm ota "What it fixes" --channel preview     # to the preview builds, to try it
+pnpm ota "What it fixes"                       # to everybody
+```
+
+- **Only builds with the same `version` get it.** If `main` has moved on to the next version, make the fix
+  on a branch from the commit the released build was made of.
+- **Never for something native:** a package with native code, a plugin or a permission in `app.json`, a new Expo
+  SDK. That is a new version and a build. Neither for a new feature, which Apple wants to review.
+- **The backend first,** when the fix needs a change there.
+- **It is there after two starts:** the first downloads it, the second runs it. Settings, About then says
+  `Version 1.0.0 · update` and the start of its id.
+- **If it changes what the app reads from the answers it kept,** raise `KEPT_FORMAT` in
+  `src/api/persistence.ts`.
+- **Variables come from `eas.json`,** not from EAS's website. One that a build needs goes there, or updates lack it.
 
 The first build is also the first run on a real phone, which every section of the roadmap left
 open. Walk through those lists before inviting anybody.
@@ -130,8 +153,10 @@ EEA first.
 ## Going back
 
 - **A bad build:** stop the rollout in the store, and raise `MIN_APP_VERSION` once a fixed build
-  is out, so the bad one is told to update. There are no over-the-air updates yet
-  (`expo-updates` is not installed); a fix is a new build.
+  is out, so the bad one is told to update. If the fault is in JavaScript, send the fix over the air
+  as well: it is there sooner than a review.
+- **A bad update:** `npx eas-cli@latest update:rollback`, from `mobile/`, goes back to the update before it or to what came
+  with the build. Phones follow after two starts, like any update.
 - **A bad backend deploy:** Flux runs the image the repository names; put the previous tag back
   in `k3s-config`. A migration that already ran is not undone by that, which is why migrations
   only ever add.

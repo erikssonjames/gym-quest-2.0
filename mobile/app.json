@@ -3,7 +3,13 @@
     "name": "HeroWeight",
     "slug": "heroweight",
     "owner": "erikssonjames",
-    "version": "0.1.0",
+    "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/afa82da6-0083-4e78-8a5a-f4076621402a"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "heroweight",
@@ -83,7 +89,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "593c8057-08ff-4a11-9a91-cd4f2abef91e"
+        "projectId": "afa82da6-0083-4e78-8a5a-f4076621402a"
       }
     }
   }
