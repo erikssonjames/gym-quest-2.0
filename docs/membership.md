@@ -68,6 +68,10 @@ An admin gives any tier under `Find a player` (`PUT /api/v1/admin/memberships/{u
 The Plus screen is a preview. On iOS, set EXPO_PUBLIC_REVENUECAT_IOS_KEY to the public SDK
 key for a project whose current offering contains only the Plus monthly and annual packages.
 Rebuild the native app after adding react-native-purchases. No key is required to browse.
+
+`react-native-purchases` stays on 11.1. From version 12 its iOS half installs through Swift Package Manager only,
+and EAS builds this app with CocoaPods, where the pod it needs does not exist: the build stops at `pod install`.
+
 The app reads the two localized store prices and compares matching currencies and periods.
 It never uses the proposed SEK or EUR prices as a substitute for missing products.
 

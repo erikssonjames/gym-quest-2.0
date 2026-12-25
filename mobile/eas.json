@@ -5,6 +5,7 @@
   },
   "build": {
     "development": {
+      "channel": "development",
       "developmentClient": true,
       "distribution": "internal",
       "env": {
@@ -12,15 +13,19 @@
       }
     },
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com"
+        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://e2697f95ec844852bd11498bc79ddc06@glitchtip.jameseriksson.com/2"
       }
     },
     "production": {
+      "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com"
+        "EXPO_PUBLIC_API_URL": "https://heroweight-api.jameseriksson.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://e2697f95ec844852bd11498bc79ddc06@glitchtip.jameseriksson.com/2"
       }
     }
   },

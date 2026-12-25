@@ -35,7 +35,7 @@ jobs:
       - name: The image serves the page
         run: |
           docker run -d -p 8080:8080 heroweight-site:check
-          curl -sf --retry 10 --retry-connrefused --retry-delay 1 localhost:8080/healthz
+          curl -sf --retry 10 --retry-all-errors --retry-delay 1 localhost:8080/healthz
           curl -sf localhost:8080/ | grep -q 'id="rank-legend"'
           curl -sf -o /dev/null localhost:8080/img/og.png
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/nothing-here)" = 404

@@ -26,13 +26,16 @@ what this page says: change both. Once the app is listed, put the listing's addr
 
 **Name:** HeroWeight
 
-**Subtitle** (App Store, 30 characters): `Turn your training into a quest`
+**Subtitle** (App Store, 30 characters): `Turn training into a quest`. The line used everywhere else, with "your" in it, is
+one character too long here.
 
 **Short description** (Google Play, 80 characters): `Log your workouts, earn XP, level up, finish quests and climb the leaderboards.`
 
 **Promotional text** (App Store, 170 characters): `Every set you log earns XP. Level up four skills, keep your weekly streak, finish daily quests and put your best lifts on the leaderboard.`
 
 **Keywords** (App Store, 100 characters): `workout,gym,log,tracker,strength,lifting,xp,level,quests,streak,records,leaderboard,fitness,training`
+
+**Copyright** (App Store): the year and the owner's legal name, without the sign: `2026 James Eriksson`
 
 **Description:**
 
@@ -86,12 +89,16 @@ USA or the UK means reading the policy against their rules first.
 
 ## Pictures
 
-Not made yet. They need a build and players with something to show, which is what section 13
-prepares.
-
-- **Screenshots**, in the light theme, from a phone or a simulator at the sizes the stores ask
-  for: Train with today's quests and the streak; a session being logged; the earned moment after
-  a session; the profile with the level card, the rank emblem and the skills; a leaderboard; the feed.
+- **Screenshots** (App Store): eight, to upload in the order of their names. `site/app-store/out/6.9-inch` is
+  1320 by 2868 and `6.3-inch` 1206 by 2622; App Store Connect has a box for each display and refuses the other size. `site/app-store/render.mjs` draws them, and the words on them are in it: they say what
+  this page says, so change both. The app in them was photographed in the browser with the prepared players,
+  so it has the browser's font. **Take the screens again on an iPhone before submitting**
+  (`site/README.md` says how): Apple wants the app as it runs on the phone (guideline 2.3.3).
+- **Header and search results** (App Store, the tab of that name): `header.png`, 3840 by 1646, the ranks and no
+  words, and `search-results.png`, 3840 by 2560, which people see in the search results in place of the first
+  screenshots. The same script draws both, with what matters inside the parts Apple says every device shows.
+  The second has a screen of the app in it, so it is drawn again with the others.
+- **App preview** (the optional video): not made. It has to be recorded on an iPhone.
 - **App icon:** from `pnpm brand`.
 - **Feature graphic** (Google Play, 1024 by 500): the mark on `primary`, with the rank emblems
   from `pnpm art` in a row.
@@ -149,6 +156,7 @@ of it is sent encrypted. A player can ask for deletion in the app and at the add
 | Other user content: comments, reactions | Yes | Yes | App functionality | Yes |
 | Other user content: a request for a workout built with AI | Yes | Yes | App functionality | Yes, by consent |
 | Device id: the push token | Yes | Yes | Notifications | Yes |
+| Device id: a random number of the installation, sent to Expo when the app asks for an update | Yes | No | App functionality | No |
 | Crash data and diagnostics | Yes | Yes (by account id) | Fixing faults | No |
 | Product interaction, advertising data, location, contacts, browsing or search history, purchases, financial information, sensitive information | No | | | |
 
@@ -200,7 +208,7 @@ reviewer's. Do not write its password into this file.
       and so do players).
 - [ ] The privacy policy and the terms have been read by a lawyer, or the risk is taken knowingly.
 - [ ] The R2 bucket exists, so that handing in a video works (sections 6 to 8).
-- [ ] Screenshots, the feature graphic, and the reviewer's account.
+- [ ] The screens in the App Store pictures taken again on an iPhone, the feature graphic, and the reviewer's account.
 - [ ] Sign in with Apple, if the Google button ships: Apple asks for it wherever another
       company's sign-in is offered. Neither button is in the app today.
 - [ ] `ios.privacyManifests`, if the first iOS build is warned about an API that needs a reason.

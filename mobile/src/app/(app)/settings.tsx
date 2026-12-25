@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { ApiError, apiBaseUrl } from '@/api/client';
-import { appVersion } from '@/api/context';
+import { appUpdate, appVersion } from '@/api/context';
 import { useMeta } from '@/api/meta';
 import { useMe } from '@/auth/api';
 import { formatCount } from '@/lib/format';
@@ -148,7 +148,7 @@ export default function SettingsScreen() {
           <ListRow
             leading={<IconTile name="appVersion" />}
             title="App"
-            subtitle={`Version ${appVersion}`}
+            subtitle={`Version ${appVersion}${appUpdate ? ` · update ${appUpdate}` : ''}`}
           />
           <Divider />
           <ListRow
