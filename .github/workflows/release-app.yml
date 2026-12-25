@@ -1,0 +1,73 @@
+name: Release app
+
+# A merge to main with a version of the app that was not released yet builds it on EAS and sends it to App
+# Store Connect, where it shows up under TestFlight. Handing it to Apple for review is done there by hand
+# (docs/decisions/0056). A released version has the tag app-v<version>, on the commit it was built from.
+#
+# Needs the secret EXPO_TOKEN: an access token of the Expo account.
+on:
+  push:
+    branches: [main]
+    paths: [mobile/**, .github/workflows/release-app.yml]
+  # By hand it builds main again under the same version, for example after Apple turned a build down.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One at a time, and never stopped halfway.
+concurrency: release-app
+
+jobs:
+  ios:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(jq -r .expo.version app.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          released=$(git ls-remote --tags origin "refs/tags/app-v$version")
+          if [[ -n "$released" && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            echo "Version $version is released already, so there is nothing to build." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.version.outputs.build
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.build
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+      - if: steps.version.outputs.build
+        run: pnpm install --frozen-lockfile
+      - if: steps.version.outputs.build
+        run: pnpm typecheck && pnpm test
+      - name: Build and send to App Store Connect
+        if: steps.version.outputs.build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [[ -z "$EXPO_TOKEN" ]]; then
+            echo "::error::The secret EXPO_TOKEN is missing. docs/beta.md says how to make it."
+            exit 1
+          fi
+          npx --yes eas-cli@latest build --platform ios --profile production --auto-submit --non-interactive
+      - name: Mark the version as released
+        if: steps.version.outputs.build
+        env:
+          TAG: app-v${{ steps.version.outputs.version }}
+        run: |
+          git tag -f "$TAG"
+          git push -f origin "refs/tags/$TAG"
+          echo "$TAG is in App Store Connect. Choose the build there and submit it for review." >> "$GITHUB_STEP_SUMMARY"

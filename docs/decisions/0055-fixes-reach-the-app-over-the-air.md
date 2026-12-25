@@ -11,7 +11,8 @@ can ever receive one.
 - **An update is for one version of the app.** The runtime version is `version` in `app.json` (the `appVersion`
   policy). So `version` is raised for every build that goes to the store, and always when something native
   changes: a package with native code, a plugin, a permission, the Expo SDK.
-- **It is sent by hand, with `pnpm ota`,** from committed code. Nothing is sent by a merge to `main`.
+- **It is sent by hand, with `pnpm ota`,** from committed code. No update is sent by a merge to `main`; a new version is built by
+  one ([decision 56](0056-a-merge-to-main-releases-the-app.md)).
 - **It is downloaded while the app is open and used from the next start.** The app never restarts itself.
 - **Settings names the update that runs,** and so does every crash report (`appUpdate`).
 - **What the phone kept is kept.** The cache of answers is emptied by a new version, and by an update only when

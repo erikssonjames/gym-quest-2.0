@@ -18,6 +18,21 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+      # Merging version/1.2.0 releases what app.json says, so the two must agree and be new.
+      - name: The version branch raises the version
+        if: startsWith(github.head_ref, 'version/')
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          version=$(jq -r .expo.version app.json)
+          if [[ "$BRANCH" != "version/$version" ]]; then
+            echo "::error::app.json says version $version, and the branch is $BRANCH."
+            exit 1
+          fi
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/app-v$version")" ]]; then
+            echo "::error::Version $version is released already. A merge would not build it again."
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
         with:
           version: 11

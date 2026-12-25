@@ -154,6 +154,9 @@ Changing the API is always three steps: change the backend, `./gradlew test -Pup
   Anything new that is sent to it goes into the consent in the app, the privacy policy and the store listing.
 - A line is logged at ERROR only when a person should look at it: each one is a report in
   GlitchTip and an alert (`docs/decisions/0033`). A request that was refused is not an error.
+- Work happens on the branch of the next version, `version/<version>`, whose `mobile/app.json` says the same version.
+  `main` is what is deployed: a merge there deploys the backend, and builds the app and sends it to App Store Connect
+  if its version is new (`docs/decisions/0056`). So merge to `main` only when asked to release.
 - An over-the-air update reaches the builds with the same `version` in `app.json`, so anything native (a package with
   native code, a plugin, a permission, the SDK) raises it. Send one only with `pnpm ota`, never with `eas update`,
   which leaves out the variables of `eas.json` (`docs/decisions/0055`).
