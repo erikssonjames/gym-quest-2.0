@@ -443,6 +443,8 @@ what to do about it.
 - CI pushes an image tagged `main-<unix ts>-<sha7>` on every commit to `main`, which is the convention
   Flux image automation on the cluster expects. Release tags (`vX.Y.Z`) additionally push a semver tag.
 - `/api/v1/meta` also returns the minimum supported app version, so old clients can be told to update.
-- The app is built with EAS Build. A fix that is only JavaScript can be sent to installed builds of the same
+- The app is built with EAS Build. A merge to `main` with a new `version` in `app.json` builds it and sends it to
+  App Store Connect ([decision 56](decisions/0056-a-merge-to-main-releases-the-app.md)); work on a version is done
+  on its branch, `version/<version>`. A fix that is only JavaScript can be sent to installed builds of the same
   version with `pnpm ota`, over EAS Update ([decision 55](decisions/0055-fixes-reach-the-app-over-the-air.md)).
   [beta.md](beta.md) says how.

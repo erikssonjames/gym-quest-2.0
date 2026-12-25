@@ -16,6 +16,9 @@ export const appVersion = Constants.expoConfig?.version ?? '0.0.0';
 export const appUpdate =
   Updates.isEnabled && !Updates.isEmbeddedLaunch ? Updates.updateId?.slice(0, 8) : undefined;
 
+/** What a person is told about the app they have, for example "Version 1.0.0 · update 1a2b3c4d". */
+export const appVersionLabel = `Version ${appVersion}${appUpdate ? ` · update ${appUpdate}` : ''}`;
+
 /** Identifies one launch of the app. Every request made until the app is closed carries it. */
 export const clientSessionId = Crypto.randomUUID();
 

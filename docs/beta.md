@@ -91,7 +91,24 @@ npx eas-cli@latest build --profile production --platform ios
 npx eas-cli@latest submit --profile production --platform ios       # to TestFlight
 ```
 
-Raise `version` in `app.json` before every build for the store: EAS only raises the build number.
+## Releasing a version
+
+`main` is what is deployed. Work on the next version happens on a branch of its own
+([decision 56](decisions/0056-a-merge-to-main-releases-the-app.md)):
+
+1. `git switch -c version/1.1.0` from `main`, and `version` in `mobile/app.json` set to `1.1.0`.
+2. Work there. Larger pieces get a branch and a pull request of their own, into the version branch.
+3. A pull request from the version branch to `main`. The check fails when `app.json` does not say the version of
+   the branch, or says one that is released already.
+4. Merge it. The backend is deployed within minutes. The workflow `Release app` builds the app, sends it to
+   App Store Connect and puts the tag `app-v1.1.0` on the commit.
+5. Try the build in TestFlight. Then, in App Store Connect, make the version, choose the build and submit it for review.
+
+Players have the old app until Apple is done and they update, so the backend of the new version has to
+work with it. A build that Apple turned down is made again with `Run workflow` on `Release app`, under the same version.
+
+The workflow needs one secret: an access token from <https://expo.dev/settings/access-tokens>, saved with
+`gh secret set EXPO_TOKEN`. The key it sends the build to Apple with is kept by EAS already.
 
 ## Updates over the air
 
@@ -106,7 +123,7 @@ pnpm ota "What it fixes"                       # to everybody
 ```
 
 - **Only builds with the same `version` get it.** If `main` has moved on to the next version, make the fix
-  on a branch from the commit the released build was made of.
+  on a branch from the tag of the released one (`app-v1.0.0`).
 - **Never for something native:** a package with native code, a plugin or a permission in `app.json`, a new Expo
   SDK. That is a new version and a build. Neither for a new feature, which Apple wants to review.
 - **The backend first,** when the fix needs a change there.

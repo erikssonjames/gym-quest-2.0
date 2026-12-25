@@ -107,7 +107,7 @@ later. *`That code is wrong or has expired. Ask for a new one.`*
 2. Try a word from `backend/src/main/resources/wording`. *Refused.*
 3. Pick a good one and a display name. *The Train tab opens.*
 
-**A4. A wrong password.** Sign in as `rookie` with a wrong password. *`Wrong email or password.`,
+**A4. A wrong password.** *The sign-in screen says the version at the bottom, the same as Settings, About.* Sign in as `rookie` with a wrong password. *`Wrong email or password.`,
 and the same for an address without an account.* After ten wrong ones in a row sign-in is locked
 for 15 minutes: try it on `outdated` only after A11.
 

@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form';
 import { Link } from 'expo-router';
 import { View } from 'react-native';
 
+import { appVersionLabel } from '@/api/context';
 import { fieldError, formError } from '@/api/errors';
 import { useSignIn } from '@/auth/api';
 import { validateEmail, validateRequired } from '@/auth/validation';
@@ -103,6 +104,9 @@ export default function SignInScreen() {
             <ButtonText>Create an account</ButtonText>
           </Button>
         </Link>
+        <Text variant="muted" className="text-center">
+          {appVersionLabel}
+        </Text>
       </View>
     </Screen>
   );
