@@ -19,6 +19,7 @@ node site/ads/render.mjs                              # after a build: draws the
 | The ranks, their levels and materials | nowhere here: read from the app's art and the progression rules |
 | Pictures of the app | `public/img/*.webp`, 780 by 1688 |
 | The ads | `ads/render.mjs` and `ads/ad.css`; the images are `ads/out/*.png` |
+| The App Store pictures | `app-store/render.mjs` and `app-store/shots.css`; the images are in `app-store/out`, a folder for each display |
 | The preview of a shared link | `public/img/og.png`, drawn with the ads |
 
 ## The day the app is in the App Store
@@ -33,6 +34,18 @@ They are the prepared players of the user test (`veteran`, `nils`, `popular`) in
 version of the app, 390 by 844 at three times the pixels, in the light theme. Replace them with
 screenshots from a phone once there is a build. The "+900 XP" card is drawn by the page, with what
 the session in the picture paid.
+
+## The App Store pictures
+
+```
+node site/build.mjs && node site/app-store/render.mjs   # draws site/app-store/out
+```
+
+The app in them is `app-store/screens/*.png`. To take one again on an iPhone with a 6.9-inch screen, in the
+light theme, save the screenshot (1320 by 2868) under the same name and draw them again. A picture
+from the browser is 186 pixels shorter (440 by 894 at three times the pixels) and gets a status bar drawn above
+it. What is on them: `train` after a session with quests to claim, `session` half done, `earned` while the
+moment plays, `profile`, `quests`, `board` (bench press), `record` (its charts) and `feed`.
 
 ## The font
 

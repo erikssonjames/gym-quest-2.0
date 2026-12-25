@@ -1,0 +1,39 @@
+/* The App Store pictures: a rank's material from edge to edge, the promise at the top, the app under it.
+   Laid out at 1320 by 2868, a 6.9-inch iPhone, and made smaller as a whole for the other display. */
+body { width: 100vw; height: 100vh; overflow: hidden; }
+.shot { position: relative; isolation: isolate; overflow: hidden; width: 1320px; height: var(--height); background: var(--m-surface); color: var(--m-text); }
+/* The pattern begins under the headline: a star behind a letter makes it hard to read. */
+.shot .pattern { opacity: 0.6; mask-image: linear-gradient(transparent 20%, #000 34%); }
+.words { position: absolute; left: 90px; right: 90px; top: 150px; max-width: none; padding: 0; text-align: center; }
+.shot h1 { font-size: 146px; line-height: 1; }
+.shot p { margin-top: 38px; font: 550 54px/1.25 Archivo; color: var(--m-quiet); text-wrap: balance; }
+
+/* The phone runs off the lower edge, so that the headline and what it is about are read at a glance. */
+.phone { position: absolute; left: 50%; top: 720px; width: 1112px; margin-left: -556px; aspect-ratio: auto; border: 20px solid #14181d; border-radius: 172px; box-shadow: 0 0 0 4px #4a535e, 0 60px 120px -20px rgb(5 10 20 / 0.6); }
+.phone img { width: 100%; border-radius: 0; }
+.glass { overflow: hidden; border-radius: 152px; background: var(--bar, #f5f6f8); }
+
+/* The status bar, for a picture that was taken without one: 62 of the 440 points a screen is wide. */
+.status { position: relative; height: 151px; color: #101418; }
+.status time { position: absolute; left: 118px; top: 53px; font: 650 42px/1 Archivo; font-stretch: 100%; }
+.status i { position: absolute; left: 50%; top: 34px; width: 304px; height: 90px; margin-left: -152px; border-radius: 45px; background: #000; }
+.status svg { position: absolute; right: 88px; top: 54px; width: 190px; height: 36px; }
+
+/* The first picture: the ranks look over the phone's shoulders. */
+.first .words { top: 110px; }
+.first .name { display: flex; justify-content: center; align-items: center; gap: 26px; margin-bottom: 44px; font: 800 58px/1 Archivo; font-stretch: 118%; }
+.first .name img { width: 96px; height: 96px; border-radius: 22px; }
+.first h1 { font-size: 142px; }
+.first .phone { top: 900px; }
+.first .emblems { position: relative; z-index: 1; }
+
+/* The ranks stand in an arch, the highest in the middle of it. */
+.emblems svg { position: absolute; aspect-ratio: 1; filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.35)); }
+.arch .phone { top: 1130px; }
+
+/* The header and the picture in the search results. Where things stand is measured from the safe areas
+   Apple gives: 1646 by 661 at (1097, 493) of the header, 2168 by 1030 at (836, 765) of the other. */
+.asset { position: relative; isolation: isolate; overflow: hidden; width: 100vw; height: 100vh; background: var(--m-surface); color: var(--m-text); }
+.asset .pattern { opacity: 0.35; }
+.search h1 { position: absolute; left: 846px; top: 1090px; font-size: 188px; line-height: 1; }
+.search .phone { left: 2330px; top: 330px; margin-left: -390px; transform-origin: top left; }
