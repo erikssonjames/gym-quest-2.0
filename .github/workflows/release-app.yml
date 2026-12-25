@@ -62,7 +62,11 @@ jobs:
             echo "::error::The secret EXPO_TOKEN is missing. docs/beta.md says how to make it."
             exit 1
           fi
-          npx --yes eas-cli@latest build --platform ios --profile production --auto-submit --non-interactive
+          npx --yes eas-cli@latest build --platform ios --profile production --auto-submit --non-interactive \
+            --no-wait --json > "$RUNNER_TEMP/build.json"
+          build=$(jq -r ".[0].id" "$RUNNER_TEMP/build.json")
+          echo "https://expo.dev/accounts/erikssonjames/projects/heroweight/builds/$build" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/wait-for-store.mjs "$build"
       - name: Mark the version as released
         if: steps.version.outputs.build
         env:
